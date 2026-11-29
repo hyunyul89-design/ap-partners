@@ -15,26 +15,35 @@
 </style>
 </head>
 <body>
-<figure><figcaption>① 첫 화면</figcaption><iframe data-src="index.html?m=top"></iframe></figure>
-<figure><figcaption>② 추천 운영 매물</figcaption><iframe data-src="index.html?m=reco"></iframe></figure>
-<figure><figcaption>③ 매물 목록 · 9곳</figcaption><iframe data-src="index.html?m=list"></iframe></figure>
-<figure><figcaption>④ 더보기 · 상담 영역</figcaption><iframe data-src="index.html?m=more"></iframe></figure>
 <script>
+  /* 사용법: preview-390.html?a=<src>|<selector>|<label>&b=...&c=...&d=... (각 항목 URL 인코딩) */
   var q = new URLSearchParams(location.search);
-  var sels = (q.get('sel') || '').split('|');
-  var frames = document.querySelectorAll('iframe');
-  frames.forEach(function (f, i) {
-    f.src = f.dataset.src + '&y=' + Date.now();
-    f.addEventListener('load', function () {
-      var sel = sels[i];
-      f.contentWindow.scrollTo(0, 0);
+  ['a', 'b', 'c', 'd'].forEach(function (k) {
+    var raw = q.get(k);
+    if (!raw) return;
+    var parts = raw.split('|');
+    var src = parts[0] || 'index.html';
+    var sel = parts[1] || '';
+    var label = parts[2] || '';
+
+    var fig = document.createElement('figure');
+    var cap = document.createElement('figcaption');
+    cap.textContent = label;
+    var frame = document.createElement('iframe');
+    frame.src = src + (src.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now();
+    fig.appendChild(cap);
+    fig.appendChild(frame);
+    document.body.appendChild(fig);
+
+    frame.addEventListener('load', function () {
+      frame.contentWindow.scrollTo(0, 0);
       if (!sel) return;
       setTimeout(function () {
         try {
-          var el = f.contentDocument.querySelector(sel);
+          var el = frame.contentDocument.querySelector(sel);
           if (el) el.scrollIntoView({ block: 'start' });
         } catch (e) { /* 무시 */ }
-      }, 900);
+      }, 1200);
     });
   });
 </script>

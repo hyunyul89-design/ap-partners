@@ -2679,6 +2679,7 @@ body.compare-on .toast { bottom: 100px; }
   .reco-lead { font-size: 12px; }
   .reco-card { flex-basis: 82%; }
   .reco-card .card-visual { min-height: 158px; }
+  .reco-card .card-figures > div:first-child { grid-column: auto; }
   .reco-nav button { width: 32px; height: 32px; }
   .list-bar { gap: 8px; }
   .listing-more .btn { flex: 1 1 46%; min-width: 0; }
