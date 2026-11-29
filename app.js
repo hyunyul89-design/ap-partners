@@ -12,8 +12,7 @@
 
   /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
-     사진이 없는 브랜드(본죽·맘스터치&피자·할리스커피·더벤티·BBQ치킨)는
-     기존 브랜드 컬러 띠로 그대로 보여 줍니다. */
+     사진이 아직 없는 브랜드(BBQ치킨)만 기존 브랜드 컬러 띠로 보여 줍니다. */
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -35,7 +34,11 @@
     '백소정': 'baeksojeong',
     '동대문엽기떡볶이': 'yeopgi-tteokbokki',
     '역전할머니맥주': 'halmaebeer',
-    '본우리반상': 'bonwooribansang'
+    '본우리반상': 'bonwooribansang',
+    '본죽': 'bonjuk',
+    '맘스터치&피자': 'momstouch',
+    '할리스커피': 'hollys',
+    '더벤티': 'theventi'
   };
   function brandPhotoSrc(brand) {
     var slug = BRAND_PHOTOS[brand];
