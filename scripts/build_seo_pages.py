@@ -37,11 +37,12 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-11-28"
+PAGE_UPDATED = "2026-11-29"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
-ASSET_VERSION = "2026112920"
+# 2026112922 — 브랜드 공식 매장 사진 · 추천 자동 순환 · 목록 9개 끊기 · 전담 컨설턴트 카드
+ASSET_VERSION = "2026112922"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -52,6 +53,7 @@ SITE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = SITE_DIR / "data" / "listings.json"
 BRAND_COLOR_FILE = SITE_DIR / "data" / "brand-colors.json"
 BRAND_COLOR_CSS = SITE_DIR / "assets" / "brand-colors.css"
+BRAND_PHOTO_DIR = SITE_DIR / "assets" / "brands"
 BRANDS_DIR = SITE_DIR / "brands"
 STORES_DIR = SITE_DIR / "stores"
 SITEMAP_FILE = SITE_DIR / "sitemap.xml"
@@ -565,6 +567,47 @@ def slug_for(brand: str) -> str:
 
 def default_brand_tone() -> tuple[str, str]:
     return ("#16294B", "#0B1526")
+
+
+# ---------------------------------------------------------------- 브랜드 매장 참고 사진
+# assets/brands/{slug}.jpg — 각 브랜드 본사 공식 페이지에서 받은 매장 사진.
+# 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
+PHOTO_TAG = "브랜드 매장 참고 이미지"
+
+
+def brand_photo(brand: str, prefix: str = "../") -> str:
+    """브랜드 공식 매장 참고 사진 경로(없으면 빈 문자열)."""
+    slug = slug_for(brand)
+    if (BRAND_PHOTO_DIR / f"{slug}.jpg").exists():
+        return f"{prefix}assets/brands/{slug}.jpg"
+    return ""
+
+
+def photo_band(brand: str) -> str:
+    """브랜드·점포 페이지 히어로 아래에 넣는 매장 사진 띠 (사진이 없으면 아무것도 넣지 않음)."""
+    src = brand_photo(brand)
+    if not src:
+        return ""
+    return (
+        '\n  <div class="wrap sx-photo-wrap">\n    <figure class="sx-photo">\n'
+        f'      <img src="{esc(src)}" alt="{esc(brand)} 매장 참고 이미지" width="1000" height="625" loading="lazy" decoding="async" />\n'
+        f'      <span class="photo-tag">{PHOTO_TAG}</span>\n'
+        '      <figcaption>브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다</figcaption>\n'
+        '    </figure>\n  </div>'
+    )
+
+
+def card_photo(brand: str, cls: str = "sx-card-photo") -> str:
+    """점포·브랜드 카드 상단 사진 (사진이 없으면 빈 문자열 → 컬러 띠)."""
+    src = brand_photo(brand)
+    if not src:
+        return ""
+    return (
+        f'<div class="{cls}">'
+        f'<img src="{esc(src)}" alt="{esc(brand)} 매장 참고 이미지" width="1000" height="625" loading="lazy" decoding="async" />'
+        f'<span class="photo-tag">{PHOTO_TAG}</span>'
+        '</div>'
+    )
 
 
 def load_brand_colors() -> dict:
@@ -1245,6 +1288,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       </div>
     </div>
   </section>
+{photo_band(brand)}
 
   <div class="wrap sx-body">
     <div class="sx-main">
@@ -1357,6 +1401,7 @@ def store_card(L: dict) -> str:
     meta = " · ".join(x for x in [L.get("region", ""), L.get("category", ""), spec] if x)
     return f"""
         <a class="sx-store-card" data-brand="{esc(L['brand'])}" href="../stores/{esc(L['id'].lower())}.html">
+          {card_photo(L['brand'])}
           <div class="sx-card-band">
             <span class="sx-card-brand">{esc(L['brand'])}</span>
             <span class="sx-card-no">No. {esc(L['code'])}</span>
@@ -1377,8 +1422,15 @@ def store_card(L: dict) -> str:
 def brand_card(brand: str, items: list) -> str:
     costs = [L["initial_cost"]["total_manwon"] for L in items]
     areas = unique([L.get("district", "") for L in items])
+    photo = card_photo(brand, "sx-card-photo sx-brand-photo")
+    if photo:
+        head, body_open, body_close, extra = photo, '<div class="sx-brand-body">', "</div>", " is-photo"
+    else:
+        head, body_open, body_close, extra = "", "", "", ""
     return f"""
-        <a class="sx-brand-card" data-brand="{esc(brand)}" href="../brands/{esc(slug_for(brand))}.html">
+        <a class="sx-brand-card{extra}" data-brand="{esc(brand)}" href="../brands/{esc(slug_for(brand))}.html">
+          {head}
+          {body_open}
           <div class="sx-brand-tags">
             <span class="sx-store-code">{esc(items[0]['category'])}</span>
             <span class="sx-badge sx-badge-open">공개 {len(items)}곳</span>
@@ -1389,6 +1441,7 @@ def brand_card(brand: str, items: list) -> str:
             <div><dt>초기 인수 비용</dt><dd>{esc(range_label(min(costs), max(costs)))}</dd></div>
           </dl>
           <span class="sx-store-more">매장 보기 →</span>
+          {body_close}
         </a>"""
 
 
@@ -1546,6 +1599,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
       </div>
     </div>
   </section>
+{photo_band(brand)}
 {sise_block_html(brand, items, as_of)}
 {payback_calculator_html(brand, st['cost_med'], st['profit_med'])}
   <div class="wrap sx-body">

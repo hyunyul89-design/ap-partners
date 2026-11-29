@@ -2512,3 +2512,180 @@ body.compare-on .toast { bottom: 100px; }
   .wl-cust-row { flex-wrap: wrap; }
   .wl-pick .btn { width: 100%; }
 }
+
+/* ==========================================================================
+   2026-11-29 — 브랜드 공식 매장 사진 · 추천 자동 순환 · 목록 9개 끊기 · 전담 컨설턴트 카드
+   ========================================================================== */
+
+/* ---------- 1. 카드 상단 실사 사진 (사진이 없는 브랜드는 기존 컬러 띠 그대로) ---------- */
+.card-visual.is-photo {
+  min-height: 208px;
+  justify-content: space-between;
+  background: #16294B;
+  color: #fff;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255, 255, 255, .84);
+  --bc-line: rgba(255, 255, 255, .38);
+  --bc-wash: rgba(255, 255, 255, .16);
+}
+.card-visual.is-photo::after { display: none; }
+.card-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 58%; z-index: 0;
+}
+.card-scrim {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 13, 26, .52) 0%, rgba(7, 13, 26, .18) 26%, rgba(7, 13, 26, 0) 46%),
+    linear-gradient(0deg, rgba(6, 12, 24, .92) 0%, rgba(6, 12, 24, .62) 32%, rgba(6, 12, 24, .16) 58%, rgba(6, 12, 24, 0) 100%);
+}
+.card-visual.is-photo .card-top,
+.card-visual.is-photo .card-region,
+.card-visual.is-photo .card-badges { position: relative; z-index: 1; }
+.card-visual.is-photo .card-region strong { text-shadow: 0 1px 12px rgba(0, 0, 0, .25); }
+
+/* 사진 위 흰색 알약 딱지 — 지점 사진이 아닌 '브랜드 참고 이미지'임을 알립니다. */
+.photo-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2;
+  color: #16294B; background: rgba(255, 255, 255, .95);
+  border-radius: 999px; padding: 4px 10px;
+  box-shadow: 0 1px 5px rgba(6, 12, 24, .22);
+}
+.photo-tag::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--gold-deep); flex: none;
+}
+
+/* ---------- 2. 추천 운영 매물 — 자동 순환 가로 슬라이드 ---------- */
+.section-reco {
+  background: linear-gradient(180deg, #F7F8FA 0%, #FFFFFF 100%);
+  border-top: 1px solid var(--line-soft);
+  padding: 44px 0 38px;
+}
+.reco-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.reco-head h2 { margin-top: 8px; font-size: clamp(21px, 2.1vw, 27px); font-weight: 700; color: var(--navy); letter-spacing: -.035em; line-height: 1.3; }
+.reco-head h2 em { font-style: normal; color: var(--gold-deep); }
+.reco-lead { margin-top: 7px; font-size: 13px; color: var(--muted); word-break: keep-all; }
+.reco-nav { display: flex; gap: 6px; flex: none; padding-bottom: 4px; }
+.reco-nav button {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid #D8DDE6; background: #fff; color: var(--navy);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; line-height: 1; cursor: pointer;
+  transition: border-color .16s ease, color .16s ease, background .16s ease;
+}
+.reco-nav button:hover { border-color: var(--gold); color: var(--gold-deep); background: #FFFDF8; }
+.reco-nav button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.reco-nav .reco-play { font-size: 10.5px; letter-spacing: .02em; }
+.reco-track {
+  display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x proximity; scroll-behavior: smooth;
+  padding: 4px 2px 12px; margin: 0 -2px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.reco-track::-webkit-scrollbar { display: none; }
+.reco-card { flex: 0 0 calc((100% - 32px) / 3); scroll-snap-align: start; min-width: 0; }
+.reco-card .card-visual { min-height: 176px; }
+.reco-card .card-region strong { font-size: 16px; }
+.reco-card .card-body { padding: 15px 16px 15px; }
+.reco-card .card-title { font-size: 15px; }
+.reco-card .card-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+.reco-card .card-figures b { font-size: 14.5px; }
+.reco-card .card-footer { padding-top: 12px; }
+.reco-note { margin-top: 4px; font-size: 11.5px; color: #9AA1AE; text-align: center; }
+
+/* ---------- 3. 목록 9개 끊기 + 정렬 ---------- */
+.list-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.list-bar-count { font-size: 12.5px; color: var(--muted); }
+.list-bar-count b { color: var(--navy); font-weight: 700; }
+.list-bar-count .is-gold { color: var(--gold-deep); font-weight: 700; }
+.list-sort select { font-size: 12.5px; padding: 8px 30px 8px 11px; }
+.listing-more { margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.listing-more .btn { min-width: 168px; }
+.listing-more-note { flex-basis: 100%; text-align: center; font-size: 12px; color: #9AA1AE; }
+.btn-line { background: #fff; color: var(--navy); border-color: #CBD3DF; }
+.btn-line:hover { border-color: var(--gold); color: var(--gold-deep); background: #FFFDF8; }
+.list-range-tag {
+  display: inline-flex; align-items: center; gap: 5px; margin-bottom: 12px;
+  font-size: 11.5px; font-weight: 600; color: var(--gold-deep);
+}
+
+/* ---------- 4. PC 우측 전담 컨설턴트 카드 ---------- */
+.consult-float {
+  position: fixed; right: 20px; bottom: 24px; z-index: 62;
+  width: 248px; display: none;
+  border-radius: 14px; border: 1px solid rgba(15, 30, 54, .1);
+  background: #fff; box-shadow: 0 10px 34px -14px rgba(10, 20, 38, .38);
+  padding: 16px 16px 14px;
+}
+.consult-float.is-min { width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+.consult-float-head { display: flex; align-items: center; gap: 10px; }
+.consult-float-head img {
+  width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(15, 30, 54, .1);
+}
+.consult-float-head b { display: block; font-size: 14px; color: var(--navy); letter-spacing: -.02em; line-height: 1.35; }
+.consult-float-head span { display: block; font-size: 11px; color: var(--muted); }
+.consult-float-role { margin-top: 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #1F6B4F; background: #EAF4EE; border-radius: 999px; padding: 3px 9px; }
+.consult-float-phone { display: block; margin-top: 9px; font-size: 16px; font-weight: 700; color: var(--navy); letter-spacing: -.01em; }
+.consult-float-hours { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.consult-float-actions { display: flex; gap: 6px; margin-top: 12px; }
+.consult-float-actions .btn { flex: 1; padding: 9px 8px; font-size: 12.5px; }
+.consult-float-min {
+  position: absolute; top: -9px; right: -9px; width: 26px; height: 26px;
+  border-radius: 50%; border: 1px solid rgba(15, 30, 54, .12); background: #fff;
+  color: var(--ink-2); font-size: 12px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(10, 20, 38, .16);
+}
+.consult-float-min:hover { color: var(--gold-deep); border-color: var(--gold); }
+.consult-mini { display: none; align-items: center; gap: 10px; padding: 7px 14px 7px 7px; border-radius: 999px; border: 1px solid rgba(15, 30, 54, .1); background: #fff; box-shadow: 0 8px 26px -12px rgba(10, 20, 38, .4); cursor: pointer; }
+.consult-mini img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; }
+.consult-mini b { display: block; font-size: 12.5px; color: var(--navy); line-height: 1.3; }
+.consult-mini span { display: block; font-size: 10.5px; color: var(--muted); }
+.consult-float.is-min .consult-float-body { display: none; }
+.consult-float.is-min .consult-mini { display: inline-flex; }
+.consult-float.is-min .consult-float-min { display: none; }
+@media (min-width: 1180px) {
+  .consult-float { display: block; }
+}
+
+/* ---------- 5. 하단 상담 영역 · 모달 담당자 ---------- */
+.consult-profile { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); margin-bottom: 12px; }
+.contact-card .consult-profile img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; flex: none; border: 2px solid rgba(255, 255, 255, .28); }
+.consult-profile b { display: block; color: #fff; font-size: 15px; letter-spacing: -.02em; }
+.consult-profile span { display: block; font-size: 11.5px; color: rgba(255, 255, 255, .66); }
+.consult-profile .consult-profile-hours { margin-top: 4px; color: var(--gold-soft); font-weight: 600; }
+
+.modal-consultant { display: flex; align-items: center; gap: 9px; padding: 2px 2px 8px; }
+.modal-consultant img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid rgba(15, 30, 54, .1); }
+.modal-consultant b { display: block; font-size: 12.5px; color: var(--navy); line-height: 1.35; }
+.modal-consultant span { display: block; font-size: 11px; color: var(--muted); }
+.modal-consultant a { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--navy); white-space: nowrap; }
+
+@media (max-width: 1080px) {
+  .reco-card { flex-basis: calc((100% - 16px) / 2); }
+}
+@media (max-width: 640px) {
+  .card-visual.is-photo { min-height: 178px; }
+  .card-visual.is-photo .card-region strong { font-size: 16px; }
+  .section-reco { padding: 32px 0 28px; }
+  .reco-head { align-items: flex-start; }
+  .reco-head h2 { font-size: 20px; }
+  .reco-lead { font-size: 12px; }
+  .reco-card { flex-basis: 82%; }
+  .reco-card .card-visual { min-height: 158px; }
+  .reco-nav button { width: 32px; height: 32px; }
+  .list-bar { gap: 8px; }
+  .listing-more .btn { flex: 1 1 46%; min-width: 0; }
+  .contact-card .consult-profile { gap: 11px; padding: 14px; }
+  .contact-card .consult-profile img { width: 60px; height: 60px; }
+  .consult-profile b { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reco-track { scroll-behavior: auto; }
+}

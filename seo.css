@@ -359,3 +359,44 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-facts { grid-template-columns: 1fr; }
   .sx-sise-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- 브랜드 공식 매장 참고 사진 (2026-11-29) ---------- */
+.sx-photo-wrap { padding-top: 22px; }
+.sx-photo {
+  position: relative; margin: 0; border-radius: 14px; overflow: hidden;
+  background: #16294B; box-shadow: 0 12px 34px -26px rgba(10, 20, 38, .6);
+}
+.sx-photo img { width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; object-position: center 58%; }
+.sx-photo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 13, 26, .45) 0%, rgba(7, 13, 26, 0) 34%),
+    linear-gradient(0deg, rgba(6, 12, 24, .78) 0%, rgba(6, 12, 24, 0) 42%);
+}
+.sx-photo .photo-tag { position: absolute; top: 14px; left: 14px; z-index: 1; }
+.sx-photo figcaption {
+  position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 1;
+  font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+}
+
+/* 카드 상단 사진 (점포 카드·브랜드 카드 공통) */
+.sx-card-photo { position: relative; display: block; background: #16294B; }
+.sx-card-photo img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 58%; }
+.sx-card-photo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, rgba(6, 12, 24, .55) 0%, rgba(6, 12, 24, 0) 46%);
+}
+.sx-card-photo .photo-tag { position: absolute; top: 10px; left: 10px; z-index: 1; font-size: 10px; padding: 3px 9px; }
+
+/* 사진이 있는 브랜드 카드는 카드 여백 없이 사진을 꽉 채웁니다. */
+.sx-brand-card.is-photo { padding: 0; }
+.sx-brand-card.is-photo::before { display: none; }
+.sx-brand-body { padding: 16px 20px 20px; }
+.sx-brand-photo img { aspect-ratio: 16 / 8; }
+
+@media (max-width: 820px) {
+  .sx-photo img { aspect-ratio: 16 / 10; }
+  .sx-photo-wrap { padding-top: 16px; }
+  .sx-photo figcaption { font-size: 10.5px; bottom: 9px; }
+}

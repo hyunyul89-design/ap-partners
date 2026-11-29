@@ -33,8 +33,8 @@
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 인수 비용·월 매출·예상 순수익 비교, 1:1 상담." />
 <meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1E36'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EAP%3C/text%3E%3Cpath d='M10 40 L54 26' stroke='%23C8A45D' stroke-width='4'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="styles.css?v=2026112920" />
-<link rel="stylesheet" href="assets/brand-colors.css?v=2026112920" />
+<link rel="stylesheet" href="styles.css?v=2026112922" />
+<link rel="stylesheet" href="assets/brand-colors.css?v=2026112922" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -137,7 +137,7 @@
         <span>등록 M-019448</span>
         <span>담당 김현율 팀장</span>
         <span><a href="tel:010-2885-5553">상담 010-2885-5553</a></span>
-        <span>목록 갱신일 2026-11-28</span>
+        <span>목록 갱신일 2026-11-29</span>
       </div>
       <!-- SEO:TRUST:END -->
     </div>
@@ -163,6 +163,26 @@
         내 매장이 있으신가요? <b>양도 접수</b>
         <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+    </div>
+  </section>
+
+  <!-- ============ 추천 운영 매물 (자동 순환) ============ -->
+  <section class="section section-reco" id="reco" aria-labelledby="recoTitle">
+    <div class="wrap">
+      <header class="reco-head">
+        <div>
+          <p class="eyebrow dark"><span class="eyebrow-line"></span>RECOMMENDED</p>
+          <h2 id="recoTitle">추천 <em>운영 매물</em></h2>
+          <p class="reco-lead">상권과 조건이 좋아 문의가 많은 점포부터 천천히 넘겨 보세요. 멈추려면 일시정지 버튼을 누르세요.</p>
+        </div>
+        <div class="reco-nav" role="group" aria-label="추천 매물 넘기기">
+          <button type="button" id="recoPrev" aria-label="이전 추천 매물">&#8249;</button>
+          <button type="button" id="recoPlay" class="reco-play" aria-label="자동 넘김 멈춤" aria-pressed="false"><span aria-hidden="true">&#10073;&#10073;</span></button>
+          <button type="button" id="recoNext" aria-label="다음 추천 매물">&#8250;</button>
+        </div>
+      </header>
+      <div class="reco-track" id="recoTrack" role="group" aria-label="추천 운영 매물"></div>
+      <p class="reco-note">참고 사진은 브랜드 본사 공식 매장 이미지이며, 해당 점포 사진이 아닙니다.</p>
     </div>
   </section>
 
@@ -258,7 +278,26 @@
         <a href="tel:010-2885-5553">전화 상담 010-2885-5553</a>
       </p>
 
+      <div class="list-bar">
+        <p class="list-bar-count"><span id="listBarRange">1–9</span>번째 매물 표시 · 전체 <b id="listBarTotal">139</b>곳</p>
+        <label class="select-wrap list-sort">
+          <span class="visually-hidden">정렬 기준</span>
+          <select id="filterSort">
+            <option value="">추천순</option>
+            <option value="profit">월순수익 높은순</option>
+            <option value="cost">초기비용 낮은순</option>
+            <option value="sales">월매출 높은순</option>
+          </select>
+        </label>
+      </div>
+
       <div class="listing-grid" id="listingGrid" aria-live="polite"></div>
+
+      <div class="listing-more" id="listingMore" hidden>
+        <button class="btn btn-line" type="button" id="listingMoreBtn">전체 매물 더보기</button>
+        <button class="btn btn-quiet" type="button" id="listingAllBtn">모두 펼치기</button>
+        <p class="listing-more-note" id="listingMoreNote"></p>
+      </div>
 
       <p class="listing-foot">상세 지출은 4항목 입력 후 열립니다 · 비교 최대 3곳</p>
 
@@ -1458,7 +1497,15 @@
         </dl>
       </div>
       <figure class="contact-card">
-        <img src="assets/business-card.jpg" alt="에이피파트너 김현율 명함" />
+        <div class="consult-profile">
+          <img src="assets/consultant-hyun.jpg" alt="에이피파트너 김현율 팀장 프로필 사진" width="148" height="148" loading="lazy" />
+          <div>
+            <b>에이피파트너 김현율 팀장</b>
+            <span>프랜차이즈 양도양수 전담</span>
+            <span class="consult-profile-hours">평일·주말 09:00~21:00 상담 가능</span>
+          </div>
+        </div>
+        <img class="contact-card-img" src="assets/business-card.jpg" alt="에이피파트너 김현율 명함" />
         <figcaption>에이피파트너 · 프랜차이즈 양도양수 전문</figcaption>
       </figure>
     </div>
@@ -1750,6 +1797,31 @@
 </main>
 
 <!-- ============ FOOTER ============ -->
+<!-- ============ PC 우측 전담 컨설턴트 카드 ============ -->
+<aside class="consult-float" id="consultFloat" aria-label="전담 컨설턴트 안내">
+  <button class="consult-float-min" type="button" id="consultMin" aria-label="컨설턴트 카드 접기" title="접기">&#8250;</button>
+  <div class="consult-float-body" id="consultFloatBody">
+    <div class="consult-float-head">
+      <img src="assets/consultant-hyun.jpg" alt="에이피파트너 김현율 팀장" width="104" height="104" loading="lazy" />
+      <div>
+        <b>에이피파트너 김현율 팀장</b>
+        <span>프랜차이즈 양도양수 전문</span>
+      </div>
+    </div>
+    <span class="consult-float-role">전담 컨설턴트</span>
+    <a class="consult-float-phone" href="tel:010-2885-5553">010-2885-5553</a>
+    <p class="consult-float-hours">평일·주말 09:00~21:00 상담 가능</p>
+    <div class="consult-float-actions">
+      <button class="btn btn-gold" type="button" data-apply-mode="buy">상담신청</button>
+      <a class="btn btn-line" href="tel:010-2885-5553">전화</a>
+    </div>
+  </div>
+  <button class="consult-mini" type="button" id="consultMini" aria-label="전담 컨설턴트 카드 펼치기">
+    <img src="assets/consultant-hyun.jpg" alt="" width="92" height="92" loading="lazy" />
+    <span><b>김현율 팀장</b><span>상담 09:00~21:00</span></span>
+  </button>
+</aside>
+
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
@@ -1881,6 +1953,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026112920"></script>
+<script src="app.js?v=2026112922"></script>
 </body>
 </html>

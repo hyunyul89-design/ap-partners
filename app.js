@@ -10,6 +10,43 @@
   var PHONE_SMS = 'sms:01028855553';
   var KAKAO_ID = 'hyunyul89';
 
+  /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
+     슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
+     사진이 없는 브랜드(본죽·맘스터치&피자·할리스커피·더벤티·BBQ치킨)는
+     기존 브랜드 컬러 띠로 그대로 보여 줍니다. */
+  var BRAND_PHOTOS = {
+    '메가커피': 'mega-coffee',
+    '컴포즈커피': 'compose-coffee',
+    '우지커피': 'wooji-coffee',
+    '백억커피': 'baekuk-coffee',
+    '교촌치킨': 'kyochon',
+    '투썸플레이스': 'twosome',
+    '이디야커피': 'ediya-coffee',
+    '빽다방': 'paikdabang',
+    '공차': 'gongcha',
+    '배스킨라빈스': 'baskin-robbins',
+    '뚜레쥬르': 'tous-les-jours',
+    '한솥도시락': 'hansot',
+    '파리바게뜨': 'paris-baguette',
+    '설빙': 'seolbing',
+    '서브웨이': 'subway',
+    '이삭토스트': 'isaac-toast',
+    'BHC치킨': 'bhc',
+    '백소정': 'baeksojeong',
+    '동대문엽기떡볶이': 'yeopgi-tteokbokki',
+    '역전할머니맥주': 'halmaebeer',
+    '본우리반상': 'bonwooribansang'
+  };
+  function brandPhotoSrc(brand) {
+    var slug = BRAND_PHOTOS[brand];
+    return slug ? 'assets/brands/' + slug + '.jpg' : '';
+  }
+
+  /* 목록 첫 화면은 9곳만 — 모바일 스크롤이 끝없이 길어지지 않게 9곳씩 끊어 보여 줍니다. */
+  var LIST_PAGE = 9;
+  /* 추천 운영 매물 — 자동 순환 순서(핵심 매물 위주). */
+  var RECO_CODES = ['AP-139', 'AP-001', 'AP-002', 'AP-005', 'AP-006', 'AP-009', 'AP-011', 'AP-012'];
+
   /* ---------------------------------------------------------------------
      4항목 손님 DB · 2단계 잠금 해제 (Lead Gate)
      - 1단계: 점포 목록·검색·필터는 연락처 없이 바로 열람
@@ -1306,6 +1343,8 @@
   var state = {
     listings: [],
     filters: { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 },
+    sort: '',
+    limit: LIST_PAGE,
     chips: { region: '', budget: '' },
     lastFocus: null,
     currentListing: null,
@@ -2663,13 +2702,29 @@
       }
       return true;
     });
-    /* "오토로 돌릴 만한 곳"처럼 운영 계획으로 찾으면, 그 계획에 맞는 순서로 보여준다. */
-    if (intent) {
+    /* 정렬 드롭다운을 고르면 그 기준으로, 아니면 기존처럼 추천(데이터) 순서로 보여 준다. */
+    if (state.sort) {
+      list = list.slice().sort(sortComparator(state.sort));
+    } else if (intent) {
       list = list.slice().sort(function (a, b) {
         return operationFit(b, intent).score - operationFit(a, intent).score;
       });
     }
     return list;
+  }
+
+  /* 정렬 기준: 월순수익·월매출은 높은 순, 초기비용은 낮은 순. 같은 값이면 고유번호 순. */
+  function sortComparator(key) {
+    function valueOf(L) {
+      if (key === 'profit') return Number((L.profit && L.profit.avg_manwon) || 0);
+      if (key === 'cost') return Number((L.initial_cost && L.initial_cost.total_manwon) || 0);
+      return Number((L.monthly_sales && L.monthly_sales.avg_manwon) || 0);
+    }    var dir = key === 'cost' ? 1 : -1;
+    return function (a, b) {
+      var d = (valueOf(a) - valueOf(b)) * dir;
+      if (d !== 0) return d;
+      return codeOf(a) < codeOf(b) ? -1 : 1;
+    };
   }
 
   function cardHTML(L) {
@@ -2684,21 +2739,7 @@
     return '' +
       '<article class="listing-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +
-        '<div class="card-visual" data-brand="' + esc(L.brand) + '">' +
-          '<div class="card-top">' +
-            '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>' +
-            '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>' +
-          '</div>' +
-          '<div class="card-region">' +
-            '<span>' + esc(L.region.toUpperCase()) + ' · ' + esc(L.category) + '</span>' +
-            '<strong>' + esc(areaShort) + '</strong>' +
-          '</div>' +
-          '<div class="card-badges">' +
-            (spec ? '<span class="card-badge">' + esc(spec) + '</span>' : '') +
-            '<span class="card-badge is-solid">현장 실사 완료</span>' +
-            (L.private_only ? '<span class="card-flag">비공개전용</span>' : '') +
-          '</div>' +
-        '</div>' +
+        cardVisualHTML(L, areaShort, spec) +
         '<div class="card-body">' +
           '<h3 class="card-title">' + esc(L.brand) +
             (L.brand_note ? '<em>' + esc(L.brand_note) + '</em>' : '') +
@@ -2719,6 +2760,39 @@
       '</article>';
   }
 
+  /* 카드 상단 — 브랜드 공식 매장 사진이 있으면 사진 + '브랜드 매장 참고 이미지' 딱지,
+     없으면 기존 브랜드 컬러 띠(assets/brand-colors.css)로 대체합니다. */
+  function cardVisualHTML(L, areaShort, spec) {
+    var photo = brandPhotoSrc(L.brand);
+    var top = photo
+      ? '<span class="photo-tag">브랜드 매장 참고 이미지</span>'
+      : '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>';
+    var badges = photo
+      ? '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>'
+      : '';
+    return '<div class="card-visual' + (photo ? ' is-photo' : '') + '" data-brand="' + esc(L.brand) + '">' +
+      (photo
+        ? '<img class="card-photo" src="' + esc(photo) + '" alt="' + esc(L.brand) + ' 매장 참고 이미지" ' +
+            'width="1000" height="625" loading="lazy" decoding="async" />' +
+          '<span class="card-scrim" aria-hidden="true"></span>'
+        : '') +
+      '<div class="card-top">' +
+        top +
+        '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>' +
+      '</div>' +
+      '<div class="card-region">' +
+        '<span>' + esc(L.region.toUpperCase()) + ' · ' + esc(L.category) + '</span>' +
+        '<strong>' + esc(areaShort) + '</strong>' +
+      '</div>' +
+      '<div class="card-badges">' +
+        badges +
+        (spec ? '<span class="card-badge">' + esc(spec) + '</span>' : '') +
+        '<span class="card-badge is-solid">현장 실사 완료</span>' +
+        (L.private_only ? '<span class="card-flag">비공개전용</span>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
   function isSample(L) {
     return !L.status || L.status === 'sample';
   }
@@ -2732,9 +2806,11 @@
     var empty = $('#emptyState');
     var count = $('#listingCount');
     var items = filteredListings();
-    grid.innerHTML = items.map(cardHTML).join('');
+    var shown = items.slice(0, state.limit);
+    grid.innerHTML = shown.map(cardHTML).join('');
     if (count) count.textContent = String(items.length);
     if (empty) empty.hidden = items.length !== 0;
+    renderListMore(items, shown);
 
     var hint = $('#filterHint');
     if (hint) {
@@ -2746,6 +2822,34 @@
       }
     }
     syncQuickChips();
+  }
+
+  /* 목록 아래 '전체 매물 더보기 / 모두 펼치기' 버튼과 표시 범위 안내 */
+  function renderListMore(items, shown) {
+    var range = $('#listBarRange');
+    var total = $('#listBarTotal');
+    var box = $('#listingMore');
+    var btn = $('#listingMoreBtn');
+    var note = $('#listingMoreNote');
+    var rest = Math.max(0, items.length - shown.length);
+    if (range) range.textContent = items.length ? '1–' + shown.length : '0';
+    if (total) total.textContent = String(items.length);
+    if (box) box.hidden = rest <= 0;
+    if (btn) btn.textContent = '전체 매물 더보기 (+' + Math.min(LIST_PAGE, rest) + '곳)';
+    if (note) note.textContent = rest > 0 ? '지금 ' + shown.length + '곳 표시 · 남은 ' + rest + '곳' : '';
+  }
+
+  function initListMore() {
+    var btn = $('#listingMoreBtn');
+    var all = $('#listingAllBtn');
+    if (btn) btn.addEventListener('click', function () {
+      state.limit += LIST_PAGE;
+      renderListings();
+    });
+    if (all) all.addEventListener('click', function () {
+      state.limit = 100000;
+      renderListings();
+    });
   }
 
   function initListingFilters() {
@@ -2760,19 +2864,29 @@
       search.addEventListener('input', function () {
         clearTimeout(t);
         var v = search.value;
-        t = setTimeout(function () { state.filters.q = v; renderListings(); }, 120);
+        t = setTimeout(function () { state.filters.q = v; state.limit = LIST_PAGE; renderListings(); }, 120);
       });
     }
+    var sort = $('#filterSort');
+    if (sort) sort.addEventListener('change', function () {
+      state.sort = sort.value;
+      state.limit = LIST_PAGE;
+      renderListings();
+    });
     if (region) region.addEventListener('change', function () {
       state.filters.region = region.value;
       if (region.value) state.filters.metro = false;
+      state.limit = LIST_PAGE;
       renderListings();
     });
-    if (category) category.addEventListener('change', function () { state.filters.category = category.value; renderListings(); });
-    if (budget) budget.addEventListener('change', function () { state.filters.budget = budget.value; renderListings(); });
+    if (category) category.addEventListener('change', function () { state.filters.category = category.value; state.limit = LIST_PAGE; renderListings(); });
+    if (budget) budget.addEventListener('change', function () { state.filters.budget = budget.value; state.limit = LIST_PAGE; renderListings(); });
     if (reset) {
       reset.addEventListener('click', function () {
         state.filters = { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 };
+        state.sort = '';
+        state.limit = LIST_PAGE;
+        if (sort) sort.value = '';
         if (search) search.value = '';
         if (region) region.value = '';
         if (category) category.value = '';
@@ -2801,11 +2915,171 @@
     });
   }
 
+  /* ---------------- 추천 운영 매물 (자동 순환) ----------------
+     4.5초마다 한 장씩 천천히 넘어갑니다. 마우스를 올리거나 손으로 만지면 멈추고,
+     ‹ ❚❚ › 버튼으로 직접 넘기거나 자동 넘김을 멈출 수 있습니다. */
+  var recoTimer = null;
+  var recoHold = false;      /* 마우스 올림·터치 중 */
+  var recoPaused = false;    /* 사용자가 일시정지 버튼을 누른 상태 */
+
+  function recoCardHTML(L) {
+    var areaRaw = String(L.area || '');
+    var areaShort = areaRaw.replace(/^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*/, '').trim();
+    if (areaShort.length < 3 || areaShort === '상권') areaShort = areaRaw;
+    return '' +
+      '<article class="listing-card reco-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
+        'aria-label="' + esc(L.area + ' ' + L.brand + ' 추천 매물 상세 보기') + '">' +
+        cardVisualHTML(L, areaShort, '') +
+        '<div class="card-body">' +
+          '<h3 class="card-title">' + esc(L.brand) +
+            '<em>' + esc(L.region) + ' ' + esc(L.district) + '</em>' +
+          '</h3>' +
+          '<div class="card-figures">' +
+            '<div><span>초기 인수 비용</span><b class="gold">' + esc(L.initial_cost.label) + '</b></div>' +
+            '<div><span>예상 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
+          '</div>' +
+          '<div class="card-footer">' +
+            '<span class="card-more">상세 보기 ' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</span>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function renderReco() {
+    var track = $('#recoTrack');
+    if (!track) return;
+    var items = [];
+    RECO_CODES.forEach(function (code) {
+      var hit = state.listings.filter(function (L) {
+        return codeOf(L) === code && L.visible !== false && L.status !== 'closed';
+      })[0];
+      if (hit) items.push(hit);
+    });
+    track.innerHTML = items.map(recoCardHTML).join('');
+    track.scrollLeft = 0;
+    startRecoAuto();
+  }
+
+  function recoStep(track) {
+    var first = track.querySelector('.reco-card');
+    if (!first) return track.clientWidth;
+    var cs = window.getComputedStyle(track);
+    var gap = parseFloat(cs.columnGap || cs.gap || '16');
+    if (!isFinite(gap)) gap = 16;
+    return first.getBoundingClientRect().width + gap;
+  }
+
+  function recoMove(dir) {
+    var track = $('#recoTrack');
+    if (!track) return;
+    var step = recoStep(track);
+    var max = Math.max(0, track.scrollWidth - track.clientWidth - 2);
+    var next = track.scrollLeft + step * dir;
+    if (dir > 0 && track.scrollLeft >= max - 4) next = 0;      /* 끝이면 처음으로 */
+    if (dir < 0 && track.scrollLeft <= 4) next = max;          /* 처음이면 끝으로 */
+    next = Math.max(0, Math.min(next, max));
+    try { track.scrollTo({ left: next, behavior: 'smooth' }); }
+    catch (e) { track.scrollLeft = next; }
+  }
+
+  function stopRecoAuto() {
+    if (recoTimer) { clearInterval(recoTimer); recoTimer = null; }
+  }
+
+  function startRecoAuto() {
+    stopRecoAuto();
+    if (recoPaused) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    recoTimer = setInterval(function () {
+      if (document.hidden || recoHold || recoPaused) return;
+      recoMove(1);
+    }, 4500);
+  }
+
+  function initReco() {
+    var track = $('#recoTrack');
+    if (!track) return;
+    var prev = $('#recoPrev');
+    var next = $('#recoNext');
+    var play = $('#recoPlay');
+
+    if (prev) prev.addEventListener('click', function () { recoMove(-1); });
+    if (next) next.addEventListener('click', function () { recoMove(1); });
+    if (play) play.addEventListener('click', function () {
+      recoPaused = !recoPaused;
+      play.setAttribute('aria-pressed', recoPaused ? 'true' : 'false');
+      play.setAttribute('aria-label', recoPaused ? '자동 넘김 시작' : '자동 넘김 멈춤');
+      play.innerHTML = '<span aria-hidden="true">' + (recoPaused ? '\u25B6' : '\u275A\u275A') + '</span>';
+      if (recoPaused) stopRecoAuto(); else startRecoAuto();
+    });
+
+    /* 마우스를 올리거나 포커스·터치가 들어오면 바로 멈춥니다. */
+    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+      track.addEventListener('mouseenter', function () { recoHold = true; });
+      track.addEventListener('mouseleave', function () { recoHold = false; });
+    }
+    track.addEventListener('focusin', function () { recoHold = true; });
+    track.addEventListener('focusout', function () { recoHold = false; });
+    track.addEventListener('touchstart', function () { recoHold = true; }, { passive: true });
+    track.addEventListener('touchend', function () {
+      setTimeout(function () { recoHold = false; }, 6000);
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopRecoAuto(); else startRecoAuto();
+    });
+
+    track.addEventListener('click', function (e) {
+      var card = e.target.closest('.reco-card');
+      if (!card) return;
+      var L = state.listings.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
+      if (L) openModal(L, 'detail');
+    });
+    track.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var card = e.target.closest('.reco-card');
+      if (!card) return;
+      e.preventDefault();
+      var L = state.listings.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
+      if (L) openModal(L, 'detail');
+    });
+  }
+
+  /* ---------------- PC 우측 전담 컨설턴트 카드 ----------------
+     넓은 화면에서는 펼친 카드, 좁은 PC 화면에서는 프로필 동그라미로 최소화해
+     매물 카드를 가리지 않습니다. 접기·펼치기는 버튼으로 직접 바꿉니다. */
+  function initConsultFloat() {
+    var box = $('#consultFloat');
+    if (!box) return;
+    var collapse = $('#consultMin');
+    var expand = $('#consultMini');
+    var manual = false;
+    function setMin(min) {
+      box.classList.toggle('is-min', min);
+      if (collapse) collapse.setAttribute('aria-expanded', min ? 'false' : 'true');
+    }
+    if (collapse) collapse.addEventListener('click', function () { manual = true; setMin(true); });
+    if (expand) expand.addEventListener('click', function () { manual = true; setMin(false); });
+    function applyDefault() {
+      if (manual) return;
+      setMin(window.innerWidth < 1560);
+    }
+    applyDefault();
+    window.addEventListener('resize', applyDefault);
+  }
+
   /* ---------------- modal ---------------- */
   var modal = null;
 
-  /* 모달 아래 고정 띠에 들어가는 상담 가능 시간 안내 */
-  var MODAL_HOURS = '<p class="modal-hours">전화 상담 <b>평일·주말 09:00~21:00</b> · 부재 시 문자·카톡 남겨 주세요.</p>';
+  /* 모달 아래 고정 띠에 들어가는 담당자 안내 (프로필 · 상담 가능 시간) */
+  var MODAL_HOURS = '<div class="modal-consultant">' +
+      '<img src="assets/consultant-hyun.jpg" alt="" width="76" height="76" loading="lazy" />' +
+      '<div><b>에이피파트너 김현율 팀장</b>' +
+        '<span>평일·주말 09:00~21:00 상담 가능</span></div>' +
+      '<a href="' + PHONE_TEL + '">010-2885-5553</a>' +
+    '</div>';
 
   /* 모달 골격 — 위(제목) · 가운데(스크롤) · 아래(고정 버튼). */
   function modalShell(hero, content, foot) {
@@ -4134,6 +4408,7 @@
       if (b !== null) f.budget = (f.budget === b) ? '' : b;
       else if (p !== null) f.profitMin = (Number(f.profitMin) === Number(p)) ? 0 : Number(p);
       else if (m !== null) { f.metro = !f.metro; if (f.metro) f.region = ''; }
+      state.limit = LIST_PAGE;
       renderListings();
       var target = $('#listings');
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4149,6 +4424,7 @@
       var r = card.getAttribute('data-region') || '';
       state.filters.region = r;
       if (r) state.filters.metro = false;
+      state.limit = LIST_PAGE;
       renderListings();
       var list = $('#listingGrid');
       if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4492,6 +4768,9 @@
     initConcierge();
     initAiJump();
     initListingFilters();
+    initListMore();
+    initReco();
+    initConsultFloat();
     initQuickChips();
     initRegionBoard();
     initApplyForm();
@@ -4511,6 +4790,7 @@
         if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor.nextSibling);
       }
       renderListings();
+      renderReco();
       renderRegionBoard();
       /* 텔레그램 링크로 들어온 경우 해당 물건 상세 창을 바로 연다. */
       openListingFromUrl();
