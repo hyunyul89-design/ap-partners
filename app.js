@@ -2805,7 +2805,7 @@
   var modal = null;
 
   /* 모달 아래 고정 띠에 들어가는 상담 가능 시간 안내 */
-  var MODAL_HOURS = '<p class="modal-hours">전화 상담 <b>평일·주말 09:00~21:00</b> · 부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>';
+  var MODAL_HOURS = '<p class="modal-hours">전화 상담 <b>평일·주말 09:00~21:00</b> · 부재 시 문자·카톡 남겨 주세요.</p>';
 
   /* 모달 골격 — 위(제목) · 가운데(스크롤) · 아래(고정 버튼). */
   function modalShell(hero, content, foot) {
