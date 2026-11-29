@@ -3160,9 +3160,15 @@
     var unlocked = hasLead();
     var lead = unlocked ? readLead() : null;
     var leadLine = lead ? leadCriteriaText(lead.criteria) : '';
+    /* 브랜드 공식 매장 사진 — 모달 상단 커버(없는 브랜드는 기존 네이비 히어로) */
+    var photo = brandPhotoSrc(L.brand);
 
     return modalShell(
-      '<div class="modal-hero">' +
+      '<div class="modal-hero' + (photo ? ' has-photo' : '') + '">' +
+        (photo
+          ? '<img class="modal-hero-photo" src="' + esc(photo) + '" alt="' + esc(L.brand) + ' 매장 참고 이미지" width="1000" height="625" decoding="async" />' +
+            '<span class="photo-tag modal-photo-tag">브랜드 매장 참고 이미지</span>'
+          : '') +
         '<p class="eyebrow"><span class="eyebrow-line"></span>STORE DETAIL</p>' +
         '<h3 id="modalTitle">' + esc(L.area) + ' · ' + esc(L.brand) + '</h3>' +
         '<p>' + esc(storeLineText(L)) + '</p>' +

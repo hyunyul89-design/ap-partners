@@ -2689,3 +2689,21 @@ body.compare-on .toast { bottom: 100px; }
 @media (prefers-reduced-motion: reduce) {
   .reco-track { scroll-behavior: auto; }
 }
+
+/* 모달 상단 — 브랜드 공식 매장 사진 (2026-11-29) */
+.modal-hero.has-photo { padding-top: 124px; }
+.modal-hero-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 46%; z-index: 0;
+}
+.modal-hero.has-photo::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 16, 30, .12) 0%, rgba(8, 16, 30, .58) 26%, rgba(12, 24, 44, .9) 52%, rgba(13, 26, 48, .98) 68%, #101F38 100%);
+}
+.modal-hero.has-photo > *:not(.modal-hero-photo):not(.modal-photo-tag) { position: relative; z-index: 1; }
+.modal-photo-tag { position: absolute; top: 14px; left: 28px; z-index: 3; }
+@media (max-width: 640px) {
+  .modal-hero.has-photo { padding-top: 104px; }
+  .modal-photo-tag { top: 12px; left: 20px; }
+}
