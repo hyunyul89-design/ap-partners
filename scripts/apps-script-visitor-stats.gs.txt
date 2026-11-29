@@ -1,0 +1,230 @@
+/**
+ * ============================================================================
+ *  AP파트너 · 사이트 방문자·인기 점포 카운터 — Google Apps Script
+ *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats)
+ *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
+ *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
+ *  작성: 2026-11-29
+ * ============================================================================
+ *
+ *  [무엇을 하나]
+ *   1) 공개 페이지(index.html · brands/ · stores/ …)의 track.js 가 페이지 접속 1회와
+ *      점포 상세 열기 1회를 가볍게 보내면, 날짜별 방문자(순 방문자·페이지뷰)와
+ *      점포별 조회수를 비공개 Drive 에 쌓습니다. 봇(User-Agent)은 서버에서도 걸러냅니다.
+ *   2) 관리자 페이지(admin.html) 로그인 뒤 getStats 로 오늘·어제·누적 방문자와
+ *      인기 점포 TOP 5 를 읽어 갑니다. (키 필요 — 기존 CARD_SECRET_KEY 그대로)
+ *
+ *  [어디에 저장하나]
+ *   비공개 Drive 폴더 AP파트너_물건카드_비공개 (CARD_DRIVE_FOLDER_ID)
+ *     · ap-visitor-stats.json — 기존 대기 손님·양도 의뢰·지점명 파일과 완전히 별도
+ *   공개 저장소에는 방문 기록·IP 를 두지 않습니다. 저장하는 값은
+ *   날짜별 페이지뷰 수, 날짜별 방문자 식별자(브라우저가 만든 임의 문자열), 점포별 조회수뿐입니다.
+ *
+ *  [적용 방법]
+ *   1) Apps Script 편집기 → [파일 추가 → 스크립트] → 이름 `visitor-stats` → 이 파일 전체 붙여넣기
+ *   2) Code.gs 의 doPost 안, `if (body && body.action === 'saveCard') …` 다음 줄에
+ *          if (body && body.action === 'trackVisit') return apvTrackVisit_(body);
+ *      를 넣습니다. (텔레그램 전송 코드는 그대로)
+ *   3) Code.gs 의 doGet 안, `if (action === 'getBranches') …` 다음 줄에
+ *          if (action === 'getStats') return apvDoGet_(p, cb);
+ *      를 넣습니다.
+ *   4) 저장 → [배포] → [배포 관리] → 연필 → 버전 [새 버전] → [배포]
+ *
+ *  [사이트가 부르는 것]
+ *   POST  { action:'trackVisit', vid, code, path, ua, ref }   → { ok:true }        (키 없음, 공개)
+ *   GET   ?action=getStats&key=…                              → { ok, today, yesterday, total, listings:[…] }
+ * ==========================================================================*/
+
+var APV_FILE = 'ap-visitor-stats.json';
+var APV_LOCK_MS = 12000;        // 동시 접속이 몰려도 순서대로 기록
+var APV_KEEP_DAYS = 200;        // 날짜별 기록 보관 일수
+var APV_MAX_DAILY_VIDS = 5000;  // 하루 방문자 식별자 상한(넘으면 그날 순 방문자는 이 값으로 고정)
+var APV_MAX_UVIDS = 20000;      // 누적 순 방문자 식별자 상한
+
+/* ---------------------------------------------------------------------------
+ *  공개 기록 — track.js 가 sendBeacon / fetch(keepalive) 로 보냅니다.
+ * -------------------------------------------------------------------------*/
+function apvTrackVisit_(body) {
+  body = body || {};
+  if (apvIsBot_(body.ua)) return cardJson_({ ok: true, skipped: 'bot' });
+
+  var vid = String(body.vid || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);
+  if (!vid) return cardJson_({ ok: false, reason: 'no_vid' });
+  var code = apvCode_(body.code);
+  var path = String(body.path || '').slice(0, 120);
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(APV_LOCK_MS); } catch (e) { /* 잠금을 못 잡아도 기록은 진행 */ }
+  try {
+    var st = apvRead_();
+    var day = apvToday_();
+    var d = st.days[day];
+    if (!d) d = st.days[day] = { pv: 0, vids: [], listings: {} };
+    if (!(d.vids instanceof Array)) d.vids = [];
+    if (!d.listings) d.listings = {};
+
+    d.pv = Number(d.pv || 0) + 1;
+    if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
+
+    var seen = st.uvids.indexOf(vid) !== -1;
+    if (!seen && st.uvids.length < APV_MAX_UVIDS) st.uvids.push(vid);
+
+    if (code) {
+      d.listings[code] = Number(d.listings[code] || 0) + 1;
+      st.listings[code] = Number(st.listings[code] || 0) + 1;
+    }
+
+    st.total_pv = Number(st.total_pv || 0) + 1;
+    st.last_path = path;
+    st.updated_at = new Date().toISOString();
+    apvTrim_(st);
+    apvWrite_(st);
+
+    return cardJson_({
+      ok: true,
+      today: { visitors: d.vids.length, pv: d.pv },
+      total: { visitors: st.uvids.length, pv: st.total_pv }
+    });
+  } finally {
+    try { lock.releaseLock(); } catch (e2) { }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ *  관리자 조회 — 로그인 뒤 admin.html 이 getStats 로 읽습니다.
+ * -------------------------------------------------------------------------*/
+function apvDoGet_(p, cb) {
+  if (!cardKeyOk_(p && p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
+  var st = apvRead_();
+  var today = apvToday_();
+  var yesterday = apvShift_(-1);
+  var weekStart = apvShift_(-6);
+
+  var allCodes = {};
+  Object.keys(st.days).forEach(function (k) {
+    if (k < weekStart) return;
+    var L = (st.days[k] && st.days[k].listings) || {};
+    Object.keys(L).forEach(function (code) { allCodes[code] = true; });
+  });
+  var rows = Object.keys(allCodes).map(function (code) {
+    var w = 0;
+    Object.keys(st.days).forEach(function (k) {
+      if (k < weekStart) return;
+      w += Number((st.days[k].listings || {})[code] || 0);
+    });
+    return {
+      code: code,
+      week: w,
+      today: Number(((st.days[today] || {}).listings || {})[code] || 0),
+      total: Number(st.listings[code] || 0)
+    };
+  });
+  rows.sort(function (a, b) {
+    if (b.week !== a.week) return b.week - a.week;
+    if (b.total !== a.total) return b.total - a.total;
+    return a.code < b.code ? -1 : 1;
+  });
+
+  var dayOf = function (key) {
+    var d = st.days[key] || {};
+    return {
+      date: key,
+      visitors: (d.vids instanceof Array) ? d.vids.length : Number(d.visitors || 0),
+      pv: Number(d.pv || 0)
+    };
+  };
+
+  return cardOut_({
+    ok: true,
+    updated: st.updated_at || '',
+    today: dayOf(today),
+    yesterday: dayOf(yesterday),
+    total: { visitors: st.uvids.length, pv: Number(st.total_pv || 0), since: st.since || '' },
+    week: { from: weekStart, to: today, days: 7 },
+    listings: rows.slice(0, 20)
+  }, cb);
+}
+
+/* ---------------------------------------------------------------------------
+ *  파일 읽기·쓰기 (물건카드와 같은 비공개 폴더)
+ * -------------------------------------------------------------------------*/
+function apvRead_() {
+  var st = null;
+  var folder = cardFolder_();
+  if (folder) {
+    var files = apvFiles_(folder, APV_FILE);
+    if (files.length) {
+      files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+      try { st = JSON.parse(files[0].getBlob().getDataAsString('UTF-8')); } catch (err) { st = null; }
+    }
+  }
+  if (!st || typeof st !== 'object') st = {};
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  if (!(st.uvids instanceof Array)) st.uvids = [];
+  if (!st.listings || typeof st.listings !== 'object') st.listings = {};
+  if (!st.total_pv) st.total_pv = 0;
+  if (!st.since) st.since = apvToday_();
+  return st;
+}
+
+function apvWrite_(st) {
+  var folder = cardFolder_();
+  if (!folder) throw new Error('folder_unavailable');
+  var text = JSON.stringify(st);
+  var files = apvFiles_(folder, APV_FILE);
+  if (!files.length) return folder.createFile(APV_FILE, text, MimeType.PLAIN_TEXT);
+  files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+  var file = files[0];
+  if (typeof file.setContent === 'function') {
+    file.setContent(text);
+  } else {
+    file.getParents().next().createFile(APV_FILE, text, MimeType.PLAIN_TEXT);
+  }
+  return file;
+}
+
+function apvFiles_(folder, name) {
+  var out = [];
+  var it = folder.getFilesByName(name);
+  while (it.hasNext()) out.push(it.next());
+  return out;
+}
+
+/* 오래된 날짜 기록 정리 — 보관 일수(APV_KEEP_DAYS)가 지난 날짜는 지웁니다. */
+function apvTrim_(st) {
+  var limit = apvShift_(-APV_KEEP_DAYS);
+  Object.keys(st.days).forEach(function (k) {
+    if (k < limit) delete st.days[k];
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ *  작은 도구들
+ * -------------------------------------------------------------------------*/
+/* 봇·크롤러 제외 — 서버 쪽 2차 필터(브라우저 track.js 가 한 번 더 거릅니다) */
+function apvIsBot_(ua) {
+  var s = String(ua || '');
+  if (!s) return true;   // 비어 있으면 브라우저가 아니라고 봅니다
+  return /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|java\/|go-http|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|embedly|preview|scrapy|httpclient/i.test(s);
+}
+
+/* 점포 번호 정규화 — 'ap8' → 'AP-008' */
+function apvCode_(raw) {
+  var s = String((raw && raw.code) || raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  var m = s.match(/^AP-?0*([0-9]{1,4})$/);
+  if (!m) return '';
+  var n = parseInt(m[1], 10);
+  if (!n) return '';
+  return 'AP-' + ('000' + n).slice(-3);
+}
+
+/* 한국 시간 기준 오늘 'YYYY-MM-DD' */
+function apvToday_() {
+  return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+/* 오늘로부터 n일 이동한 날짜 'YYYY-MM-DD' */
+function apvShift_(n) {
+  var d = new Date(new Date().getTime() + Number(n || 0) * 86400000);
+  return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd');
+}
