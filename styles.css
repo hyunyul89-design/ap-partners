@@ -1209,7 +1209,7 @@ body.gate-open { overflow: hidden; }
   .gate-actions .btn { flex: 1 1 auto; width: 100%; }
   .detail-lock-overlay { padding: 18px 12px; }
   .detail-lock-overlay strong { font-size: 14.5px; }
-  .detail-lock-blur { max-height: 238px; }
+  .detail-lock-blur { max-height: 270px; }
   .teaser-blur { max-height: 210px; }
   .teaser-overlay { padding: 16px 12px; }
   .teaser-overlay .btn { width: 100%; }
