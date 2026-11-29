@@ -382,7 +382,7 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 
 /* 카드 상단 사진 (점포 카드·브랜드 카드 공통) */
 .sx-card-photo { position: relative; display: block; background: #16294B; }
-.sx-card-photo img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 58%; }
+.sx-card-photo img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 58%; }
 .sx-card-photo::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(0deg, rgba(6, 12, 24, .55) 0%, rgba(6, 12, 24, 0) 46%);
