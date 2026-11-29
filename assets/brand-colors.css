@@ -1,0 +1,189 @@
+/* AP PARTNERS · 에이피파트너 — 카드 브랜드 컬러 띠
+   이 파일은 scripts/build_seo_pages.py 가 data/brand-colors.json 으로 만듭니다.
+   직접 고치지 말고 data/brand-colors.json 을 고친 뒤 생성기를 다시 실행하세요. */
+
+.card-visual, .sx-store-card, .sx-brand-card {
+  --bc: #16294B;
+  --bc2: #0B1526;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+
+[data-brand="메가커피"] {
+  --bc: #FFD24A;
+  --bc2: #F0A500;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="컴포즈커피"] {
+  --bc: #FFC53D;
+  --bc2: #E8890C;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="빽다방"] {
+  --bc: #FFDA57;
+  --bc2: #F5B900;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="이디야커피"] {
+  --bc: #1C3F94;
+  --bc2: #0F2660;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="투썸플레이스"] {
+  --bc: #8C1D2C;
+  --bc2: #5C1019;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="파리바게뜨"] {
+  --bc: #1B3C7A;
+  --bc2: #0B2450;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="배스킨라빈스"] {
+  --bc: #E5147E;
+  --bc2: #AE0C5F;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="할리스커피"] {
+  --bc: #7A1B2E;
+  --bc2: #4C0F1C;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="더벤티"] {
+  --bc: #1B2B4B;
+  --bc2: #0B1729;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="공차"] {
+  --bc: #B01B2E;
+  --bc2: #7A1020;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="설빙"] {
+  --bc: #1E88C7;
+  --bc2: #0F5F92;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="본죽"] {
+  --bc: #E2622A;
+  --bc2: #AE3D12;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="한솥도시락"] {
+  --bc: #E8452C;
+  --bc2: #B02A16;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="이삭토스트"] {
+  --bc: #F26522;
+  --bc2: #BE3F0B;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="교촌치킨"] {
+  --bc: #C8102E;
+  --bc2: #8A0A1E;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="BHC치킨"] {
+  --bc: #E4002B;
+  --bc2: #A3001E;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="BBQ치킨"] {
+  --bc: #FFC400;
+  --bc2: #DE9900;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="맘스터치&피자"] {
+  --bc: #D8232A;
+  --bc2: #9A1218;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="동대문엽기떡볶이"] {
+  --bc: #D5232A;
+  --bc2: #9C1419;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="서브웨이"] {
+  --bc: #00843D;
+  --bc2: #005A29;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="역전할머니맥주"] {
+  --bc: #F2B705;
+  --bc2: #C18500;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="뚜레쥬르"] {
+  --bc: #14523C;
+  --bc2: #082E1E;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}

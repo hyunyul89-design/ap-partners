@@ -25,11 +25,13 @@
   --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
           "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
   --wrap: 1180px;
+  /* 고정 헤더 높이 — 앵커 이동 때 제목이 헤더에 가리지 않도록 scroll-padding 에 씁니다. */
+  --header-h: 74px;
 }
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
 
 body {
   margin: 0;
@@ -242,7 +244,8 @@ li { list-style: none; }
 
 /* ---------- common sections ---------- */
 .section { padding: 76px 0; }
-section[id] { scroll-margin-top: 90px; }
+/* 고정 헤더(--header-h) + 여백만큼 띄워, 앵커로 이동해도 섹션 제목이 가리지 않게 합니다. */
+section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
 .section-head { max-width: 720px; margin-bottom: 32px; }
 .section-head.split {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 32px;
@@ -489,32 +492,48 @@ section[id] { scroll-margin-top: 90px; }
 .listing-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #D7DBE3; }
 .listing-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
+/* 카드 상단 띠 — 브랜드별 상징 컬러(assets/brand-colors.css 의 --bc/--bc2/--bc-ink).
+   색이 지정되지 않은 브랜드는 네이비로 떨어집니다. */
 .card-visual {
-  position: relative; min-height: 92px;
+  position: relative; min-height: 104px;
   background:
-    radial-gradient(330px 190px at 88% 10%, rgba(200,164,93,.28), transparent 62%),
-    linear-gradient(140deg, #172A4B 0%, var(--navy) 55%, var(--navy-deep) 100%);
-  display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 18px 20px 16px;
+    radial-gradient(330px 190px at 92% -8%, rgba(255,255,255,.26), transparent 62%),
+    linear-gradient(140deg, var(--bc, #16294B) 0%, var(--bc2, #0B1526) 100%);
+  color: var(--bc-ink, #fff);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 13px 18px 15px;
 }
 .card-visual::after {
-  content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, rgba(200,164,93,.7), transparent 70%);
+  content: ""; position: absolute; left: 18px; right: 18px; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, var(--bc-line, rgba(255,255,255,.3)), transparent 72%);
 }
-.card-region { position: relative; z-index: 1; color: #fff; }
-.card-region span { display: block; font-size: 10.5px; letter-spacing: .16em; color: var(--gold-soft); margin-bottom: 3px; }
-.card-region strong { font-size: 16.5px; font-weight: 600; letter-spacing: -0.03em; }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-brand {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: .01em;
+  padding: 3px 9px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--bc-line, rgba(255,255,255,.3)); background: var(--bc-wash, rgba(255,255,255,.09));
+}
+.card-brand i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .75; }
+.card-region { position: relative; z-index: 1; color: inherit; margin-top: auto; }
+.card-region span { display: block; font-size: 10.5px; letter-spacing: .14em; color: var(--bc-ink-2, rgba(255,255,255,.72)); margin-bottom: 4px; }
+.card-region strong { font-size: 17.5px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; }
 .card-code {
-  position: absolute; right: 18px; top: 15px; z-index: 1;
-  font-size: 10.5px; letter-spacing: .08em; font-weight: 700; color: #E7D6B0;
-  border: 1px solid rgba(200,164,93,.45); background: rgba(200,164,93,.12);
-  padding: 3px 8px; border-radius: 4px;
+  font-size: 10.5px; letter-spacing: .08em; font-weight: 700; color: var(--bc-ink, #fff);
+  border: 1px solid var(--bc-line, rgba(255,255,255,.3)); background: var(--bc-wash, rgba(255,255,255,.09));
+  padding: 3px 8px; border-radius: 5px; white-space: nowrap;
 }
+.card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.card-badge {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .01em;
+  padding: 4px 9px; border-radius: 6px;
+  border: 1px solid var(--bc-line, rgba(255,255,255,.3)); background: var(--bc-wash, rgba(255,255,255,.09));
+}
+.card-badge.is-solid { background: var(--bc-ink, #fff); border-color: transparent; color: var(--bc, #16294B); font-weight: 700; }
 .card-flag {
-  position: absolute; right: 18px; bottom: 15px; z-index: 1;
-  font-size: 10px; letter-spacing: .04em; font-weight: 700; color: #E4E7EC;
-  border: 1px solid rgba(255,255,255,.24); background: rgba(15,30,54,.45);
-  padding: 3px 7px; border-radius: 4px;
+  font-size: 10px; letter-spacing: .04em; font-weight: 700;
+  padding: 4px 8px; border-radius: 6px;
+  border: 1px dashed var(--bc-ink, #fff); color: var(--bc-ink, #fff);
 }
 
 .card-body { padding: 18px 20px 18px; display: flex; flex-direction: column; flex: 1; }
@@ -524,13 +543,19 @@ section[id] { scroll-margin-top: 90px; }
   margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.6; word-break: keep-all;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* 핵심 수치 — 카드에서 가장 먼저 읽히도록 라벨+숫자 배지로 묶습니다. */
 .card-figures {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
-  margin-top: 16px; padding: 16px 0 15px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+  margin-top: 16px;
 }
-.card-figures div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.card-figures span { font-size: 10.5px; color: var(--muted); letter-spacing: .01em; white-space: nowrap; }
-.card-figures b { font-size: 16.5px; font-weight: 600; color: var(--ink); letter-spacing: -0.035em; line-height: 1.35; word-break: keep-all; }
+.card-figures div {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  padding: 10px 10px 11px; border-radius: 8px;
+  border: 1px solid var(--line-soft); background: #F7F8FA;
+}
+.card-figures div:first-child { background: #FBF7EE; border-color: #ECE0C5; }
+.card-figures span { font-size: 10px; color: var(--muted); letter-spacing: .01em; white-space: nowrap; }
+.card-figures b { font-size: 15.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.035em; line-height: 1.32; word-break: keep-all; }
 .card-figures b.gold { color: var(--gold-deep); }
 .filter-hint { margin: -4px 0 18px; padding: 10px 14px; border-radius: 8px; background: rgba(15,30,54,.04); font-size: 12.5px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; }
 .filter-hint b { color: var(--navy); }
@@ -568,6 +593,12 @@ section[id] { scroll-margin-top: 90px; }
 .contact-inner { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 64px; align-items: center; }
 .section-contact h2 { color: #fff; font-size: clamp(26px, 2.8vw, 38px); line-height: 1.34; letter-spacing: -0.035em; font-weight: 700; }
 .contact-lead { margin-top: 20px; color: rgba(255,255,255,.72); font-size: 15px; line-height: 1.8; max-width: 34em; word-break: keep-all; }
+.contact-hours {
+  margin-top: 14px; padding: 11px 14px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+  font-size: 12.5px; line-height: 1.65; color: rgba(255,255,255,.78); word-break: keep-all;
+}
+.contact-hours b { color: var(--gold-soft); font-weight: 600; }
 .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .contact-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: 12.5px; color: rgba(255,255,255,.6); }
 .contact-links button, .contact-links a {
@@ -607,16 +638,31 @@ section[id] { scroll-margin-top: 90px; }
 .footer-fine p + p { margin-top: 6px; }
 .footer-fine p:nth-child(2) { max-width: 74em; }
 
-/* ---------- modal ---------- */
-.modal { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 26px; }
+/* ---------- modal ----------
+   모달은 위(제목·닫기) · 가운데(본문 스크롤) · 아래(액션 버튼) 세 칸으로 나눕니다.
+   본문이 아무리 길어도 닫기 버튼과 전화·상세 자료·카톡·비교 버튼이 화면 안에 남습니다. */
+.modal { position: fixed; inset: 0; z-index: 160; display: flex; align-items: center; justify-content: center; padding: 26px; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, .58); backdrop-filter: blur(3px); animation: fadeIn .2s ease; }
 .modal-panel {
-  position: relative; z-index: 1; width: min(720px, 100%); max-height: min(88vh, 860px);
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  width: min(720px, 100%); max-height: min(88vh, 860px);
   background: #fff; border-radius: 12px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.5);
-  overflow-y: auto; animation: popIn .24s ease;
+  overflow: hidden; animation: popIn .24s ease;
   overscroll-behavior: contain;
 }
+.modal-body, #compareBody, #sellBody { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-foot {
+  flex: 0 0 auto; padding: 14px 28px 16px; background: #fff;
+  border-top: 1px solid var(--line); box-shadow: 0 -12px 26px -24px rgba(15,30,54,.55);
+}
+.modal-foot .modal-actions, .modal-foot .form-actions { margin-top: 0; padding-top: 0; border-top: 0; }
+.modal-foot .modal-sample-line { margin-top: 10px; }
+.modal-hours { margin: 0 0 10px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.modal-hours b { color: var(--ink-2); font-weight: 600; }
+/* 모달·입력창이 열린 동안에는 PWA 설치 배너를 띄우지 않습니다(모달 위로 겹치는 문제). */
+body.modal-open .pwa-banner, body.gate-open .pwa-banner { opacity: 0; visibility: hidden; pointer-events: none; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
 body.modal-open { overflow: hidden; }
@@ -636,6 +682,7 @@ body.modal-open { overflow: hidden; }
     linear-gradient(140deg, #172A4B 0%, var(--navy) 60%, var(--navy-deep) 100%);
   color: #fff;
 }
+.modal-hero { flex: 0 0 auto; }
 .modal-hero .eyebrow { margin-bottom: 10px; font-size: 10px; }
 .modal-hero h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; padding-right: 44px; }
 .modal-hero p { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.66); }
@@ -862,7 +909,12 @@ body.pwa-on .toast { bottom: 98px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal-panel { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; }
   .modal-hero { padding: 22px 20px 20px; }
-  .modal-content { padding: 22px 20px 30px; }
+  .modal-content { padding: 22px 20px 26px; }
+  .modal-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+  .modal-foot .modal-actions .btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
+  .modal-foot .modal-actions .btn:first-child { flex: 1 1 100%; }
+  .modal-foot .form-actions .btn { flex: 1 1 calc(50% - 4px); }
+  .modal-hours { font-size: 11px; margin-bottom: 8px; }
   .summary-tiles { grid-template-columns: 1fr 1fr; }
   .summary-tiles .tile:first-child { grid-column: 1 / -1; }
   .contact-facts { grid-template-columns: 1fr 1fr; gap: 14px 18px; }
@@ -888,8 +940,9 @@ body.pwa-on .toast { bottom: 98px; }
 }
 
 @media (max-width: 560px) {
+  :root { --header-h: 66px; }
   .header-inner { height: 66px; gap: 12px; }
-  section[id] { scroll-margin-top: 78px; }
+  section[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
   .main-nav.open { top: 66px; }
   .brand-text strong { font-size: 13px; letter-spacing: .12em; }
   .brand-text em { font-size: 10px; letter-spacing: .12em; }
@@ -962,7 +1015,7 @@ body.pwa-on .toast { bottom: 98px; }
 .lead-status-actions .btn { padding: 7px 11px; font-size: 12px; }
 
 /* ---------- gate modal ---------- */
-.gate { position: fixed; inset: 0; z-index: 150; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.gate { position: fixed; inset: 0; z-index: 170; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .gate[hidden] { display: none; }
 .gate-backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, .62); backdrop-filter: blur(4px); animation: fadeIn .2s ease; }
 .gate-panel {

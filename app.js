@@ -2298,34 +2298,33 @@
       return '<td class="cmp-text">' + esc(L.check_note || '상담에서 함께 확인합니다.') + '</td>';
     }).join('');
 
-    return '' +
+    return modalShell(
       '<div class="modal-hero compare-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>COMPARE · ' + stores.length + ' STORES</p>' +
         '<h3 id="compareTitle">담은 점포 ' + stores.length + '곳을 나란히 비교합니다</h3>' +
         '<p>표시 수치는 점주 제시 자료 기준입니다. 세부 원자료와 정확한 위치는 상담에서 확인하세요.</p>' +
+      '</div>',
+      '<p class="compare-swipe">옆으로 넘기면 3곳을 함께 볼 수 있습니다</p>' +
+      '<div class="compare-scroll">' +
+        '<table class="compare-table">' +
+          '<thead>' + head + '</thead>' +
+          '<tbody>' +
+            row('초기 인수 비용', cost) +
+            row('월 평균 매출', sales) +
+            row('예상 순수익', profit) +
+            row('상권 · 위치', place) +
+            row('매장 규모', spec) +
+            row('확인할 점', check) +
+          '</tbody>' +
+        '</table>' +
       '</div>' +
-      '<div class="modal-content">' +
-        '<p class="compare-swipe">옆으로 넘기면 3곳을 함께 볼 수 있습니다</p>' +
-        '<div class="compare-scroll">' +
-          '<table class="compare-table">' +
-            '<thead>' + head + '</thead>' +
-            '<tbody>' +
-              row('초기 인수 비용', cost) +
-              row('월 평균 매출', sales) +
-              row('예상 순수익', profit) +
-              row('상권 · 위치', place) +
-              row('매장 규모', spec) +
-              row('확인할 점', check) +
-            '</tbody>' +
-          '</table>' +
-        '</div>' +
-        '<p class="compare-note">최저 비용·최고 수익은 표시된 값 기준으로만 비교한 결과입니다. 실제 조건은 인력 운영과 배달 비중에 따라 달라지므로, 상담에서 세 점포의 원자료를 함께 확인해 드립니다.</p>' +
-        '<div class="modal-actions">' +
-          '<button class="btn btn-gold" type="button" data-compare-request>선택한 점포 한 번에 상담 신청</button>' +
-          '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 010-2885-5553</a>' +
-          '<button class="btn btn-quiet" type="button" data-close-compare>닫기</button>' +
-        '</div>' +
-      '</div>';
+      '<p class="compare-note">최저 비용·최고 수익은 표시된 값 기준으로만 비교한 결과입니다. 실제 조건은 인력 운영과 배달 비중에 따라 달라지므로, 상담에서 세 점포의 원자료를 함께 확인해 드립니다.</p>',
+      '<div class="modal-actions">' +
+        '<button class="btn btn-gold" type="button" data-compare-request>선택한 점포 한 번에 상담 신청</button>' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 010-2885-5553</a>' +
+        '<button class="btn btn-quiet" type="button" data-close-compare>닫기</button>' +
+      '</div>'
+    );
   }
 
   function bindCompareBody() {
@@ -2355,34 +2354,35 @@
     state.currentListing = null;
     state.modalView = 'compareReceipt';
     state.lastFocus = document.activeElement;
-    $('#modalBody').innerHTML = '' +
+    $('#modalBody').innerHTML = modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
         '<h3 id="modalTitle">비교 상담 신청이 접수됐습니다</h3>' +
         '<p>' + stores.length + '곳을 한 번에 정리해 연락드립니다.</p>' +
-      '</div>' +
-      '<div class="modal-content">' +
-        '<div class="receipt">' +
-          '<div class="receipt-icon" aria-hidden="true">' + checkIcon() + '</div>' +
-          '<h4>선택한 ' + stores.length + '곳으로 상담을 준비합니다</h4>' +
-          '<div class="receipt-summary">' +
-            stores.map(function (L) {
-              return '<div><span>No. ' + esc(codeOf(L)) + ' ' + esc(L.area) + '</span><b>' + esc(L.brand) + ' · ' + esc(L.initial_cost.label) + '</b></div>';
-            }).join('') +
-            (lead && lead.contact ? '<div><span>연락처</span><b>' + esc(lead.contact.phone) + '</b></div>' : '') +
-          '</div>' +
-          '<div class="receipt-note"><b>다음 단계</b><br />선택한 ' + stores.length + '곳의 실사 일정과 비교 자료를 정리해 드립니다. 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
-          '<div class="form-actions">' +
-            '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
-            '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
-            '<button class="btn btn-quiet" type="button" data-close-modal>닫기</button>' +
-          '</div>' +
+      '</div>',
+      '<div class="receipt">' +
+        '<div class="receipt-icon" aria-hidden="true">' + checkIcon() + '</div>' +
+        '<h4>선택한 ' + stores.length + '곳으로 상담을 준비합니다</h4>' +
+        '<div class="receipt-summary">' +
+          stores.map(function (L) {
+            return '<div><span>No. ' + esc(codeOf(L)) + ' ' + esc(L.area) + '</span><b>' + esc(L.brand) + ' · ' + esc(L.initial_cost.label) + '</b></div>';
+          }).join('') +
+          (lead && lead.contact ? '<div><span>연락처</span><b>' + esc(lead.contact.phone) + '</b></div>' : '') +
         '</div>' +
-      '</div>';
+        '<div class="receipt-note"><b>다음 단계</b><br />선택한 ' + stores.length + '곳의 실사 일정과 비교 자료를 정리해 드립니다. 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
+      '</div>',
+      '<div class="form-actions">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
+        '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
+        '<button class="btn btn-quiet" type="button" data-close-modal>닫기</button>' +
+      '</div>'
+    );
     modal.hidden = false;
     document.body.classList.add('modal-open');
     var panel = $('.modal-panel', modal);
-    if (panel) { panel.scrollTop = 0; panel.focus({ preventScroll: true }); }
+    var scroller = modalScroller(modal);
+    if (scroller) scroller.scrollTop = 0;
+    if (panel) panel.focus({ preventScroll: true });
     bindModalBody();
   }
 
@@ -2395,7 +2395,9 @@
     cm.hidden = false;
     document.body.classList.add('modal-open');
     var panel = $('.modal-panel', cm);
-    if (panel) { panel.scrollTop = 0; panel.focus({ preventScroll: true }); }
+    var scroller = modalScroller(cm);
+    if (scroller) scroller.scrollTop = 0;
+    if (panel) panel.focus({ preventScroll: true });
     bindCompareBody();
   }
 
@@ -2434,37 +2436,36 @@
 
   /* ---------------- 내 매장 양도 의뢰 ---------------- */
   function sellFormHTML() {
-    return '' +
+    return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>SELL YOUR STORE</p>' +
         '<h3 id="sellTitle">내 매장 양도 의뢰</h3>' +
         '<p>브랜드·지역·매출·희망 권리금을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
-      '</div>' +
-      '<div class="modal-content">' +
-        '<form id="sellForm" novalidate>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="sellBrand">브랜드 / 업종 <span class="req">*</span></label>' +
-              '<input id="sellBrand" type="text" autocomplete="off" placeholder="예: 메가커피" /></div>' +
-            '<div class="field"><label for="sellArea">지역 <span class="req">*</span></label>' +
-              '<input id="sellArea" type="text" autocomplete="off" placeholder="예: 서울 종로구" /></div>' +
-          '</div>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="sellSales">월 평균 매출 (만 원) <span class="req">*</span></label>' +
-              '<input id="sellSales" type="number" min="0" step="10" inputmode="numeric" placeholder="3200" /></div>' +
-            '<div class="field"><label for="sellPremium">희망 권리금 (만 원) <span class="req">*</span></label>' +
-              '<input id="sellPremium" type="number" min="0" step="10" inputmode="numeric" placeholder="20000" /></div>' +
-          '</div>' +
-          '<div class="field"><label for="sellPhone">연락처 <span class="req">*</span></label>' +
-            '<input id="sellPhone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" /></div>' +
-          '<label class="consent"><input type="checkbox" id="sellConsent" />' +
-            '<span><b>(필수)</b> 양도 상담을 위한 연락처 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>' +
-          '<p class="form-error" id="sellError" hidden></p>' +
-          '<div class="form-actions">' +
-            '<button type="submit" class="btn btn-gold">양도 의뢰 접수</button>' +
-            '<button type="button" class="btn btn-quiet" data-close-sell>취소</button>' +
-          '</div>' +
-        '</form>' +
-      '</div>';
+      '</div>',
+      '<form id="sellForm" novalidate>' +
+        '<div class="field-row">' +
+          '<div class="field"><label for="sellBrand">브랜드 / 업종 <span class="req">*</span></label>' +
+            '<input id="sellBrand" type="text" autocomplete="off" placeholder="예: 메가커피" /></div>' +
+          '<div class="field"><label for="sellArea">지역 <span class="req">*</span></label>' +
+            '<input id="sellArea" type="text" autocomplete="off" placeholder="예: 서울 종로구" /></div>' +
+        '</div>' +
+        '<div class="field-row">' +
+          '<div class="field"><label for="sellSales">월 평균 매출 (만 원) <span class="req">*</span></label>' +
+            '<input id="sellSales" type="number" min="0" step="10" inputmode="numeric" placeholder="3200" /></div>' +
+          '<div class="field"><label for="sellPremium">희망 권리금 (만 원) <span class="req">*</span></label>' +
+            '<input id="sellPremium" type="number" min="0" step="10" inputmode="numeric" placeholder="20000" /></div>' +
+        '</div>' +
+        '<div class="field"><label for="sellPhone">연락처 <span class="req">*</span></label>' +
+          '<input id="sellPhone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" /></div>' +
+        '<label class="consent"><input type="checkbox" id="sellConsent" />' +
+          '<span><b>(필수)</b> 양도 상담을 위한 연락처 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>' +
+        '<p class="form-error" id="sellError" hidden></p>' +
+      '</form>',
+      '<div class="form-actions">' +
+        '<button type="submit" form="sellForm" class="btn btn-gold">양도 의뢰 접수</button>' +
+        '<button type="button" class="btn btn-quiet" data-close-sell>취소</button>' +
+      '</div>'
+    );
   }
 
   function sellReceiptHTML(payload) {
@@ -2472,32 +2473,31 @@
       '\n월 매출: ' + manwonLabel(payload.monthly_sales_manwon) + '\n희망 권리금: ' + manwonLabel(payload.premium_manwon) +
       '\n연락처: ' + payload.contact.phone;
     var smsHref = PHONE_SMS + '?body=' + encodeURIComponent(smsBody);
-    return '' +
+    return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
         '<h3 id="sellTitle">양도 의뢰가 접수됐습니다</h3>' +
         '<p>접수번호 <b style="color:#E7D6B0">' + esc(displayReceiptNo(payload.request_id)) + '</b></p>' +
-      '</div>' +
-      '<div class="modal-content">' +
-        '<div class="receipt">' +
-          '<div class="receipt-icon" aria-hidden="true">' + checkIcon() + '</div>' +
-          '<h4>' + esc(payload.brand) + ' · ' + esc(payload.area) + '</h4>' +
-          '<p class="no">' + esc(displayReceiptNo(payload.request_id)) + '</p>' +
-          '<div class="receipt-summary">' +
-            '<div><span>브랜드 / 업종</span><b>' + esc(payload.brand) + '</b></div>' +
-            '<div><span>지역</span><b>' + esc(payload.area) + '</b></div>' +
-            '<div><span>월 평균 매출</span><b>' + manwonLabel(payload.monthly_sales_manwon) + '</b></div>' +
-            '<div><span>희망 권리금</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
-            '<div><span>연락처</span><b>' + esc(payload.contact.phone) + '</b></div>' +
-          '</div>' +
-          '<div class="receipt-note"><b>다음 단계</b><br />접수 내용은 담당자에게 바로 전달되었습니다. 매출·지출 원자료와 인수 조건의 근거를 함께 확인하며, 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
-          '<div class="form-actions">' +
-            '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
-            '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
-            '<button class="btn btn-quiet" type="button" data-close-sell>닫기</button>' +
-          '</div>' +
+      '</div>',
+      '<div class="receipt">' +
+        '<div class="receipt-icon" aria-hidden="true">' + checkIcon() + '</div>' +
+        '<h4>' + esc(payload.brand) + ' · ' + esc(payload.area) + '</h4>' +
+        '<p class="no">' + esc(displayReceiptNo(payload.request_id)) + '</p>' +
+        '<div class="receipt-summary">' +
+          '<div><span>브랜드 / 업종</span><b>' + esc(payload.brand) + '</b></div>' +
+          '<div><span>지역</span><b>' + esc(payload.area) + '</b></div>' +
+          '<div><span>월 평균 매출</span><b>' + manwonLabel(payload.monthly_sales_manwon) + '</b></div>' +
+          '<div><span>희망 권리금</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
+          '<div><span>연락처</span><b>' + esc(payload.contact.phone) + '</b></div>' +
         '</div>' +
-      '</div>';
+        '<div class="receipt-note"><b>다음 단계</b><br />접수 내용은 담당자에게 바로 전달되었습니다. 매출·지출 원자료와 인수 조건의 근거를 함께 확인하며, 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
+      '</div>',
+      '<div class="form-actions">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
+        '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
+        '<button class="btn btn-quiet" type="button" data-close-sell>닫기</button>' +
+      '</div>'
+    );
   }
 
   function openSell() {
@@ -2508,7 +2508,9 @@
     sm.hidden = false;
     document.body.classList.add('modal-open');
     var panel = $('.modal-panel', sm);
-    if (panel) { panel.scrollTop = 0; panel.focus({ preventScroll: true }); }
+    var scroller = modalScroller(sm);
+    if (scroller) scroller.scrollTop = 0;
+    if (panel) panel.focus({ preventScroll: true });
     bindSellBody();
   }
 
@@ -2591,8 +2593,8 @@
 
     sendLead(payload);
     $('#sellBody').innerHTML = sellReceiptHTML(payload);
-    var panel = $('.modal-panel', $('#sellModal'));
-    if (panel) panel.scrollTop = 0;
+    var scroller = modalScroller($('#sellModal'));
+    if (scroller) scroller.scrollTop = 0;
     bindSellBody();
     toast('양도 의뢰가 접수되었습니다.');
   }
@@ -2671,19 +2673,31 @@
   }
 
   function cardHTML(L) {
-    /* 카드에는 지역명이 이미 있으므로, 상권 표기에서는 앞의 시·도 이름을 덜어냅니다. */
-    var areaShort = String(L.area || '').replace(/^(서울|경기|인천|대전|충남)\s*/, '') || L.area;
+    /* 카드에는 지역명이 이미 있으므로, 상권 표기에서는 앞의 시·도 이름을 덜어냅니다.
+       '세종 상권'처럼 시·도를 떼면 알맹이가 남지 않으면 원래 표기를 그대로 씁니다. */
+    var areaRaw = String(L.area || '');
+    var areaShort = areaRaw.replace(/^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*/, '').trim();
+    if (areaShort.length < 3 || areaShort === '상권') areaShort = areaRaw;
     var note = storeLineText(L);
+    /* 띠의 규모 배지는 짧게 — '1층 · 13평 (42.98㎡)' 에서 면적 표기는 뺀다. */
+    var spec = storeSpecText(L).replace(/\s*\([^)]*\)\s*$/, '');
     return '' +
       '<article class="listing-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +
-        '<div class="card-visual">' +
+        '<div class="card-visual" data-brand="' + esc(L.brand) + '">' +
+          '<div class="card-top">' +
+            '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>' +
+            '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>' +
+          '</div>' +
           '<div class="card-region">' +
             '<span>' + esc(L.region.toUpperCase()) + ' · ' + esc(L.category) + '</span>' +
             '<strong>' + esc(areaShort) + '</strong>' +
           '</div>' +
-          '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>' +
-          (L.private_only ? '<span class="card-flag">비공개전용</span>' : '') +
+          '<div class="card-badges">' +
+            (spec ? '<span class="card-badge">' + esc(spec) + '</span>' : '') +
+            '<span class="card-badge is-solid">현장 실사 완료</span>' +
+            (L.private_only ? '<span class="card-flag">비공개전용</span>' : '') +
+          '</div>' +
         '</div>' +
         '<div class="card-body">' +
           '<h3 class="card-title">' + esc(L.brand) +
@@ -2790,6 +2804,21 @@
   /* ---------------- modal ---------------- */
   var modal = null;
 
+  /* 모달 아래 고정 띠에 들어가는 상담 가능 시간 안내 */
+  var MODAL_HOURS = '<p class="modal-hours">전화 상담 <b>평일·주말 09:00~21:00</b> · 부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>';
+
+  /* 모달 골격 — 위(제목) · 가운데(스크롤) · 아래(고정 버튼). */
+  function modalShell(hero, content, foot) {
+    return hero +
+      '<div class="modal-scroll"><div class="modal-content">' + content + '</div></div>' +
+      (foot ? '<div class="modal-foot">' + foot + '</div>' : '');
+  }
+
+  function modalScroller(root) {
+    if (!root) return null;
+    return $('.modal-scroll', root) || $('.modal-panel', root) || root;
+  }
+
   function detailSectionsHTML(L) {
     var costItems = L.initial_cost.items.map(function (it) {
       return '<div><span>' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
@@ -2858,7 +2887,7 @@
     var lead = unlocked ? readLead() : null;
     var leadLine = lead ? leadCriteriaText(lead.criteria) : '';
 
-    return '' +
+    return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>STORE DETAIL</p>' +
         '<h3 id="modalTitle">' + esc(L.area) + ' · ' + esc(L.brand) + '</h3>' +
@@ -2870,85 +2899,85 @@
           (L.private_only ? '<span>비공개 전용</span>' : '') +
           '<span>' + esc(L.category) + '</span>' +
         '</div>' +
+      '</div>',
+      '<div class="summary-tiles">' +
+        '<div class="tile accent"><span>초기 인수 비용</span><b>' + esc(L.initial_cost.label) + '</b><small>' + esc(bandLabel(band)) + ' 구간</small></div>' +
+        '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준') + '</small></div>' +
+        '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
       '</div>' +
-      '<div class="modal-content">' +
-        '<div class="summary-tiles">' +
-          '<div class="tile accent"><span>초기 인수 비용</span><b>' + esc(L.initial_cost.label) + '</b><small>' + esc(bandLabel(band)) + ' 구간</small></div>' +
-          '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준') + '</small></div>' +
-          '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
-        '</div>' +
-        (unlocked
-          ? '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
-              (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
-            detailSectionsHTML(L)
-          : '<div class="detail-lock">' +
-              '<div class="detail-lock-blur" aria-hidden="true" inert>' + detailSectionsHTML(L) + '</div>' +
-              '<div class="detail-lock-overlay">' +
-                '<span class="lock-badge">' + lockIcon() + '상세 지출 잠금</span>' +
-                '<strong>상세 지출 구성은<br />4항목 입력 후 열립니다</strong>' +
-                '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 항목별 지출 금액과 비율, 인력 운영 포인트까지 바로 보실 수 있습니다.</p>' +
-                '<button class="btn btn-gold btn-lg" type="button" data-open-gate="detail">상세 지출 더 보기</button>' +
-                '<span class="lock-foot">30초 이내 · 한 번 입력하면 다시 묻지 않습니다</span>' +
-              '</div>' +
-            '</div>') +
-        '<div class="privacy-box">' +
-          '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
-          '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
-        '</div>' +
-        '<div class="modal-actions">' +
-          '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 ' + '010-2885-5553' + '</a>' +
-          '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '">상세 자료 요청</button>' +
-          '<button class="btn btn-quiet" type="button" data-copy-kakao>카톡 ID 복사</button>' +
-          compareButtonHTML(L, true) +
-          (unlocked ? '<button class="btn btn-quiet" type="button" data-view-lead>내 입력 정보</button>' : '') +
-        '</div>' +
-        '<p class="modal-sample-line">현장 실사 완료 · 지점명과 상세 위치는 상담에서 안내합니다. 표시 수치는 점주 제시 자료 기준입니다. (' + esc(bandLabel(band)) + ' 구간)</p>' +
-      '</div>';
+      (unlocked
+        ? '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
+            (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
+          detailSectionsHTML(L)
+        : '<div class="detail-lock">' +
+            '<div class="detail-lock-blur" aria-hidden="true" inert>' + detailSectionsHTML(L) + '</div>' +
+            '<div class="detail-lock-overlay">' +
+              '<span class="lock-badge">' + lockIcon() + '상세 지출 잠금</span>' +
+              '<strong>상세 지출 구성은<br />4항목 입력 후 열립니다</strong>' +
+              '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 항목별 지출 금액과 비율, 인력 운영 포인트까지 바로 보실 수 있습니다.</p>' +
+              '<button class="btn btn-gold btn-lg" type="button" data-open-gate="detail">상세 지출 더 보기</button>' +
+              '<span class="lock-foot">30초 이내 · 한 번 입력하면 다시 묻지 않습니다</span>' +
+            '</div>' +
+          '</div>') +
+      '<div class="privacy-box">' +
+        '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
+        '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
+      '</div>' +
+      '<p class="modal-sample-line">현장 실사 완료 · 지점명과 상세 위치는 상담에서 안내합니다. 표시 수치는 점주 제시 자료 기준입니다. (' + esc(bandLabel(band)) + ' 구간)</p>',
+      MODAL_HOURS +
+      '<div class="modal-actions">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 ' + '010-2885-5553' + '</a>' +
+        '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '">상세 자료 요청</button>' +
+        '<button class="btn btn-quiet" type="button" data-copy-kakao>카톡 ID 복사</button>' +
+        compareButtonHTML(L, true) +
+        (unlocked ? '<button class="btn btn-quiet" type="button" data-view-lead>내 입력 정보</button>' : '') +
+      '</div>'
+    );
   }
 
   function modalFormHTML(L) {
-    return '' +
+    return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST DETAILS</p>' +
         '<h3 id="modalTitle">상세 자료 요청</h3>' +
         '<p>No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + ' · ' + esc(L.initial_cost.label) + '</p>' +
         '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(codeOf(L)) + '</span><span class="gold">현장 실사 완료</span><span>' + esc(L.category) + '</span></div>' +
+      '</div>',
+      '<div class="form-head">' +
+        '<h4>연락처를 남겨 주세요</h4>' +
+        '<p>이 점포의 매출·지출 원자료 요약과 상담 가능한 시간을 안내드립니다. 남겨 주신 정보는 상담 목적으로만 사용합니다.</p>' +
       '</div>' +
-      '<div class="modal-content">' +
-        '<div class="form-head">' +
-          '<h4>연락처를 남겨 주세요</h4>' +
-          '<p>이 점포의 매출·지출 원자료 요약과 상담 가능한 시간을 안내드립니다. 남겨 주신 정보는 상담 목적으로만 사용합니다.</p>' +
+      '<form id="requestForm" novalidate>' +
+        '<div class="field-row">' +
+          '<div class="field"><label for="reqName">이름 <span class="req">*</span></label>' +
+            '<input id="reqName" name="name" type="text" autocomplete="name" placeholder="홍길동" /></div>' +
+          '<div class="field"><label for="reqPhone">연락처 <span class="req">*</span></label>' +
+            '<input id="reqPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></div>' +
         '</div>' +
-        '<form id="requestForm" novalidate>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="reqName">이름 <span class="req">*</span></label>' +
-              '<input id="reqName" name="name" type="text" autocomplete="name" placeholder="홍길동" /></div>' +
-            '<div class="field"><label for="reqPhone">연락처 <span class="req">*</span></label>' +
-              '<input id="reqPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></div>' +
-          '</div>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="reqBudget">희망 예산</label>' +
-              '<select id="reqBudget" name="budget">' +
-                '<option value="">선택 안 함</option>' +
-                '<option>1억 미만</option><option>1억대</option><option>2억대</option><option>3억 이상</option>' +
-              '</select></div>' +
-            '<div class="field"><label for="reqWhen">상담 희망 시간</label>' +
-              '<select id="reqWhen" name="when">' +
-                '<option value="">언제든 괜찮습니다</option>' +
-                '<option>평일 오전</option><option>평일 오후</option><option>평일 저녁</option><option>주말</option>' +
-              '</select></div>' +
-          '</div>' +
-          '<div class="field"><label for="reqMsg">문의 내용</label>' +
-            '<textarea id="reqMsg" name="message" placeholder="예: 배달 비중을 줄일 수 있는지, 주말 방문 가능한지 궁금합니다"></textarea></div>' +
-          '<label class="consent"><input type="checkbox" id="reqConsent" />' +
-            '<span>상담을 위한 이름·연락처 수집 및 이용에 동의합니다. 입력하신 내용은 담당 컨설턴트에게 즉시 전달됩니다.</span></label>' +
-          '<p class="form-error" id="formError" hidden></p>' +
-          '<div class="form-actions">' +
-            '<button type="button" class="btn btn-quiet" data-back="' + esc(L.id) + '">이전</button>' +
-            '<button type="submit" class="btn btn-gold">상담 요청 보내기</button>' +
-          '</div>' +
-        '</form>' +
-      '</div>';
+        '<div class="field-row">' +
+          '<div class="field"><label for="reqBudget">희망 예산</label>' +
+            '<select id="reqBudget" name="budget">' +
+              '<option value="">선택 안 함</option>' +
+              '<option>1억 미만</option><option>1억대</option><option>2억대</option><option>3억 이상</option>' +
+            '</select></div>' +
+          '<div class="field"><label for="reqWhen">상담 희망 시간</label>' +
+            '<select id="reqWhen" name="when">' +
+              '<option value="">언제든 괜찮습니다</option>' +
+              '<option>평일 오전</option><option>평일 오후</option><option>평일 저녁</option><option>주말</option>' +
+            '</select></div>' +
+        '</div>' +
+        '<div class="field"><label for="reqMsg">문의 내용</label>' +
+          '<textarea id="reqMsg" name="message" placeholder="예: 배달 비중을 줄일 수 있는지, 주말 방문 가능한지 궁금합니다"></textarea></div>' +
+        '<label class="consent"><input type="checkbox" id="reqConsent" />' +
+          '<span>상담을 위한 이름·연락처 수집 및 이용에 동의합니다. 입력하신 내용은 담당 컨설턴트에게 즉시 전달됩니다.</span></label>' +
+        '<p class="form-error" id="formError" hidden></p>' +
+      '</form>',
+      MODAL_HOURS +
+      '<div class="form-actions">' +
+        '<button type="button" class="btn btn-quiet" data-back="' + esc(L.id) + '">이전</button>' +
+        '<button type="submit" form="requestForm" class="btn btn-gold">상담 요청 보내기</button>' +
+      '</div>'
+    );
   }
 
   function receiptHTML(L, data) {
@@ -2967,56 +2996,133 @@
     ].filter(Boolean).join('\n');
     var smsHref = PHONE_SMS + '?body=' + encodeURIComponent(bodyLines);
 
-    return '' +
+    return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
         '<h3 id="modalTitle">상담 요청이 접수되었습니다</h3>' +
         '<p>접수번호 <b style="color:#E7D6B0">' + esc(no) + '</b></p>' +
-      '</div>' +
-      '<div class="modal-content">' +
-        '<div class="receipt">' +
-          '<div class="receipt-icon" aria-hidden="true">' +
-            '<svg width="22" height="22" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-          '</div>' +
-          '<h4>확인했습니다, ' + esc(data.name) + '님</h4>' +
-          '<p class="no">No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + '</p>' +
-          '<div class="receipt-summary">' +
-            '<div><span>점포</span><b>No. ' + esc(codeOf(L)) + ' · ' + esc(L.brand) + ' · ' + esc(L.area) + '</b></div>' +
-            '<div><span>연락처</span><b>' + esc(data.phone) + '</b></div>' +
-            '<div><span>희망 예산</span><b>' + esc(data.budget || '미선택') + '</b></div>' +
-            '<div><span>상담 희망</span><b>' + esc(data.when || '언제든 괜찮습니다') + '</b></div>' +
-          '</div>' +
-          '<div class="receipt-note">' +
-            '<b>상담 연결 안내</b><br />입력하신 내용은 담당 컨설턴트에게 즉시 전달됩니다. ' +
-            '바로 상담을 원하시면 아래 <b>전화</b> 또는 <b>문자</b> 버튼을 눌러 주세요. 문자는 입력하신 내용이 그대로 채워집니다.' +
-          '</div>' +
-          '<div class="form-actions">' +
-            '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
-            '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
-            '<button class="btn btn-quiet" type="button" data-close-modal>닫기</button>' +
-          '</div>' +
+      '</div>',
+      '<div class="receipt">' +
+        '<div class="receipt-icon" aria-hidden="true">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         '</div>' +
-      '</div>';
+        '<h4>확인했습니다, ' + esc(data.name) + '님</h4>' +
+        '<p class="no">No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + '</p>' +
+        '<div class="receipt-summary">' +
+          '<div><span>점포</span><b>No. ' + esc(codeOf(L)) + ' · ' + esc(L.brand) + ' · ' + esc(L.area) + '</b></div>' +
+          '<div><span>연락처</span><b>' + esc(data.phone) + '</b></div>' +
+          '<div><span>희망 예산</span><b>' + esc(data.budget || '미선택') + '</b></div>' +
+          '<div><span>상담 희망</span><b>' + esc(data.when || '언제든 괜찮습니다') + '</b></div>' +
+        '</div>' +
+        '<div class="receipt-note">' +
+          '<b>상담 연결 안내</b><br />입력하신 내용은 담당 컨설턴트에게 즉시 전달됩니다. ' +
+          '바로 상담을 원하시면 아래 <b>전화</b> 또는 <b>문자</b> 버튼을 눌러 주세요. 문자는 입력하신 내용이 그대로 채워집니다.' +
+        '</div>' +
+      '</div>',
+      '<div class="form-actions">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담</a>' +
+        '<a class="btn btn-gold" href="' + smsHref + '">문자로 보내기</a>' +
+        '<button class="btn btn-quiet" type="button" data-close-modal>닫기</button>' +
+      '</div>'
+    );
   }
 
-  function openModal(L, view) {
+  /* ---------------- 주소(?id=) · 뒤로 가기 연동 ----------------
+     카드로 상세를 열면 주소가 ?id=AP-001 이 되고, 닫기나 브라우저/폰 뒤로 가기를 누르면
+     목록 화면으로 돌아오면서 필터·스크롤 위치를 그대로 지킵니다. */
+  var modalHistoryOn = false;
+  var listScrollY = 0;
+
+  function listingCodeInUrl() {
+    try {
+      var q = new URLSearchParams(location.search || '');
+      return String(q.get('id') || q.get('code') || '').trim();
+    } catch (e) { return ''; }
+  }
+
+  function findListingByCode(raw) {
+    var want = normalizeCode(raw);
+    if (!want) return null;
+    return state.listings.filter(function (L) { return codeOf(L) === want; })[0] || null;
+  }
+
+  function pushModalUrl(L) {
+    if (!window.history || !history.pushState) return;
+    var code = codeOf(L);
+    if (!code) return;
+    try {
+      /* 지금 항목을 '목록'으로 되돌려 두고 그 위에 모달 항목을 쌓는다.
+         ?id= 로 바로 들어온 경우에도 뒤로 가기를 누르면 목록으로 돌아옵니다. */
+      if (listingCodeInUrl()) {
+        var base = new URL(location.href);
+        base.searchParams.delete('id');
+        base.searchParams.delete('code');
+        base.hash = '';
+        history.replaceState({ apView: 'list' }, '', base.pathname + (base.search ? base.search : ''));
+      } else {
+        history.replaceState({ apView: 'list' }, '', location.pathname + location.search);
+      }
+      var u = new URL(location.href);
+      u.searchParams.set('id', code);
+      u.hash = '';
+      history.pushState({ apView: 'modal', id: code }, '', u.pathname + '?' + u.searchParams.toString());
+      modalHistoryOn = true;
+    } catch (e) {
+      modalHistoryOn = false;   /* 파일로 열었거나 history 를 쓸 수 없는 환경 */
+    }
+  }
+
+  /* 히스토리 항목 없이 주소만 정리해야 하는 경우 */
+  function stripModalUrl() {
+    if (!listingCodeInUrl()) return;
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('id');
+      u.searchParams.delete('code');
+      u.hash = '';
+      history.replaceState({ apView: 'list' }, '', u.pathname + (u.search ? u.search : ''));
+    } catch (e) { /* 무시 */ }
+  }
+
+  function rememberListScroll() {
+    listScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+  }
+
+  function restoreListScroll() {
+    if (!listScrollY) return;
+    var y = listScrollY;
+    listScrollY = 0;
+    var html = document.documentElement;
+    var prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';    /* smooth 스크롤 때문에 복원이 늦게 끝나는 것 방지 */
+    window.scrollTo(0, y);
+    html.style.scrollBehavior = prev;
+  }
+
+  function openModal(L, view, opts) {
+    opts = opts || {};
     if (!modal) modal = $('#modal');
+    var reopening = !!(modal && !modal.hidden);
     state.currentListing = L;
     state.modalView = view || 'detail';
     state.lastFocus = document.activeElement;
+    if (!reopening && !opts.noHistory) {
+      rememberListScroll();
+      pushModalUrl(L);
+    }
     var body = $('#modalBody');
     body.innerHTML = view === 'form' ? modalFormHTML(L) : modalDetailHTML(L);
     modal.hidden = false;
     document.body.classList.add('modal-open');
-    var panel = $('.modal-panel', modal);
-    panel.scrollTop = 0;
+    var scroller = modalScroller(modal);
+    if (scroller) scroller.scrollTop = 0;
     // focus first meaningful control
     var target = view === 'form' ? $('#reqName') : $('.modal-close', modal);
     if (target) target.focus({ preventScroll: true });
     bindModalBody();
   }
 
-  function closeModal() {
+  function closeModalNow() {
     if (!modal) return;
     modal.hidden = true;
     document.body.classList.remove('modal-open');
@@ -3025,13 +3131,44 @@
     if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus({ preventScroll: true });
   }
 
+  function closeModal() {
+    if (!modal || modal.hidden) return;
+    var hadUrl = modalHistoryOn;
+    modalHistoryOn = false;
+    closeModalNow();
+    restoreListScroll();
+    if (hadUrl) {
+      try { history.back(); } catch (e) { stripModalUrl(); }
+    } else {
+      stripModalUrl();
+    }
+  }
+
+  /* 뒤로·앞으로 가기: 주소에 ?id= 가 있으면 그 점포를 열고, 없으면 모달만 닫습니다. */
+  function handleModalPopState() {
+    var code = listingCodeInUrl();
+    if (code) {
+      var L = findListingByCode(code);
+      if (L && L.status !== 'closed' && L.visible !== false && modal && modal.hidden) {
+        openModal(L, 'detail', { noHistory: true });
+        modalHistoryOn = true;
+      }
+      return;
+    }
+    if (modal && !modal.hidden) {
+      modalHistoryOn = false;
+      closeModalNow();
+      restoreListScroll();
+    }
+  }
+
   function refreshOpenModal() {
     if (!modal || modal.hidden || !state.currentListing) return;
     if (state.modalView !== 'detail') return;
-    var panel = $('.modal-panel', modal);
-    var keep = panel ? panel.scrollTop : 0;
+    var scroller = modalScroller(modal);
+    var keep = scroller ? scroller.scrollTop : 0;
     $('#modalBody').innerHTML = modalDetailHTML(state.currentListing);
-    if (panel) panel.scrollTop = keep;
+    if (scroller) scroller.scrollTop = keep;
     bindModalBody();
   }
 
@@ -3156,7 +3293,8 @@
         sendLead(payload);
 
         $('#modalBody').innerHTML = receiptHTML(L, data);
-        $('.modal-panel', modal).scrollTop = 0;
+        var recScroller = modalScroller(modal);
+        if (recScroller) recScroller.scrollTop = 0;
         bindModalBody();
       });
     }
@@ -3714,6 +3852,9 @@
   function initModalGlobal() {
     modal = $('#modal');
     if (!modal) return;
+
+    /* 뒤로·앞으로 가기로 모달을 닫거나 다시 엽니다. */
+    window.addEventListener('popstate', handleModalPopState);
 
     $all('[data-close-modal]', modal).forEach(function (el) {
       el.addEventListener('click', closeModal);

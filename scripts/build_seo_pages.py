@@ -38,10 +38,10 @@ BASE_URL = "https://apchangup.com"
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
 PAGE_UPDATED = "2026-11-28"
-# 정적 자산(styles.css·seo.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
+# 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
-# 2026112828 — 브랜드 시세 요약·회수 기간 계산기·신뢰 신호 스타일 추가
-ASSET_VERSION = "2026112828"
+# 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
+ASSET_VERSION = "2026112912"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -50,6 +50,8 @@ REGISTER_NO = "M-019448"
 
 SITE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = SITE_DIR / "data" / "listings.json"
+BRAND_COLOR_FILE = SITE_DIR / "data" / "brand-colors.json"
+BRAND_COLOR_CSS = SITE_DIR / "assets" / "brand-colors.css"
 BRANDS_DIR = SITE_DIR / "brands"
 STORES_DIR = SITE_DIR / "stores"
 SITEMAP_FILE = SITE_DIR / "sitemap.xml"
@@ -561,6 +563,100 @@ def slug_for(brand: str) -> str:
     return "brand-" + hashlib.sha1(brand.encode("utf-8")).hexdigest()[:6]
 
 
+def default_brand_tone() -> tuple[str, str]:
+    return ("#16294B", "#0B1526")
+
+
+def load_brand_colors() -> dict:
+    """브랜드별 카드 띠 색 — data/brand-colors.json (없으면 기본 네이비)."""
+    try:
+        data = json.loads(BRAND_COLOR_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"default": list(default_brand_tone()), "brands": {}}
+    brands = {}
+    for brand, pair in (data.get("brands") or {}).items():
+        if isinstance(pair, list) and len(pair) == 2 and all(isinstance(c, str) for c in pair):
+            brands[brand] = [pair[0], pair[1]]
+    default = data.get("default")
+    if not (isinstance(default, list) and len(default) == 2):
+        default = list(default_brand_tone())
+    return {"default": default, "brands": brands}
+
+
+def brand_tone(brand: str) -> tuple[str, str]:
+    colors = load_brand_colors()
+    pair = colors["brands"].get(brand) or colors["default"]
+    return (pair[0], pair[1])
+
+
+def _hex_rgb(color: str) -> tuple[int, int, int]:
+    c = color.strip().lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def _relative_luminance(rgb: tuple[int, int, int]) -> float:
+    def channel(v: float) -> float:
+        v = v / 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (channel(float(x)) for x in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
+    la, lb = _relative_luminance(a), _relative_luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+DARK_INK = (26, 19, 2)      # #1A1302 — 노란 띠 위에 쓰는 짙은 글자
+LIGHT_INK = (255, 255, 255)
+
+
+def brand_tone_decl(pair: list) -> list:
+    """띠 색 2개 → 글자색까지 계산한 CSS 변수 목록.
+
+    밝은 노란 띠에는 흰 글자가 읽히지 않으므로, 두 색 중 밝은 쪽과의 대비가
+    더 큰 글자색(짙은색/흰색)을 골라 WCAG 대비를 지킵니다.
+    """
+    c1 = _hex_rgb(pair[0])
+    c2 = _hex_rgb(pair[1])
+    light_bg = c1 if _relative_luminance(c1) >= _relative_luminance(c2) else c2
+    ink = DARK_INK if _contrast(light_bg, DARK_INK) >= _contrast(light_bg, LIGHT_INK) else LIGHT_INK
+    r, g, b = ink
+    return [
+        f"--bc: {pair[0]};",
+        f"--bc2: {pair[1]};",
+        f"--bc-ink: #{r:02X}{g:02X}{b:02X};",
+        f"--bc-ink-2: rgba({r},{g},{b},.68);",
+        f"--bc-line: rgba({r},{g},{b},.30);",
+        f"--bc-wash: rgba({r},{g},{b},.09);",
+    ]
+
+
+def build_brand_colors_css() -> str:
+    """assets/brand-colors.css — 카드 상단 브랜드 컬러 띠(공통 기본값 + 브랜드별)."""
+    colors = load_brand_colors()
+    lines = [
+        "/* AP PARTNERS · 에이피파트너 — 카드 브랜드 컬러 띠",
+        "   이 파일은 scripts/build_seo_pages.py 가 data/brand-colors.json 으로 만듭니다.",
+        "   직접 고치지 말고 data/brand-colors.json 을 고친 뒤 생성기를 다시 실행하세요. */",
+        "",
+        ".card-visual, .sx-store-card, .sx-brand-card {",
+    ]
+    lines += ["  " + d for d in brand_tone_decl(colors["default"])]
+    lines += ["}", ""]
+    for brand, pair in colors["brands"].items():
+        name = brand.replace('"', '\\"')
+        lines.append(f'[data-brand="{name}"] {{')
+        lines += ["  " + d for d in brand_tone_decl(pair)]
+        lines.append("}")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def safe_points(listing: dict) -> list:
     out = []
     for point in listing.get("points") or []:
@@ -572,8 +668,22 @@ def safe_points(listing: dict) -> list:
     return out
 
 
+REGION_PREFIX = re.compile(
+    r"^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*"
+)
+
+
 def area_short(area: str) -> str:
-    return re.sub(r"^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*", "", area or "")
+    """'서울 종로구 대학가 상권' → '종로구 대학가 상권' (앞의 시·도만 덜어냄).
+
+    '세종 상권'처럼 시·도를 떼면 알맹이가 남지 않는 경우에는 원래 표기를 그대로 씁니다.
+    (AP-026 이 '메가커피 · 상권'으로 보이던 문제)
+    """
+    raw = str(area or "").strip()
+    short = REGION_PREFIX.sub("", raw).strip()
+    if len(short) < 3 or short in ("상권", "일대"):
+        return raw
+    return short
 
 
 def area_note_brief(note: str) -> str:
@@ -661,6 +771,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <link rel="icon" href="../favicon.ico" sizes="any" />
 <link rel="icon" href="{FAVICON}" />
 <link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
+<link rel="stylesheet" href="../assets/brand-colors.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../seo.css?v={ASSET_VERSION}" />
 {ld}</head>
 <body>
@@ -753,6 +864,7 @@ def contact_card(title: str, code: str | None) -> str:
           {detail_link}
           <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
         </div>
+        <p class="sx-card-hours">평일·주말 <b>09:00~21:00</b> 상담 가능<br />부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>
         <dl class="sx-card-facts">
           <div><dt>담당</dt><dd>{MANAGER}</dd></div>
           <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
@@ -1236,17 +1348,29 @@ def brand_faqs(brand: str, items: list, as_of: str) -> list:
 
 # ---------------------------------------------------------------- cards
 def store_card(L: dict) -> str:
+    """홈 카드와 같은 톤 — 브랜드 컬러 띠 + 고유번호 + 지역 + 핵심 수치."""
+    spec = " · ".join(
+        x for x in [L.get("store_floor", ""),
+                    (str(L.get("store_pyeong", "")) + "평") if L.get("store_pyeong") else ""]
+        if x
+    ) or L.get("store_spec", "-")
+    meta = " · ".join(x for x in [L.get("region", ""), L.get("category", ""), spec] if x)
     return f"""
-        <a class="sx-store-card" href="../stores/{esc(L['id'].lower())}.html">
-          <span class="sx-store-code">No. {esc(L['code'])}</span>
-          <h3>{esc(L['brand'])} · {esc(area_short(L['area']))}</h3>
-          <dl>
-            <div><dt>초기 인수 비용</dt><dd>{esc(L['initial_cost']['label'])}</dd></div>
-            <div><dt>월 평균 매출</dt><dd>{esc(L['monthly_sales']['label'].replace('월 평균 ', ''))}</dd></div>
-            <div><dt>예상 순수익</dt><dd>{esc(L['profit']['label'])}</dd></div>
-            <div><dt>규모</dt><dd>{esc((' · '.join(x for x in [L.get('store_floor', ''), (str(L.get('store_pyeong', '')) + '평') if L.get('store_pyeong') else ''] if x)) or L.get('store_spec', '-'))}</dd></div>
-          </dl>
-          <span class="sx-store-more">상세 보기 →</span>
+        <a class="sx-store-card" data-brand="{esc(L['brand'])}" href="../stores/{esc(L['id'].lower())}.html">
+          <div class="sx-card-band">
+            <span class="sx-card-brand">{esc(L['brand'])}</span>
+            <span class="sx-card-no">No. {esc(L['code'])}</span>
+          </div>
+          <div class="sx-card-body">
+            <h3>{esc(area_short(L['area']))}</h3>
+            <p class="sx-card-meta">{esc(meta)}</p>
+            <dl>
+              <div><dt>초기 인수 비용</dt><dd class="is-cost">{esc(L['initial_cost']['label'])}</dd></div>
+              <div><dt>월 평균 매출</dt><dd>{esc(L['monthly_sales']['label'].replace('월 평균 ', ''))}</dd></div>
+              <div><dt>예상 순수익</dt><dd>{esc(L['profit']['label'])}</dd></div>
+            </dl>
+            <span class="sx-store-more">상세 보기 →</span>
+          </div>
         </a>"""
 
 
@@ -1254,7 +1378,7 @@ def brand_card(brand: str, items: list) -> str:
     costs = [L["initial_cost"]["total_manwon"] for L in items]
     areas = unique([L.get("district", "") for L in items])
     return f"""
-        <a class="sx-brand-card" href="../brands/{esc(slug_for(brand))}.html">
+        <a class="sx-brand-card" data-brand="{esc(brand)}" href="../brands/{esc(slug_for(brand))}.html">
           <div class="sx-brand-tags">
             <span class="sx-store-code">{esc(items[0]['category'])}</span>
             <span class="sx-badge sx-badge-open">공개 {len(items)}곳</span>
@@ -2371,6 +2495,7 @@ def main() -> int:
 
     outputs[LLMS_FILE] = build_llms_txt(groups, listings, today)
     outputs[SITEMAP_FILE] = build_sitemap(groups, lastmod_by_url, today)
+    outputs[BRAND_COLOR_CSS] = build_brand_colors_css()
 
     if args.check:
         stale = [str(p) for p, body in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != body]

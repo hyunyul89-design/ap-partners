@@ -182,26 +182,57 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 .sx-card-facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; }
 .sx-card-facts dt { color: var(--muted); }
 .sx-card-facts dd { color: var(--ink); font-weight: 600; }
+.sx-card-hours {
+  margin-top: 13px; padding: 10px 12px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--line-soft);
+  font-size: 12px; line-height: 1.6; color: var(--muted); word-break: keep-all;
+}
+.sx-card-hours b { color: var(--navy); font-weight: 700; }
 
 /* ---------- store / brand cards ---------- */
 .sx-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .sx-store-card {
-  display: block; padding: 18px; border: 1px solid var(--line); border-radius: 10px;
-  background: #fff; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  display: block; padding: 0; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; overflow: hidden;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
+/* 카드 상단 브랜드 컬러 띠 — 색은 assets/brand-colors.css (data-brand) */
+.sx-card-band {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 13px;
+  background:
+    radial-gradient(220px 120px at 92% -20%, rgba(255,255,255,.26), transparent 62%),
+    linear-gradient(135deg, var(--bc) 0%, var(--bc2) 100%);
+  color: var(--bc-ink);
+}
+.sx-card-brand { font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
+.sx-card-no {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em;
+  padding: 3px 7px; border-radius: 5px;
+  border: 1px solid var(--bc-line); background: var(--bc-wash);
+}
+.sx-card-body { padding: 13px 14px 14px; }
 .sx-store-card:hover { border-color: rgba(200, 164, 93, .7); box-shadow: var(--shadow-md); transform: translateY(-2px); }
 .sx-store-code { font-size: 10.5px; letter-spacing: .08em; font-weight: 700; color: var(--gold-deep); }
-.sx-store-card h3 { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--navy); letter-spacing: -0.02em; line-height: 1.4; }
-.sx-store-card dl { display: grid; gap: 5px; margin-top: 12px; }
+.sx-store-card h3 { margin-top: 0; font-size: 15px; font-weight: 700; color: var(--navy); letter-spacing: -0.02em; line-height: 1.4; }
+.sx-card-meta { margin-top: 5px; font-size: 11.5px; color: var(--muted); word-break: keep-all; }
+.sx-store-card dl { display: grid; gap: 5px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .sx-store-card dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
 .sx-store-card dt { color: var(--muted); }
 .sx-store-card dd { color: var(--ink); font-weight: 600; text-align: right; }
-.sx-store-more { display: inline-block; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--gold-deep); }
+.sx-store-card dd.is-cost { color: var(--gold-deep); font-weight: 700; }
+.sx-store-more { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--gold-deep); }
 
 .sx-brand-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sx-brand-card {
   display: block; padding: 20px; border: 1px solid var(--line); border-radius: 10px;
-  background: #fff; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  background: #fff; overflow: hidden;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+/* 브랜드 카드도 상단에 브랜드 컬러 실선을 둡니다(홈·점포 카드와 같은 톤). */
+.sx-brand-card::before {
+  content: ""; display: block; height: 4px; margin: -20px -20px 16px;
+  background: linear-gradient(90deg, var(--bc) 0%, var(--bc2) 100%);
 }
 .sx-brand-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .sx-badge {
