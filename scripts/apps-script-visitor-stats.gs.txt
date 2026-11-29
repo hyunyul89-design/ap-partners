@@ -63,7 +63,7 @@ function apvTrackVisit_(body) {
     if (!(d.vids instanceof Array)) d.vids = [];
     if (!d.listings) d.listings = {};
 
-    d.pv = Number(d.pv || 0) + 1;
+    d.pv = Number(d.pv || 0) + (code ? 0 : 1);   /* 점포 조회는 pv 에 넣지 않습니다 */
     if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
 
     var seen = st.uvids.indexOf(vid) !== -1;
@@ -74,7 +74,7 @@ function apvTrackVisit_(body) {
       st.listings[code] = Number(st.listings[code] || 0) + 1;
     }
 
-    st.total_pv = Number(st.total_pv || 0) + 1;
+    st.total_pv = Number(st.total_pv || 0) + (code ? 0 : 1);
     st.last_path = path;
     st.updated_at = new Date().toISOString();
     apvTrim_(st);
