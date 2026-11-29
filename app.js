@@ -4514,6 +4514,11 @@
       renderRegionBoard();
       /* 텔레그램 링크로 들어온 경우 해당 물건 상세 창을 바로 연다. */
       openListingFromUrl();
+      /* 목록이 늦게 채워지면 해시로 들어온 위치가 위로 밀리므로 한 번 더 맞춘다. */
+      if (location.hash && !listingCodeInUrl()) {
+        var hashTarget = document.getElementById(location.hash.slice(1));
+        if (hashTarget) requestAnimationFrame(function () { hashTarget.scrollIntoView(); });
+      }
     });
 
     window.addEventListener('hashchange', function () { openListingFromUrl(); });
