@@ -3116,8 +3116,8 @@
     document.body.classList.add('modal-open');
     var scroller = modalScroller(modal);
     if (scroller) scroller.scrollTop = 0;
-    // focus first meaningful control
-    var target = view === 'form' ? $('#reqName') : $('.modal-close', modal);
+    /* 포커스는 닫기 버튼(X) 대신 대화상자 자체로 옮깁니다( X 버튼에 포커스 테두리가 생기는 것 방지 ). */
+    var target = view === 'form' ? $('#reqName') : $('.modal-panel', modal);
     if (target) target.focus({ preventScroll: true });
     bindModalBody();
   }

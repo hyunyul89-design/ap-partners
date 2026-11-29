@@ -652,6 +652,8 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   overscroll-behavior: contain;
 }
 .modal-body, #compareBody, #sellBody { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+/* 대화상자 자체는 포커스 표시(테두리)를 그리지 않습니다. */
+.modal-panel:focus, .modal-panel:focus-visible { outline: none; }
 .modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .modal-foot {
   flex: 0 0 auto; padding: 14px 28px 16px; background: #fff;
