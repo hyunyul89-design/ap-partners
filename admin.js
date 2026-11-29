@@ -688,6 +688,7 @@
     loadData().then(function () {
       loadTelegram();
       renderStats();
+      syncVisitorStats();
       renderStores();
       renderLeads();
       sellLoad();
@@ -1152,6 +1153,103 @@
     if (wlCount) wlCount.textContent = String(state.wl.customers.length);
     var note = $('#catalogNote');
     if (note) note.hidden = state.managed;
+  }
+
+  /* ---------------- 방문자·인기 점포 (자체 카운터: Apps Script getStats) ----------------
+     admin.html 접속은 기록하지 않습니다(방문 통계 오염 방지).
+     getStats 는 기존 비공개 연동 키(CARD_SECRET_KEY)로 인증합니다. */
+  var VISIT_CACHE_KEY = 'apVisitorStats';
+
+  function readVisitCache() {
+    var raw = safeParse(readStore(VISIT_CACHE_KEY));
+    return (raw && typeof raw === 'object' && !(raw instanceof Array)) ? raw : null;
+  }
+
+  function visitNum(n) {
+    return String(Number(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function renderVisitorStats(s) {
+    s = s || readVisitCache();
+    var t = (s && s.today) || {};
+    var y = (s && s.yesterday) || {};
+    var tot = (s && s.total) || {};
+    var setv = function (id, v) { var el = $(id); if (el) el.innerHTML = v; };
+    setv('#vToday', visitNum(t.visitors) + '<small>명</small>');
+    setv('#vYesterday', visitNum(y.visitors) + '<small>명</small>');
+    setv('#vTotal', visitNum(tot.visitors) + '<small>명</small>');
+    var rows = (s && s.listings instanceof Array) ? s.listings : [];
+    var todayViews = 0;
+    rows.forEach(function (r) { todayViews += Number((r && r.today) || 0); });
+    setv('#vListViews', visitNum(todayViews) + '<small>건</small>');
+
+    var ol = $('#vTopList');
+    if (ol) {
+      var top = rows.filter(function (r) { return r && Number(r.week || 0) > 0; }).slice(0, 5);
+      if (!top.length) {
+        ol.innerHTML = '<li class="apv-empty">아직 조회 기록이 없습니다.</li>';
+      } else {
+        ol.innerHTML = top.map(function (r, i) {
+          var code = String((r && r.code) || '');
+          var L = state.listings.filter(function (x) { return codeOf(x) === code; })[0] || null;
+          var label = L ? (code + ' · ' + (L.brand || '') + ' · ' + (L.area || '')) : code;
+          var branch = L ? branchOf(L) : '';
+          if (branch) label += ' · ' + branch;
+          return '<li><b>' + (i + 1) + '</b> ' + esc(label) + ' <em>' + visitNum(r.week) + '회</em></li>';
+        }).join('');
+      }
+    }
+
+    var note = $('#visitorNote');
+    if (note && s && s.updated) {
+      note.textContent = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
+    }
+  }
+
+  function syncVisitorStats() {
+    var note = $('#visitorNote');
+    renderVisitorStats();          /* 먼저 이 브라우저에 남은 마지막 값을 보여 줍니다 */
+    if (!cardConfig().endpoint) {
+      if (note) note.textContent = '연동 주소가 없어 방문 기록을 불러오지 못했습니다.';
+      return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    }
+    if (!cardConfig().secret) {
+      if (note) note.textContent = '연동 키를 입력하면 방문자·인기 점포가 표시됩니다 ([알림 설정 → 물건카드 연동]).';
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (note) note.textContent = '비공개 Drive의 방문 기록을 확인하는 중…';
+    return cardGet('getStats', '').then(function (r) {
+      if (r && r.ok) {
+        writeStore(VISIT_CACHE_KEY, JSON.stringify(r));
+        renderVisitorStats(r);
+        return r;
+      }
+      renderVisitorStats();
+      if (note) {
+        var why = (r && r.reason) || 'error';
+        if (why === 'unauthorized') why = '연동 키가 Apps Script와 다릅니다';
+        else if (why === 'unknown_action') why = 'Apps Script에 visitor-stats 코드(새 버전)가 아직 배포되지 않았습니다';
+        else if (why === 'network') why = '웹훅에 연결하지 못했습니다';
+        note.textContent = '방문 기록을 받지 못했습니다 (' + why + ').';
+      }
+      return r;
+    }).catch(function (err) {
+      renderVisitorStats();
+      if (note) note.textContent = '방문 기록을 받지 못했습니다 (network).';
+      return { ok: false, reason: 'network', message: String((err && err.message) || err) };
+    });
+  }
+
+  /* 새로고침 버튼 */
+  function initVisitorStats() {
+    var btn = $('#btnVisitorRefresh');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      syncVisitorStats().then(function () {
+        setTimeout(function () { btn.disabled = false; }, 400);
+      });
+    });
   }
 
   /* ---------------- 탭 · 권한별 화면 ---------------- */
@@ -4649,6 +4747,7 @@
     initForm();
     initBulk();
     initBranchSync();
+    initVisitorStats();
     initStoreFilters();
     initLeadFilters();
     initWaitlist();

@@ -3390,6 +3390,26 @@
     html.style.scrollBehavior = prev;
   }
 
+  /* ---------------- 방문자 계측 (GA4 view_listing · 자체 인기 점포 카운터) ----------------
+     점포 상세(?id=AP-001)가 열릴 때 한 번 보냅니다. track.js 가 없거나 봇이면 조용히 넘어갑니다. */
+  function trackListingView(L) {
+    var code = codeOf(L);
+    if (!code) return;
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'view_listing', {
+          listing_code: code,
+          listing_brand: L.brand || '',
+          listing_area: L.area || '',
+          listing_category: L.category || ''
+        });
+      }
+    } catch (e) { /* 무시 */ }
+    try {
+      if (window.apTrack && typeof window.apTrack.listing === 'function') window.apTrack.listing(code);
+    } catch (e2) { /* 무시 */ }
+  }
+
   function openModal(L, view, opts) {
     opts = opts || {};
     if (!modal) modal = $('#modal');
@@ -3411,6 +3431,7 @@
     var target = view === 'form' ? $('#reqName') : $('.modal-panel', modal);
     if (target) target.focus({ preventScroll: true });
     bindModalBody();
+    if (state.modalView === 'detail' && !reopening) trackListingView(L);
   }
 
   function closeModalNow() {

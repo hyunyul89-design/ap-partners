@@ -16,7 +16,34 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP파트너 관리자" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1E36'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EAP%3C/text%3E%3Cpath d='M10 40 L54 26' stroke='%23C8A45D' stroke-width='4'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="styles.css?v=2026112838" />
+<link rel="stylesheet" href="styles.css?v=2026112940" />
+<style>
+  /* 방문자·인기 점포 요약 바 (자체 카운터 · Apps Script getStats) */
+  .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
+  .apv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 12px; }
+  .apv-head h2 { margin: 0; font-size: 15px; color: #0F1F38; letter-spacing: -.01em; }
+  .apv-head p { flex: 1 1 240px; margin: 0; font-size: 12px; color: #6b7688; }
+  .apv-refresh { margin-left: auto; padding: 6px 12px; font-size: 12px; }
+  .apv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .apv-card { padding: 12px 14px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 12px; }
+  .apv-card span { display: block; font-size: 12px; color: #6b7688; margin-bottom: 4px; }
+  .apv-card b { font-size: 22px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
+  .apv-card b small { margin-left: 2px; font-size: 12px; font-weight: 600; color: #6b7688; }
+  .apv-card.hero { background: #0F1F38; border-color: #0F1F38; }
+  .apv-card.hero span { color: #C8A45D; }
+  .apv-card.hero b, .apv-card.hero b small { color: #fff; }
+  .apv-top { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef1f6; }
+  .apv-top-title { display: block; font-size: 12px; font-weight: 700; color: #0F1F38; margin-bottom: 6px; }
+  .apv-top ol { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
+  .apv-top li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 999px; font-size: 12px; color: #2a3446; }
+  .apv-top li b { font-weight: 700; color: #0F1F38; }
+  .apv-top li em { font-style: normal; color: #8a94a6; }
+  .apv-top li.apv-empty { background: none; border: 0; color: #8a94a6; padding-left: 0; }
+  @media (max-width: 720px) {
+    .apv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .apv-card b { font-size: 19px; }
+  }
+</style>
 </head>
 <body class="admin-body">
 
@@ -90,6 +117,25 @@
         <div class="admin-stat"><span>신규 (미상담)</span><b id="statNew">0<small>건</small></b></div>
         <div class="admin-stat"><span>양도 의뢰</span><b id="statSell">0<small>건</small></b></div>
       </div>
+
+      <!-- ---------- 방문자 · 인기 점포 (자체 카운터: Apps Script getStats) ---------- -->
+      <section class="apv-band" id="visitorBand" aria-label="방문자 통계">
+        <div class="apv-head">
+          <h2>오늘의 방문자</h2>
+          <p id="visitorNote">비공개 Drive의 방문 기록을 확인하는 중…</p>
+          <button class="btn btn-quiet apv-refresh" type="button" id="btnVisitorRefresh">새로고침</button>
+        </div>
+        <div class="apv-cards">
+          <div class="apv-card hero"><span>오늘 방문자</span><b id="vToday">—</b></div>
+          <div class="apv-card"><span>어제 방문자</span><b id="vYesterday">—</b></div>
+          <div class="apv-card"><span>누적 방문자</span><b id="vTotal">—</b></div>
+          <div class="apv-card"><span>오늘 점포 조회</span><b id="vListViews">—</b></div>
+        </div>
+        <div class="apv-top">
+          <span class="apv-top-title">인기 점포 TOP 5 <em style="font-style:normal;font-weight:400;color:#8a94a6">(최근 7일 조회 기준)</em></span>
+          <ol id="vTopList"><li class="apv-empty">아직 조회 기록이 없습니다.</li></ol>
+        </div>
+      </section>
 
       <div class="admin-tabs" role="tablist" aria-label="관리자 메뉴">
         <button class="admin-tab" type="button" role="tab" id="tabStores" aria-controls="panelStores" aria-selected="true">
@@ -794,6 +840,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026112838"></script>
+<script src="admin.js?v=2026112940"></script>
 </body>
 </html>

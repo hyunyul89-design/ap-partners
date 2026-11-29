@@ -49,7 +49,8 @@ PAGE_UPDATED = "2026-11-29"
 # 2026112931 — 카드 제목 브랜드·지역 구분(·) · 모달 잠금 버튼 가림 · 괄호 표기 줄바꿈 정리
 # 2026112933 — AP-044 투썸 인천만수3지구점 물건카드 반영(합계 2억 9,500만 원 · 지출 6항목)
 # 2026112934 — AP-044 월 매출 5,000만·순수익 1,330만 정정(2026년 1~10월 실평균)
-ASSET_VERSION = "2026112934"
+# 2026112940 — GA4(G-Q4YKFMB8J3)·자체 방문자 카운터(track.js) 도입
+ASSET_VERSION = "2026112940"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -839,6 +840,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../assets/brand-colors.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../seo.css?v={ASSET_VERSION}" />
+<script src="../track.js?v={ASSET_VERSION}" defer></script>
 {ld}</head>
 <body>
 <a class="skip-link" href="#main">본문으로 바로가기</a>
