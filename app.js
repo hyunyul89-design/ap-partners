@@ -2680,7 +2680,7 @@
     if (areaShort.length < 3 || areaShort === '상권') areaShort = areaRaw;
     var note = storeLineText(L);
     /* 띠의 규모 배지는 짧게 — '1층 · 13평 (42.98㎡)' 에서 면적 표기는 뺀다. */
-    var spec = storeSpecText(L).replace(/\s*\([^)]*\)\s*$/, '');
+    var spec = storeSpecText(L).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
     return '' +
       '<article class="listing-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +

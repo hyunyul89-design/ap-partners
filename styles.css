@@ -658,6 +658,12 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   border-top: 1px solid var(--line); box-shadow: 0 -12px 26px -24px rgba(15,30,54,.55);
 }
 .modal-foot .modal-actions, .modal-foot .form-actions { margin-top: 0; padding-top: 0; border-top: 0; }
+/* 모달 하단에서는 '비교 담기'도 다른 버튼과 같은 모양·폭으로 맞춥니다. */
+.modal-foot .modal-actions .compare-btn {
+  flex: 1 1 160px; justify-content: center; border-radius: var(--radius-sm);
+  padding: 11px 18px; font-size: 14.5px;
+}
+.modal-foot .modal-actions .compare-btn .ico { width: 15px; height: 15px; }
 .modal-foot .modal-sample-line { margin-top: 10px; }
 .modal-hours { margin: 0 0 10px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
 .modal-hours b { color: var(--ink-2); font-weight: 600; }
@@ -913,6 +919,7 @@ body.pwa-on .toast { bottom: 98px; }
   .modal-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
   .modal-foot .modal-actions .btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
   .modal-foot .modal-actions .btn:first-child { flex: 1 1 100%; }
+  .modal-foot .modal-actions .compare-btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
   .modal-foot .form-actions .btn { flex: 1 1 calc(50% - 4px); }
   .modal-hours { font-size: 11px; margin-bottom: 8px; }
   .summary-tiles { grid-template-columns: 1fr 1fr; }
