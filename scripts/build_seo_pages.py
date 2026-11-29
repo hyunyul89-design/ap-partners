@@ -575,6 +575,8 @@ def default_brand_tone() -> tuple[str, str]:
 # assets/brands/{slug}.jpg — 각 브랜드 본사 공식 페이지에서 받은 매장 사진.
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
+# 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
+BRAND_PHOTO_VER = "2026112929"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
@@ -589,7 +591,7 @@ def brand_photo(brand: str, prefix: str = "../") -> str:
     """브랜드 공식 매장 참고 사진 경로(없으면 빈 문자열)."""
     slug = slug_for(brand)
     if (BRAND_PHOTO_DIR / f"{slug}.jpg").exists():
-        return f"{prefix}assets/brands/{slug}.jpg"
+        return f"{prefix}assets/brands/{slug}.jpg?v={BRAND_PHOTO_VER}"
     return ""
 
 
