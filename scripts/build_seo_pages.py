@@ -658,6 +658,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <meta name="twitter:title" content="{esc(title)}" />
 <meta name="twitter:description" content="{esc(description)}" />
 <meta name="twitter:image" content="{BASE_URL}/assets/og-cover.png" />
+<link rel="icon" href="../favicon.ico" sizes="any" />
 <link rel="icon" href="{FAVICON}" />
 <link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../seo.css?v={ASSET_VERSION}" />
