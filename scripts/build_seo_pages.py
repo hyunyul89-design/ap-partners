@@ -45,7 +45,8 @@ PAGE_UPDATED = "2026-11-29"
 # 2026112928 — BBQ치킨 매장 외관 사진 반영(26/26 브랜드, 139/139곳 사진)
 # 2026112929 — BBQ 사진 크롭 조정(간판이 카드에 다 보이게) · 캐시 갱신
 # 2026112930 — 브랜드 사진 URL ?v= 도입 · SW 캐시 정리
-ASSET_VERSION = "2026112930"
+# 2026112931 — 카드 제목 브랜드·지역 구분(·) · 모달 잠금 버튼 가림 · 괄호 표기 줄바꿈 정리
+ASSET_VERSION = "2026112931"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -446,6 +447,12 @@ FAVICON = (
 # ---------------------------------------------------------------- helpers
 def esc(text) -> str:
     return html.escape(str(text if text is not None else ""), quote=True)
+
+
+def esc_keep_parens(text) -> str:
+    """괄호 표기('(고객 1시간 무료)', '(138.84㎡)')를 한 덩어리로 묶어 줄이 중간에서 끊기지 않게 합니다."""
+    out = esc(text)
+    return re.sub(r"\(([^()]{1,30})\)", r'<span class="nowrap">(\1)</span>', out)
 
 
 def fmt_manwon(value) -> str:
@@ -1320,7 +1327,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       <div class="sx-kw">{kw_chips}</div>
 
       <h2>상권과 규모</h2>
-      <p class="sx-para">{esc(area)} · {esc(L.get('area_note', ''))}</p>
+      <p class="sx-para">{esc(area)} · {esc_keep_parens(L.get('area_note', '') )}</p>
 
       {risk_checklist_html('계약 전 리스크 체크리스트', '아래 네 가지는 계약서에 서명하기 전에 직접 확인해야 할 항목입니다. 확인한 자료는 날짜와 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다.')}
 
@@ -1411,7 +1418,13 @@ def store_card(L: dict) -> str:
                     (str(L.get("store_pyeong", "")) + "평") if L.get("store_pyeong") else ""]
         if x
     ) or L.get("store_spec", "-")
-    meta = " · ".join(x for x in [L.get("region", ""), L.get("category", ""), spec] if x)
+    area_title = area_short(L['area'])
+    region = str(L.get("region", "") or "")
+    # '세종 상권' 아래 '세종 · 카페'처럼 같은 지역명이 카드에서 두 번 붙어 나오지 않게 합니다.
+    meta_parts = [region, L.get("category", ""), spec]
+    if region and area_title.startswith(region):
+        meta_parts = meta_parts[1:]
+    meta = " · ".join(x for x in meta_parts if x)
     return f"""
         <a class="sx-store-card" data-brand="{esc(L['brand'])}" href="../stores/{esc(L['id'].lower())}.html">
           {card_photo(L['brand'])}
@@ -1420,7 +1433,7 @@ def store_card(L: dict) -> str:
             <span class="sx-card-no">No. {esc(L['code'])}</span>
           </div>
           <div class="sx-card-body">
-            <h3>{esc(area_short(L['area']))}</h3>
+            <h3>{esc(area_title)}</h3>
             <p class="sx-card-meta">{esc(meta)}</p>
             <dl>
               <div><dt>초기 인수 비용</dt><dd class="is-cost">{esc(L['initial_cost']['label'])}</dd></div>

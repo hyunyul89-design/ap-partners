@@ -1508,6 +1508,11 @@
   function storeLineText(L) {
     return [storeSpecText(L), storeNoteText(L)].filter(Boolean).join(' · ') || '상담 시 안내';
   }
+  /* 한 줄 설명의 괄호 표기('(고객 1시간 무료)', '(138.84㎡)')가 줄 중간에서 끊기지 않도록
+     한 덩어리로 묶어 출력합니다. 예: '건물 주차장 유료(고객 1 / 시간 무료)'로 꺾이던 줄을 막습니다. */
+  function storeLineHTML(L) {
+    return esc(storeLineText(L)).replace(/\(([^()]{1,30})\)/g, '<span class="nowrap">($1)</span>');
+  }
 
   /* 공개 사이트는 순화된 지출 항목 이름을 쓴다. (관리자 화면에서만 임대료·점포 사용료를 안내) */
   var EXPENSE_DESC = { '기타잡비': '공과금·일반관리비 등' };
@@ -2748,7 +2753,7 @@
         cardVisualHTML(L, areaShort, spec) +
         '<div class="card-body">' +
           '<h3 class="card-title">' + esc(L.brand) +
-            (L.brand_note ? '<em>' + esc(L.brand_note) + '</em>' : '') +
+            (L.brand_note ? '<em>· ' + esc(L.brand_note) + '</em>' : '') +
           '</h3>' +
           (note ? '<p class="card-note">' + esc(note) + '</p>' : '') +
           '<div class="card-figures">' +
@@ -2938,7 +2943,7 @@
         cardVisualHTML(L, areaShort, '') +
         '<div class="card-body">' +
           '<h3 class="card-title">' + esc(L.brand) +
-            '<em>' + esc(L.region) + ' ' + esc(L.district) + '</em>' +
+            '<em>· ' + esc(L.region) + ' ' + esc(L.district) + '</em>' +
           '</h3>' +
           '<div class="card-figures">' +
             '<div><span>초기 인수 비용</span><b class="gold">' + esc(L.initial_cost.label) + '</b></div>' +
@@ -3177,7 +3182,7 @@
           : '') +
         '<p class="eyebrow"><span class="eyebrow-line"></span>STORE DETAIL</p>' +
         '<h3 id="modalTitle">' + esc(L.area) + ' · ' + esc(L.brand) + '</h3>' +
-        '<p>' + esc(storeLineText(L)) + '</p>' +
+        '<p>' + storeLineHTML(L) + '</p>' +
         '<div class="modal-hero-tags">' +
           '<span class="modal-code">No. ' + esc(codeOf(L)) + '</span>' +
           '<span class="gold">현장 실사 완료</span>' +

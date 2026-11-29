@@ -205,8 +205,16 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
     linear-gradient(135deg, var(--bc) 0%, var(--bc2) 100%);
   color: var(--bc-ink);
 }
-.sx-card-brand { font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
+.sx-card-brand {
+  /* 브랜드 이름은 색 띠 위의 '배지'로 보이게 둡니다 — 아래 지역 제목과 붙어 한 줄처럼 읽히지 않도록. */
+  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
+  font-size: 11px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+  padding: 3px 9px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--bc-line); background: var(--bc-wash);
+  overflow: hidden; text-overflow: ellipsis;
+}
 .sx-card-no {
+  flex: none;
   font-size: 10px; font-weight: 700; letter-spacing: .06em;
   padding: 3px 7px; border-radius: 5px;
   border: 1px solid var(--bc-line); background: var(--bc-wash);

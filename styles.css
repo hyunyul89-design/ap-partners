@@ -58,6 +58,9 @@ li { list-style: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* '(고객 1시간 무료)'처럼 괄호 표기를 한 덩어리로 묶어 줄이 중간에서 끊기지 않게 합니다. */
+.nowrap { white-space: nowrap; }
+
 .skip-link {
   position: absolute; left: -9999px; top: 0; z-index: 200;
   background: var(--navy); color: #fff; padding: 12px 18px;
@@ -500,7 +503,7 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
     radial-gradient(330px 190px at 92% -8%, rgba(255,255,255,.26), transparent 62%),
     linear-gradient(140deg, var(--bc, #16294B) 0%, var(--bc2, #0B1526) 100%);
   color: var(--bc-ink, #fff);
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 12px;
   padding: 13px 18px 15px;
 }
 .card-visual::after {
@@ -537,8 +540,10 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 }
 
 .card-body { padding: 18px 20px 18px; display: flex; flex-direction: column; flex: 1; }
-.card-title { font-size: 16.5px; font-weight: 600; color: var(--navy); letter-spacing: -0.025em; }
-.card-title em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--muted); margin-left: 7px; letter-spacing: -0.01em; }
+.card-title { font-size: 16.5px; font-weight: 600; color: var(--navy); letter-spacing: -0.025em;
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 1px; }
+/* 브랜드명과 뒤따르는 지역·설명은 '·' 구분자로 나눈 별도 조각으로 두어 서로 붙어 보이지 않게 합니다. */
+.card-title em { font-style: normal; font-weight: 500; font-size: 12.5px; color: var(--muted); margin-left: 0; letter-spacing: -0.01em; }
 .card-note {
   margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.6; word-break: keep-all;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -646,7 +651,7 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .modal-backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, .58); backdrop-filter: blur(3px); animation: fadeIn .2s ease; }
 .modal-panel {
   position: relative; z-index: 1; display: flex; flex-direction: column;
-  width: min(720px, 100%); max-height: min(88vh, 860px);
+  width: min(720px, 100%); max-height: min(92vh, 900px);
   background: #fff; border-radius: 12px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.5);
   overflow: hidden; animation: popIn .24s ease;
   overscroll-behavior: contain;
@@ -654,9 +659,9 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .modal-body, #compareBody, #sellBody { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
 /* 대화상자 자체는 포커스 표시(테두리)를 그리지 않습니다. */
 .modal-panel:focus, .modal-panel:focus-visible { outline: none; }
-.modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-bottom: 16px; }
 .modal-foot {
-  flex: 0 0 auto; padding: 14px 28px 16px; background: #fff;
+  flex: 0 0 auto; padding: 12px 28px 14px; background: #fff;
   border-top: 1px solid var(--line); box-shadow: 0 -12px 26px -24px rgba(15,30,54,.55);
 }
 .modal-foot .modal-actions, .modal-foot .form-actions { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -693,7 +698,7 @@ body.modal-open { overflow: hidden; }
 .modal-hero { flex: 0 0 auto; }
 .modal-hero .eyebrow { margin-bottom: 10px; font-size: 10px; }
 .modal-hero h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; padding-right: 44px; }
-.modal-hero p { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.66); }
+.modal-hero p { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.66); word-break: keep-all; }
 .modal-hero-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .modal-hero-tags span {
   font-size: 11px; color: rgba(255,255,255,.86);
@@ -701,7 +706,7 @@ body.modal-open { overflow: hidden; }
 }
 .modal-hero-tags .gold { color: var(--gold-soft); border-color: rgba(200,164,93,.5); }
 
-.modal-content { padding: 26px 28px 30px; }
+.modal-content { padding: 20px 28px 34px; }
 .summary-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile {
   border: 1px solid var(--line); border-radius: 8px; padding: 14px 15px; background: #FCFCFD;
@@ -917,7 +922,7 @@ body.pwa-on .toast { bottom: 98px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal-panel { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; }
   .modal-hero { padding: 22px 20px 20px; }
-  .modal-content { padding: 22px 20px 26px; }
+  .modal-content { padding: 18px 20px 28px; }
   .modal-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
   .modal-foot .modal-actions .btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
   .modal-foot .modal-actions .btn:first-child { flex: 1 1 100%; }
@@ -1152,17 +1157,17 @@ body.gate-open { overflow: hidden; }
   font-size: 11.5px; line-height: 1.6; color: #7A6330; word-break: keep-all;
 }
 
-.detail-lock { position: relative; margin-top: 22px; }
+.detail-lock { position: relative; margin-top: 16px; }
 .detail-lock-blur {
   filter: blur(3.5px); opacity: .85; pointer-events: none; user-select: none;
-  max-height: 300px; overflow: hidden;
+  max-height: 264px; overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, #000 46%, transparent 92%);
   mask-image: linear-gradient(180deg, #000 46%, transparent 92%);
 }
 .detail-lock-overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  gap: 8px; text-align: center; padding: 30px 18px 20px;
-  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.55) 26%, rgba(255,255,255,.96) 52%, #fff 70%);
+  gap: 7px; text-align: center; padding: 24px 18px 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.55) 22%, rgba(255,255,255,.96) 46%, #fff 62%);
 }
 .detail-lock-overlay strong {
   font-size: 15.5px; color: var(--navy); letter-spacing: -0.025em; line-height: 1.45;
@@ -1204,7 +1209,7 @@ body.gate-open { overflow: hidden; }
   .gate-actions .btn { flex: 1 1 auto; width: 100%; }
   .detail-lock-overlay { padding: 18px 12px; }
   .detail-lock-overlay strong { font-size: 14.5px; }
-  .detail-lock-blur { max-height: 270px; }
+  .detail-lock-blur { max-height: 238px; }
   .teaser-blur { max-height: 210px; }
   .teaser-overlay { padding: 16px 12px; }
   .teaser-overlay .btn { width: 100%; }
