@@ -42,7 +42,8 @@ PAGE_UPDATED = "2026-11-29"
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
 # 2026112922 — 브랜드 공식 매장 사진 · 추천 자동 순환 · 목록 9개 끊기 · 전담 컨설턴트 카드
-ASSET_VERSION = "2026112927"
+# 2026112928 — BBQ치킨 매장 외관 사진 반영(26/26 브랜드, 139/139곳 사진)
+ASSET_VERSION = "2026112928"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -573,6 +574,14 @@ def default_brand_tone() -> tuple[str, str]:
 # assets/brands/{slug}.jpg — 각 브랜드 본사 공식 페이지에서 받은 매장 사진.
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
+# 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
+OWN_SHOT_BRANDS = {"BBQ치킨"}
+PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
+PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이 아닙니다"
+
+
+def photo_caption(brand: str) -> str:
+    return PHOTO_CAPTION_OWN if brand in OWN_SHOT_BRANDS else PHOTO_CAPTION_HQ
 
 
 def brand_photo(brand: str, prefix: str = "../") -> str:
@@ -592,7 +601,7 @@ def photo_band(brand: str) -> str:
         '\n  <div class="wrap sx-photo-wrap">\n    <figure class="sx-photo">\n'
         f'      <img src="{esc(src)}" alt="{esc(brand)} 매장 참고 이미지" width="1000" height="625" loading="lazy" decoding="async" />\n'
         f'      <span class="photo-tag">{PHOTO_TAG}</span>\n'
-        '      <figcaption>브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다</figcaption>\n'
+        f'      <figcaption>{esc(photo_caption(brand))}</figcaption>\n'
         '    </figure>\n  </div>'
     )
 

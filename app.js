@@ -12,13 +12,14 @@
 
   /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
-     사진이 아직 없는 브랜드(BBQ치킨)만 기존 브랜드 컬러 띠로 보여 줍니다. */
+     26개 브랜드 모두 사진이 있고, 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
     '우지커피': 'wooji-coffee',
     '백억커피': 'baekuk-coffee',
     '교촌치킨': 'kyochon',
+    'BBQ치킨': 'bbq',
     '투썸플레이스': 'twosome',
     '이디야커피': 'ediya-coffee',
     '빽다방': 'paikdabang',
