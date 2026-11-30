@@ -582,6 +582,15 @@
      브라우저를 완전히 껐다 켜도 다시 로그인하지 않습니다.
      비밀번호 원문은 저장하지 않고, 계정의 비밀번호 해시로 만든 '세션 토큰'만 저장합니다.
      그래서 비밀번호가 바뀌거나 계정이 삭제되면 저장된 토큰이 맞지 않아 자동으로 풀립니다. */
+  /* ---------------- 관리자 기기 방문 제외
+     관리자로 로그인한 기기(브라우저)는 같은 localStorage 에 표시를 남겨,
+     track.js 가 GA4·자체 방문자 카운터 어디에도 기록하지 않게 합니다.
+     로그인 성공 때와, 저장된 로그인으로 admin.html 이 바로 열릴 때 모두 남깁니다. */
+  var EXCLUDE_TRACK_KEY = 'apExcludeTrack';
+  function markTrackExcluded() {
+    writeStore(EXCLUDE_TRACK_KEY, '1');
+  }
+
   var REMEMBER_KEY = 'apAdminRememberSession';
   var REMEMBER_CHOICE_KEY = 'apAdminRememberChoice';
   var LAST_ID_KEY = 'apAdminLastId';
@@ -682,6 +691,7 @@
     var pwBtn = $('#myPwBtn');
     if (pwBtn) pwBtn.hidden = false;
     renderHeaderUser(account);
+    markTrackExcluded();
     applyRoleVisibility();
     selectTab(0);
     renderAccounts();

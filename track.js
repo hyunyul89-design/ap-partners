@@ -6,16 +6,28 @@
    - 자체 카운터는 Google Apps Script(trackVisit) 로 1회만, 가볍게(sendBeacon) 보냅니다.
    - 유입 경로(source)는 그 세션에서 처음 연 페이지에서 한 번만 판별해 함께 보냅니다.
      ① URL 의 utm_source  ② 없으면 document.referrer 호스트  ③ 둘 다 없으면 direct
+   - 관리자 기기(admin.html 에서 관리자로 로그인한 브라우저)는 통계에서 빠집니다.
+     admin.js 가 같은 localStorage 에 'apExcludeTrack' = '1' 을 남기면,
+     이 파일이 맨 먼저 그 값을 확인해 GA4·자체 카운터 모두 켜지 않고 빠져나갑니다.
    ========================================================================== */
 (function () {
   'use strict';
+
+  var noop = function () { };
+
+  /* ---------- 관리자 기기 제외 (GA4·자체 카운터 로드 전에 먼저 확인) ---------- */
+  var excluded = false;
+  try { excluded = localStorage.getItem('apExcludeTrack') === '1'; } catch (e0) { excluded = false; }
+  if (excluded) {
+    window.apTrack = { visit: noop, listing: noop };
+    return;
+  }
 
   var GA_ID = 'G-Q4YKFMB8J3';
   var STATS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
   var VID_KEY = 'apVisitorId';
   var BOT_RE = /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|preview|scrapy|httpclient/i;
 
-  var noop = function () { };
   var ua = navigator.userAgent || '';
   if (!ua || BOT_RE.test(ua)) {
     window.apTrack = { visit: noop, listing: noop };
