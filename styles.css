@@ -2228,6 +2228,15 @@ body.compare-on .toast { bottom: 100px; }
 .region-card[aria-pressed="true"] .rc-name { color: #fff; }
 .region-card[aria-pressed="true"] .rc-count { color: var(--gold-soft); }
 .region-card[aria-pressed="true"] .rc-count em { color: rgba(255,255,255,.6); }
+.region-hub-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  margin-top: 11px; padding-top: 10px; border-top: 1px dashed #E1E5EB;
+  font-size: 11.5px; color: var(--muted);
+}
+.region-hub-links > span { letter-spacing: .04em; color: var(--muted); }
+.region-hub-links a { color: var(--ink-2); border-bottom: 1px solid transparent; font-weight: 600; }
+.region-hub-links a:hover { color: var(--navy); border-bottom-color: rgba(200,164,93,.6); }
+.region-hub-links a b { font-weight: 700; color: var(--muted); margin-left: 1px; }
 
 /* ---------- 공식 채널 + 양수·양도 접수 ---------- */
 .section-apply { background: var(--bg); border-top: 1px solid var(--line-soft); }

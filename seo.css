@@ -432,3 +432,18 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-photo-wrap { padding-top: 16px; }
   .sx-photo figcaption { font-size: 10.5px; bottom: 9px; }
 }
+
+/* 지역 허브 표 — 좁은 화면에서는 항목 줄로 펼칩니다(가로 스크롤 없이). */
+@media (max-width: 760px) {
+  .sx-hub-table { min-width: 0; }
+  .sx-hub-table caption { display: block; width: auto; white-space: normal; }
+  .sx-hub-table thead { display: none; }
+  .sx-hub-table, .sx-hub-table tbody { display: block; }
+  .sx-hub-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .sx-hub-table tr th, .sx-hub-table tr td { display: flex; justify-content: space-between; gap: 12px;
+    border: 0; padding: 3px 0; font-size: 12.5px; white-space: normal; text-align: left; }
+  .sx-hub-table tbody th { padding-bottom: 7px; margin-bottom: 5px; border-bottom: 1px dashed var(--line-soft);
+    font-size: 13.5px; }
+  .sx-hub-table tbody td { text-align: right; }
+  .sx-hub-table tbody td::before { content: attr(data-label); color: var(--muted); font-weight: 500; }
+}

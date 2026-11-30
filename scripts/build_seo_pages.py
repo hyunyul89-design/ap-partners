@@ -64,7 +64,8 @@ PAGE_UPDATED = "2026-12-01"
 # 2026120101 — 카드·모달·점포 페이지에 시설·영업권과 점포 예치금을 나눠 표기(무권리 배지) · 캐시 갱신
 # 2026120102 — 모달 요약 타일 2×2 정리(모바일 첫 타일 전체 폭 해제) · 캐시 갱신
 # 2026120103 — 예산 필터 안내 문구(점포 예치금 포함 합계) · 캐시 갱신
-ASSET_VERSION = "2026120103"
+# 2026120104 — 시·도·구·시 지역 허브 74개 신설(regions/) · llms.txt 지역 시세·허브 지도 · 메인 지역 허브 링크 · 캐시 갱신
+ASSET_VERSION = "2026120104"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -78,6 +79,7 @@ BRAND_COLOR_CSS = SITE_DIR / "assets" / "brand-colors.css"
 BRAND_PHOTO_DIR = SITE_DIR / "assets" / "brands"
 BRANDS_DIR = SITE_DIR / "brands"
 STORES_DIR = SITE_DIR / "stores"
+REGIONS_DIR = SITE_DIR / "regions"
 SITEMAP_FILE = SITE_DIR / "sitemap.xml"
 INDEX_FILE = SITE_DIR / "index.html"
 LLMS_FILE = SITE_DIR / "llms.txt"
@@ -995,6 +997,220 @@ def slug_for(brand: str) -> str:
     return "brand-" + hashlib.sha1(brand.encode("utf-8")).hexdigest()[:6]
 
 
+# ---------------------------------------------------------------- 지역 허브
+# 시·도 허브(regions/{slug}.html)와 구·시 허브(regions/{시도}-{구시}.html).
+# 지역명은 listings.json 의 region·district 값만으로 묶습니다(추정·보정 없음).
+#   서울·인천·대전·대구·부산·광주  → district 그대로('종로구', '미추홀구')
+#   도 단위(경기·충남 등)          → district 첫 낱말('성남시 위례' → '성남시')
+REGION_HUBS = [
+    ("서울", "seoul", "서울특별시"),
+    ("경기", "gyeonggi", "경기도"),
+    ("인천", "incheon", "인천광역시"),
+    ("대전", "daejeon", "대전광역시"),
+    ("대구", "daegu", "대구광역시"),
+    ("부산", "busan", "부산광역시"),
+    ("광주", "gwangju", "광주광역시"),
+    ("세종", "sejong", "세종특별자치시"),
+    ("충남", "chungnam", "충청남도"),
+    ("충북", "chungbuk", "충청북도"),
+    ("경북", "gyeongbuk", "경상북도"),
+    ("경남", "gyeongnam", "경상남도"),
+    ("전북", "jeonbuk", "전라북도"),
+    ("전남", "jeonnam", "전라남도"),
+    ("강원", "gangwon", "강원특별자치도"),
+    ("제주", "jeju", "제주특별자치도"),
+    ("울산", "ulsan", "울산광역시"),
+]
+REGION_SLUG = {region: slug for region, slug, _full in REGION_HUBS}
+# 생성기가 채우는 시·도 허브 링크 [(지역, 슬러그, 점포 수)] — 페이지 푸터의 지역 줄에 씁니다.
+REGION_LINKS: list[tuple[str, str, int]] = []
+REGION_FULL = {region: full for region, _slug, full in REGION_HUBS}
+REGION_ORDER = [region for region, _slug, _full in REGION_HUBS]
+# 구가 있는 광역시 — district 값을 그대로 허브 단위로 씁니다.
+METRO_REGIONS = {"서울", "인천", "대전", "대구", "부산", "광주", "울산"}
+
+# 구·시 슬러그. 새 지역 매물이 들어오면 해당 시·도 줄에 한 줄만 추가하면 됩니다.
+# (없는 이름은 아래 _romanize_unit 이 임시 슬러그로 바꿔 빌드를 막지 않습니다.)
+DISTRICT_SLUGS = {
+    "서울": {
+        "종로구": "jongno", "중구": "jung", "용산구": "yongsan", "성동구": "seongdong",
+        "광진구": "gwangjin", "동대문구": "dongdaemun", "중랑구": "jungnang",
+        "성북구": "seongbuk", "강북구": "gangbuk", "도봉구": "dobong", "노원구": "nowon",
+        "은평구": "eunpyeong", "서대문구": "seodaemun", "마포구": "mapo",
+        "양천구": "yangcheon", "강서구": "gangseo", "구로구": "guro",
+        "금천구": "geumcheon", "영등포구": "yeongdeungpo", "동작구": "dongjak",
+        "관악구": "gwanak", "서초구": "seocho", "강남구": "gangnam",
+        "송파구": "songpa", "강동구": "gangdong",
+    },
+    "경기": {
+        "성남시": "seongnam", "고양시": "goyang", "평택시": "pyeongtaek", "수원시": "suwon",
+        "부천시": "bucheon", "광명시": "gwangmyeong", "오산시": "osan",
+        "의정부시": "uijeongbu", "안산시": "ansan", "용인시": "yongin",
+        "안양시": "anyang", "김포시": "gimpo", "남양주시": "namyangju",
+        "광주시": "gwangju-gyeonggi", "안성시": "anseong", "파주시": "paju",
+        "화성시": "hwaseong", "시흥시": "siheung", "하남시": "hanam",
+        "동두천시": "dongducheon", "구리시": "guri", "군포시": "gunpo",
+        "이천시": "icheon", "포천시": "pocheon", "양주시": "yangju",
+        "여주시": "yeoju", "과천시": "gwacheon", "의왕시": "uiwang",
+    },
+    "인천": {
+        "미추홀구": "michuhol", "남동구": "namdong", "계양구": "gyeyang", "서구": "seo",
+        "부평구": "bupyeong", "강화군": "ganghwa", "중구": "jung", "동구": "dong",
+        "연수구": "yeonsu", "옹진군": "ongjin",
+    },
+    "대전": {"서구": "seo", "유성구": "yuseong", "중구": "jung", "동구": "dong", "대덕구": "daedeok"},
+    "대구": {
+        "수성구": "suseong", "중구": "jung", "동구": "dong", "서구": "seo",
+        "남구": "nam", "북구": "buk", "달서구": "dalseo", "달성군": "dalseong", "군위군": "gunwi",
+    },
+    "부산": {
+        "강서구": "gangseo", "중구": "jung", "서구": "seo", "동구": "dong", "영도구": "yeongdo",
+        "부산진구": "busanjin", "동래구": "dongnae", "남구": "nam", "북구": "buk",
+        "해운대구": "haeundae", "사하구": "saha", "금정구": "geumjeong",
+        "연제구": "yeonje", "수영구": "suyeong", "사상구": "sasang", "기장군": "gijang",
+    },
+    "광주": {"북구": "buk", "동구": "dong", "서구": "seo", "남구": "nam", "광산구": "gwangsan"},
+    "충남": {
+        "천안시": "cheonan", "당진시": "dangjin", "아산시": "asan", "공주시": "gongju",
+        "보령시": "boryeong", "서산시": "seosan", "논산시": "nonsan", "계룡시": "gyeryong",
+    },
+    "충북": {"청주시": "cheongju", "충주시": "chungju", "제천시": "jecheon", "음성군": "eumseong"},
+    "경북": {
+        "구미시": "gumi", "포항시": "pohang", "경주시": "gyeongju", "경산시": "gyeongsan",
+        "안동시": "andong", "김천시": "gimcheon",
+    },
+    "경남": {
+        "창원시": "changwon", "김해시": "gimhae", "양산시": "yangsan", "진주시": "jinju",
+        "함안군": "haman", "거제시": "geoje", "통영시": "tongyeong",
+    },
+    "전북": {
+        "전주시": "jeonju", "익산시": "iksan", "군산시": "gunsan", "정읍시": "jeongeup",
+    },
+    "전남": {"순천시": "suncheon", "목포시": "mokpo", "여수시": "yeosu", "나주시": "naju"},
+    "강원": {"춘천시": "chuncheon", "원주시": "wonju", "강릉시": "gangneung"},
+    "제주": {"제주시": "jeju-si", "서귀포시": "seogwipo"},
+}
+
+_JAMO_CHO = ["g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s", "ss", "ng",
+             "j", "jj", "ch", "k", "t", "p", "h"]  # 19개
+_JAMO_JUNG = [
+    "a", "ae", "ya", "yae", "eo", "e", "yeo", "ye", "o", "wa", "wae", "oe", "yo",
+    "u", "wo", "we", "wi", "yu", "eu", "ui", "i",
+]
+_JAMO_JONG = ["", "k", "k", "k", "n", "n", "n", "t", "l", "k", "m", "l", "l", "l",
+              "p", "l", "m", "p", "p", "t", "t", "ng", "t", "t", "k", "t", "t", "t",
+              "p", "t"]
+
+
+def _romanize_unit(unit: str) -> str:
+    """슬러그 표에 없는 새 구·시 이름의 임시 슬러그(한글 음절 단순 표기)."""
+    out = []
+    for ch in unit:
+        code = ord(ch) - 0xAC00
+        if 0 <= code < 11172:
+            cho, mid, jong = code // 588, (code % 588) // 28, code % 28
+            out.append(_JAMO_CHO[cho] + _JAMO_JUNG[mid] + _JAMO_JONG[jong])
+        elif ch.isalnum():
+            out.append(ch.lower())
+    slug = "".join(out).strip()
+    return slug or "unit"
+
+
+def region_unit(L: dict) -> str:
+    """매물이 속한 구·시 허브 이름. 서울 '종로구', 경기 '성남시', 세종 '세종'."""
+    district = str(L.get("district", "") or "").strip()
+    region = str(L.get("region", "") or "").strip()
+    if not district:
+        return region
+    if region in METRO_REGIONS:
+        return district
+    return district.split()[0]
+
+
+def unit_slug(region: str, unit: str) -> str:
+    """regions/{시도}-{구시}.html 의 뒷부분 슬러그."""
+    table = DISTRICT_SLUGS.get(region, {})
+    if unit in table:
+        return table[unit]
+    return _romanize_unit(unit)
+
+
+def district_hub_slug(region: str, unit: str) -> str:
+    return f"{REGION_SLUG.get(region, _romanize_unit(region))}-{unit_slug(region, unit)}"
+
+
+def district_hub_label(region: str, unit: str) -> str:
+    """'서울 종로구' / '경기 성남시' / '세종'"""
+    if unit == region:
+        return region
+    return f"{region} {unit}"
+
+
+def district_hub_title(region: str, unit: str) -> str:
+    """구·시 허브의 짧은 이름 — '종로구' / '성남시' / '세종'"""
+    return unit if unit != region else region
+
+
+def region_hub_groups(listings: list) -> list:
+    """지역 허브 구조: [{region, slug, full, items, units:[{unit, slug, items}]}] — 건수 많은 순."""
+    by_region: dict[str, list] = {}
+    for L in listings:
+        by_region.setdefault(str(L.get("region", "") or ""), []).append(L)
+    groups = []
+    order = {r: i for i, r in enumerate(REGION_ORDER)}
+    for region in sorted(by_region, key=lambda r: (order.get(r, 99), -len(by_region[r]), r)):
+        items = by_region[region]
+        units: dict[str, list] = {}
+        for L in items:
+            units.setdefault(region_unit(L), []).append(L)
+        unit_rows = [
+            {"unit": u, "slug": district_hub_slug(region, u), "items": v}
+            for u, v in sorted(units.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        ]
+        groups.append({
+            "region": region,
+            "slug": REGION_SLUG.get(region, _romanize_unit(region)),
+            "full": REGION_FULL.get(region, region),
+            "items": items,
+            "units": unit_rows,
+        })
+    return groups
+
+
+def hub_stats(items: list) -> dict:
+    """지역 허브 시세 통계 — 모두 listings.json 원본 값으로만 계산합니다."""
+    n = len(items)
+    costs = [L["initial_cost"]["total_manwon"] for L in items]
+    prems = [premium_of(L) for L in items if premium_of(L) > 0]
+    deposits = [deposit_of(L) for L in items]
+    sales = [L["monthly_sales"]["avg_manwon"] for L in items]
+    profits = [L["profit"]["avg_manwon"] for L in items]
+    brands: dict[str, list] = {}
+    for L in items:
+        brands.setdefault(L["brand"], []).append(L)
+    categories: dict[str, int] = {}
+    for L in items:
+        categories[L["category"]] = categories.get(L["category"], 0) + 1
+    return {
+        "n": n,
+        "cost_min": min(costs), "cost_max": max(costs), "cost_med": median_int(costs),
+        "prem_med": median_int(prems), "prem_min": min(prems) if prems else 0,
+        "prem_max": max(prems) if prems else 0,
+        "deposit_med": median_int(deposits),
+        "sales_med": median_int(sales),
+        "profit_med": median_int(profits),
+        "profit_min": min(profits), "profit_max": max(profits),
+        "no_premium": sum(1 for L in items if is_no_premium(L)),
+        "brands": dict(sorted(brands.items(), key=lambda kv: (-len(kv[1]), kv[0]))),
+        "categories": dict(sorted(categories.items(), key=lambda kv: (-kv[1], kv[0]))),
+    }
+
+
+def category_phrase(st: dict, limit: int = 3) -> str:
+    rows = list(st["categories"].items())[:limit]
+    return " · ".join(f"{name} {n}곳" for name, n in rows)
+
+
 def default_brand_tone() -> tuple[str, str]:
     return ("#16294B", "#0B1526")
 
@@ -1272,6 +1488,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
     </a>
     <nav class="main-nav" aria-label="주요 메뉴">
       <a href="../index.html#listings">점포 둘러보기</a>
+      <a href="../regions/index.html">지역별 보기</a>
       <a href="../brands/index.html">브랜드별 보기</a>
       <a href="../stores/index.html">전체 점포 색인</a>
       <a href="../index.html#process">진행 절차</a>
@@ -1288,6 +1505,10 @@ def page_foot(brand_links: list) -> str:
     chips = "".join(
         f'<a href="../brands/{esc(slug)}.html">{esc(brand)}</a>' for brand, slug in brand_links
     )
+    region_chips = "".join(
+        f'<a href="../regions/{esc(slug)}.html">{esc(name)} {n}곳</a>'
+        for name, slug, n in REGION_LINKS
+    )
     return f"""
 <footer class="site-footer">
   <div class="wrap footer-inner">
@@ -1300,6 +1521,7 @@ def page_foot(brand_links: list) -> str:
     </div>
     <div class="footer-links">
       <a href="../index.html">홈</a>
+      <a href="../regions/index.html">지역별 보기</a>
       <a href="../brands/index.html">브랜드별 보기</a>
       <a href="../stores/index.html">전체 점포 색인</a>
       <a href="{PHONE_TEL}">{PHONE}</a>
@@ -1308,6 +1530,9 @@ def page_foot(brand_links: list) -> str:
   <div class="wrap footer-fine">
     <div class="sx-foot-brands">
       <span>브랜드별</span>{chips}
+    </div>
+    <div class="sx-foot-brands sx-foot-regions">
+      <span>지역별</span>{region_chips}
     </div>
 {channel_links()}
     <p>에이피파트너 · {MANAGER} · {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}</p>
@@ -2827,8 +3052,615 @@ def build_store_index(groups: dict, brand_links: list) -> str:
     return html_out
 
 
+# ---------------------------------------------------------------- 지역 허브 페이지
+def cost_basis_html(items: list) -> str:
+    """지역 허브 공통 — 예치금·시설·영업권 병기 기준 설명."""
+    no_prem = [L for L in items if is_no_premium(L)]
+    extra = ""
+    if no_prem:
+        sample = no_prem[0]
+        extra = (f" 이 가운데 {len(no_prem)}곳은 시설·영업권이 0원인 <b>무권리</b> 점포입니다"
+                 f"(예: No. {sample['code']} {sample['brand']} · {sample['district']}).")
+    return (
+        "<p class=\"sx-para\">초기 인수 합계는 <b>점포 예치금</b>과 <b>시설·영업권</b>을 더한 값입니다. "
+        "사이트 목록의 예산 필터와 정렬도 이 합계를 기준으로 합니다. "
+        "점포 예치금은 계약 기간이 끝날 때 돌려받는 돈이고, 시설·영업권은 매장 시설과 영업 기반을 넘겨받는 값입니다."
+        f"{extra}</p>"
+        "<p class=\"sx-note\">점포 사용료·관리비·공과금과 본사 로열티·가맹비는 이 금액에 포함되지 않습니다. "
+        "금액은 점주 제시 자료 기준이며, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다. "
+        "지점명과 상세 위치, 항목별 지출은 상담에서 안내합니다.</p>"
+    )
+
+
+def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
+    """지역 허브 FAQ — listings.json 값만 인용해 계산합니다."""
+    n = st["n"]
+    cheapest = min(items, key=lambda L: L["initial_cost"]["total_manwon"])
+    dearest = max(items, key=lambda L: L["initial_cost"]["total_manwon"])
+    top_brand, top_items = next(iter(st["brands"].items()))
+    brand_text = ", ".join(list(st["brands"])[:5]) + (" 등" if len(st["brands"]) > 5 else "")
+    if len(st["categories"]) == 1:
+        category_text = f"업종은 {category_phrase(st)}입니다"
+    else:
+        category_text = f"업종은 {category_phrase(st)} 순입니다"
+    if len(st["brands"]) == 1:
+        brand_sentence = f"브랜드는 {top_brand} 하나입니다"
+    else:
+        brand_sentence = f"브랜드는 {brand_text} 등 모두 {len(st['brands'])}개입니다"
+    if st["cost_min"] == st["cost_max"]:
+        cost_sentence = f"두 항목을 더한 초기 인수 합계는 {fmt_manwon(st['cost_med'])}입니다"
+    else:
+        cost_sentence = (f"두 항목을 더한 초기 인수 합계는 {range_label(st['cost_min'], st['cost_max'])}, "
+                         f"중앙값 {fmt_manwon(st['cost_med'])}입니다")
+    if st["prem_min"] == st["prem_max"]:
+        prem_sentence = f"시설·영업권 중앙값은 {fmt_manwon(st['prem_med'])}이고"
+    else:
+        prem_sentence = (f"시설·영업권 중앙값은 {fmt_manwon(st['prem_med'])}"
+                         f"(범위 {range_label(st['prem_min'], st['prem_max'])})이고")
+    if cheapest["code"] == dearest["code"]:
+        compare_sentence = "공개 점포가 이 한 곳이라 지역 안에서 금액을 나눠 비교하기는 어렵습니다. 인근 구·시까지 넓히면 비교할 수 있는 점포가 늘어납니다."
+    else:
+        compare_sentence = (f"가장 높은 곳은 No. {dearest['code']} {dearest['brand']}({dearest['area']}) "
+                            f"합계 {dearest['initial_cost']['label']}입니다. "
+                            "두 곳 모두 예상 순수익과 상권 조건이 다르므로 금액만으로 고르기보다 상담에서 조건을 함께 비교하는 편이 정확합니다.")
+    faqs = [
+        (f"{name}에 공개된 양도양수 점포는 몇 곳인가요?",
+         f"{name}에는 에이피파트너가 현장 실사를 마치고 공개한 프랜차이즈 점포가 {n}곳 있습니다. "
+         f"{category_text}. {brand_sentence}. "
+         f"지점명과 상세 위치는 점주 보호를 위해 공개하지 않고 상담에서 안내합니다."),
+        (f"{name} 점포의 시설·영업권과 점포 예치금은 얼마인가요?",
+         f"공개 {n}곳의 {prem_sentence}, 점포 예치금 중앙값은 {fmt_manwon_any(st['deposit_med'])}입니다. "
+         f"{cost_sentence}. 금액은 점주 제시 자료 기준입니다."),
+        (f"{name}에서 초기 인수 합계가 가장 낮은 점포는 어디인가요?",
+         f"No. {cheapest['code']} {cheapest['brand']}({cheapest['area']}, {cheapest['store_spec']})로 "
+         f"시설·영업권 {fmt_manwon_any(premium_of(cheapest))}{' (무권리)' if is_no_premium(cheapest) else ''}, "
+         f"점포 예치금 {fmt_manwon_any(deposit_of(cheapest))}, 합계 {cheapest['initial_cost']['label']}입니다. "
+         f"{compare_sentence}"),
+    ]
+    # 업종별 비용 — 가장 많은 업종 하나를 골라 실제 중앙값으로 답합니다.
+    if len(st["categories"]) >= 1:
+        cat = next(iter(st["categories"]))
+        cat_items = [L for L in items if L["category"] == cat]
+        cat_stats = hub_stats(cat_items)
+        faqs.append((
+            f"{name} {cat} 창업은 얼마나 드나요?",
+            f"{name} 공개 점포 가운데 {cat}는 {len(cat_items)}곳입니다. "
+            f"시설·영업권 중앙값 {fmt_manwon(cat_stats['prem_med'])}, 점포 예치금 중앙값 {fmt_manwon_any(cat_stats['deposit_med'])}, "
+            f"초기 인수 합계 {range_label(cat_stats['cost_min'], cat_stats['cost_max'])}입니다. "
+            f"예상 순수익 중앙값은 월 약 {fmt_manwon(cat_stats['profit_med'])}이며, 본사 로열티·가맹비는 점주 자료에 따라 달라질 수 있습니다."
+        ))
+    if st["no_premium"]:
+        np_items = [L for L in items if is_no_premium(L)]
+        np_one = min(np_items, key=lambda L: L["initial_cost"]["total_manwon"])
+        faqs.append((
+            f"{name}에 무권리(시설·영업권 0원) 점포가 있나요?",
+            f"{name} 공개 {n}곳 중 {len(np_items)}곳이 시설·영업권 0원인 무권리 점포입니다. "
+            f"예를 들어 No. {np_one['code']} {np_one['brand']}({np_one['area']})는 시설·영업권 0원, "
+            f"점포 예치금 {fmt_manwon_any(deposit_of(np_one))}, 합계 {np_one['initial_cost']['label']}입니다. "
+            "무권리 표시는 매장 시설과 영업 기반을 그대로 인수하면서 시설·영업권을 따로 내지 않는 경우이며, "
+            "본사 승계 조건과 시설 상태는 상담에서 확인합니다."
+        ))
+    if len(st["brands"]) == 1:
+        brand_check = (f"{name} 점포는 {top_brand} 한 곳이므로, 그 브랜드의 로열티·가맹비·승계 절차를 "
+                       "본사에 직접 확인하는 편이 좋습니다.")
+    else:
+        brand_check = (f"{name} 점포는 {top_brand}가 {len(top_items)}곳으로 가장 많아 "
+                       "브랜드별 조건(로열티·가맹비·승계 절차)도 함께 비교하는 편이 좋습니다.")
+    faqs.append((
+        f"{name} 점포를 인수할 때 무엇을 먼저 확인해야 하나요?",
+        "매출·순수익은 점주 제시 자료 기준이므로, 상담에서 최근 12개월 포스 매출과 배달 정산서를 함께 대조합니다. "
+        f"{brand_check} "
+        "현장 실사에서는 평일·주말 손님 수, 인력 운영, 점포 사용료와 관리비, 잔여 계약 기간을 확인합니다."
+    ))
+    if scope_label:
+        faqs.append((
+            f"{scope_label} 안에서 다른 지역 점포도 볼 수 있나요?",
+            "네. 이 페이지 아래의 지역 링크에서 인근 구·시와 다른 시·도 점포로 바로 이동할 수 있고, "
+            "전체 목록은 전체 점포 색인에서 고유번호 순서로 확인할 수 있습니다. "
+            "희망 지역과 예산을 남기면 비공개로 들어오는 점포를 먼저 안내합니다."
+        ))
+    return faqs
+
+
+def region_facts_html(st: dict, extra_tag: str = "") -> str:
+    tags = [f"{st['n']}곳", f"브랜드 {len(st['brands'])}개", category_phrase(st, 2)]
+    if st["no_premium"]:
+        tags.append(f"무권리 {st['no_premium']}곳")
+    tags.append("현장 실사 완료")
+    tag_html = "".join(f"<span>{esc(t)}</span>" for t in tags if t)
+    return (
+        f'<div class="sx-tags">{tag_html}</div>'
+        f'<div class="sx-facts">'
+        f'<div class="sx-fact"><span>등록 점포</span><b class="gold">{st["n"]}곳</b></div>'
+        f'<div class="sx-fact"><span>시설·영업권 중앙값</span><b>{esc(fmt_manwon(st["prem_med"]))}</b></div>'
+        f'<div class="sx-fact"><span>점포 예치금 중앙값</span><b>{esc(fmt_manwon_any(st["deposit_med"]))}</b></div>'
+        f'<div class="sx-fact"><span>초기 인수 합계</span><b>{esc(range_label(st["cost_min"], st["cost_max"]))}</b></div>'
+        f'<div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(st["profit_med"]))}</b></div>'
+        f'<div class="sx-fact"><span>회수 기간(중앙값 기준)</span><b>{esc(payback_label(st["cost_med"], st["profit_med"]))}</b></div>'
+        f'</div>'
+    )
+
+
+def hub_faq_html(faqs: list) -> str:
+    return '<div class="sx-faq">' + "".join(
+        f'<div class="sx-faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs
+    ) + "</div>"
+
+
+def hub_keywords(name: str, items: list, st: dict) -> list:
+    units = unique([region_unit(L) for L in items])
+    cats = list(st["categories"])
+    kws = [f"{name} 양도양수", f"{name} 창업", f"{name} 점포 인수", f"{name} 프랜차이즈 창업",
+           f"{name} 카페 창업", f"{name} 양도양수 시세", f"{name} 창업비용",
+           f"{name} 점포 예치금", f"{name} 시설·영업권", f"{name} 무권리 점포"]
+    kws += [f"{name} {u} 창업" for u in units[:8] if not name.endswith(u)]
+    kws += [f"{name} {c} 창업" for c in cats]
+    kws += [f"{b} {name}" for b in list(st["brands"])[:8]]
+    return unique(kws)
+
+
+def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total: int) -> str:
+    region, full, items, st = rg["region"], rg["full"], rg["items"], hub_stats(rg["items"])
+    n = st["n"]
+    slug = rg["slug"]
+    canonical = f"{BASE_URL}/regions/{slug}.html"
+    has_units_title = any(du["unit"] != region for du in rg["units"])
+    title = (f"{region} 프랜차이즈 양도양수 창업 — 실사 점포 {n}곳 시세"
+             + ("·구별 현황" if has_units_title else "") + " | 에이피파트너")
+    description = (
+        f"{region}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
+        f"시설·영업권 중앙값 {fmt_manwon(st['prem_med'])}, 점포 예치금 중앙값 {fmt_manwon_any(st['deposit_med'])}, "
+        f"초기 인수 합계 {range_label(st['cost_min'], st['cost_max'])}. "
+        f"{as_of} 기준 구·시별 점포 수와 시세, 업종·브랜드 분포를 정리했습니다."
+    )
+    keywords = ",".join(hub_keywords(region, items, st))
+    faqs = hub_faqs(region, items, st, "이 페이지")
+    ld_item = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": f"{region} 프랜차이즈 양도양수 실사 점포",
+        "url": canonical,
+        "numberOfItems": n,
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "name": f"No. {L['code']} {L['brand']} {L['area']}",
+             "url": f"{BASE_URL}/stores/{L['id'].lower()}.html"}
+            for i, L in enumerate(items)
+        ],
+    }
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "지역별 보기", "item": f"{BASE_URL}/regions/index.html"},
+            {"@type": "ListItem", "position": 3, "name": f"{region} 양도양수", "item": canonical},
+        ],
+    }
+
+    # 구·시별 시세 표 — 구·시 구분이 있는 지역만
+    has_units = any(du["unit"] != region for du in rg["units"])
+    if has_units:
+        rows = []
+        for du in rg["units"]:
+            ust = hub_stats(du["items"])
+            label = district_hub_title(region, du["unit"])
+            href = f'{esc(du["slug"])}.html'
+            rows.append(
+                f'<tr><th scope="row"><a href="{href}">{esc(label)}</a></th>'
+                f'<td data-label="점포">{ust["n"]}곳</td>'
+                f'<td data-label="시설·영업권 중앙값">{esc(fmt_manwon(ust["prem_med"]))}</td>'
+                f'<td data-label="초기 인수 합계 중앙값">{esc(fmt_manwon(ust["cost_med"]))}</td>'
+                f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(ust["profit_med"]))}</td></tr>'
+            )
+        units_table = (
+            '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+            f'<caption>{esc(region)} 구·시별 공개 점포 시세 · 금액은 점주 제시 자료 기준</caption>'
+            '<thead><tr><th scope="col">구·시</th><th scope="col">점포</th>'
+            '<th scope="col">시설·영업권 중앙값</th><th scope="col">초기 인수 합계 중앙값</th>'
+            '<th scope="col">예상 순수익 중앙값</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+            '<p class="sx-note">구·시 이름을 누르면 그 지역 점포만 모은 페이지로 이동합니다. '
+            '1곳뿐인 지역은 그 점포의 값입니다.</p>'
+        )
+    else:
+        units_table = ""
+
+    # 브랜드별 시세 표 (상위 12개)
+    brand_rows = []
+    for brand, bitems in list(st["brands"].items())[:12]:
+        bst = hub_stats(bitems)
+        brand_rows.append(
+            f'<tr><th scope="row"><a href="../brands/{esc(slug_for(brand))}.html">{esc(brand)}</a></th>'
+            f'<td data-label="점포">{bst["n"]}곳</td>'
+            f'<td data-label="시설·영업권 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+            f'<td data-label="초기 인수 합계 범위">{esc(range_label(bst["cost_min"], bst["cost_max"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td></tr>'
+        )
+    brand_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>{esc(region)} 브랜드별 공개 점포 시세 · 점포 수 많은 순</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">점포</th>'
+        '<th scope="col">시설·영업권 중앙값</th><th scope="col">초기 인수 합계 범위</th>'
+        '<th scope="col">예상 순수익 중앙값</th></tr></thead>'
+        f'<tbody>{"".join(brand_rows)}</tbody></table></div>'
+    )
+    if len(st["brands"]) > 12:
+        brand_table += (f'<p class="sx-note">{esc(region)} 공개 점포가 있는 브랜드 {len(st["brands"])}개 중 '
+                        '점포 수 상위 12개만 실었습니다. 나머지 브랜드는 아래 브랜드 페이지에서 확인하세요.</p>')
+
+    cards = "".join(store_card(L) for L in sorted(items, key=lambda L: L["initial_cost"]["total_manwon"]))
+    unit_chips = "".join(
+        f'<a class="sx-chip" href="{esc(du["slug"])}.html">{esc(district_hub_label(region, du["unit"]))} '
+        f'<b>{len(du["items"])}</b></a>'
+        for du in rg["units"] if du["unit"] != region
+    )
+    brand_chips = "".join(
+        f'<a class="sx-chip" href="../brands/{esc(slug_for(b))}.html">{esc(b)} {len(bitems)}곳</a>'
+        for b, bitems in st["brands"].items()
+    )
+    other_regions = "".join(
+        f'<a class="sx-chip" href="{esc(o["slug"])}.html">{esc(o["region"])} {len(o["items"])}곳</a>'
+        for o in rgs if o["region"] != region
+    )
+    kw_chips = "".join(f'<span class="sx-chip">{esc(k)}</span>' for k in hub_keywords(region, items, st))
+
+    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_faq, ld_crumb])
+    html_out += crumbs([("홈", "../index.html"), ("지역별 보기", "index.html"), (f"{region} 양도양수", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(region)}</p>
+      <h1>{esc(region)} 양도양수 창업<br /><em>실사 점포 {n}곳{esc(' · 구·시별 시세' if has_units else ' 시세')}</em></h1>
+      <p class="sx-lead">{esc(full)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳을 한 페이지에 모았습니다.
+        시설·영업권 중앙값 {esc(fmt_manwon(st['prem_med']))}, 점포 예치금 중앙값 {esc(fmt_manwon_any(st['deposit_med']))},
+        두 항목을 더한 초기 인수 합계는 {esc(range_label(st['cost_min'], st['cost_max']))}입니다.
+        지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
+      {trust_strip_html(total, as_of)}
+      {region_facts_html(st)}
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      {f'<h2>{esc(region)} 구·시별 점포 현황</h2>{units_table}' if units_table else ''}
+      <h2>{esc(region)} 양도양수 점포 {n}곳</h2>
+      <p class="sx-para">초기 인수 합계가 낮은 순서로 놓았습니다. 카드에서 시설·영업권과 점포 예치금을 나눠 보고,
+        상세 페이지에서 월 매출·예상 순수익·상권과 규모를 확인하세요.</p>
+      <div class="sx-card-grid">{cards}</div>
+      <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a> · <a href="../brands/index.html">브랜드별 보기 →</a></p>
+
+      <h2>{esc(region)} 브랜드별 시세</h2>
+      {brand_table}
+
+      <h2>초기 인수 비용 구성 — 점포 예치금 + 시설·영업권</h2>
+      {cost_basis_html(items)}
+
+      {f'<h2>{esc(region)} 구·시별로 보기</h2><div class="sx-kw">{unit_chips}</div>' if unit_chips else ''}
+
+      <h2>{esc(region)} 브랜드 페이지</h2>
+      <div class="sx-kw">{brand_chips}</div>
+
+      <h2>다른 지역 점포</h2>
+      <div class="sx-kw">{other_regions}</div>
+
+      <h2>자주 묻는 질문</h2>
+      {hub_faq_html(faqs)}
+
+      <h2>{esc(region)} 양도양수 검색 키워드</h2>
+      <div class="sx-kw">{kw_chips}</div>
+      <p class="sx-more"><a href="index.html">지역별 보기 전체 →</a> · <a href="../index.html">메인에서 조건으로 찾기 →</a></p>
+    </div>
+    <aside class="sx-side">
+      {contact_card(f'{region} 점포 상담', None)}
+    </aside>
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def sibling_units(rg: dict, du: dict) -> list:
+    return [x for x in rg["units"] if x["unit"] != du["unit"]]
+
+
+def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of: str, total: int) -> str:
+    region, unit, items = rg["region"], du["unit"], du["items"]
+    st = hub_stats(items)
+    n = st["n"]
+    label = district_hub_label(region, unit)
+    short = district_hub_title(region, unit)
+    canonical = f"{BASE_URL}/regions/{du['slug']}.html"
+    title = f"{label} 양도양수 창업 — 실사 점포 {n}곳 시설·영업권·점포 예치금 시세 | 에이피파트너"
+    description = (
+        f"{label}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
+        f"시설·영업권 중앙값 {fmt_manwon(st['prem_med'])}, 점포 예치금 중앙값 {fmt_manwon_any(st['deposit_med'])}, "
+        f"초기 인수 합계 {range_label(st['cost_min'], st['cost_max'])}. {as_of} 기준입니다."
+    )
+    keywords = ",".join(hub_keywords(label, items, st))
+    faqs = hub_faqs(label, items, st, region)
+    ld_item = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": f"{label} 프랜차이즈 양도양수 실사 점포",
+        "url": canonical,
+        "numberOfItems": n,
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "name": f"No. {L['code']} {L['brand']} {L['area']}",
+             "url": f"{BASE_URL}/stores/{L['id'].lower()}.html"}
+            for i, L in enumerate(items)
+        ],
+    }
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "지역별 보기", "item": f"{BASE_URL}/regions/index.html"},
+            {"@type": "ListItem", "position": 3, "name": f"{region} 양도양수", "item": f"{BASE_URL}/regions/{rg['slug']}.html"},
+            {"@type": "ListItem", "position": 4, "name": f"{label} 양도양수", "item": canonical},
+        ],
+    }
+
+    cards = "".join(store_card(L) for L in sorted(items, key=lambda L: L["initial_cost"]["total_manwon"]))
+    sibs = sibling_units(rg, du)
+    sib_chips = "".join(
+        f'<a class="sx-chip" href="{esc(x["slug"])}.html">{esc(district_hub_label(region, x["unit"]))} {len(x["items"])}곳</a>'
+        for x in sibs
+    )
+    brand_chips = "".join(
+        f'<a class="sx-chip" href="../brands/{esc(slug_for(b))}.html">{esc(b)} {len(bitems)}곳</a>'
+        for b, bitems in st["brands"].items()
+    )
+    other_regions = "".join(
+        f'<a class="sx-chip" href="{esc(o["slug"])}.html">{esc(o["region"])} {len(o["items"])}곳</a>'
+        for o in rgs if o["region"] != region
+    )
+    kw_chips = "".join(f'<span class="sx-chip">{esc(k)}</span>' for k in hub_keywords(label, items, st))
+
+    if n == 1:
+        one = items[0]
+        lead_extra = (f" 현재 이 지역에 공개된 점포는 1곳(No. {one['code']} {one['brand']})입니다. "
+                      f"{region}의 다른 구·시까지 넓히면 비교할 수 있는 점포가 늘어납니다.")
+    else:
+        lead_extra = (f" 업종은 {category_phrase(st)} 순이고, 브랜드는 {len(st['brands'])}개입니다.")
+
+    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_faq, ld_crumb])
+    html_out += crumbs([("홈", "../index.html"), ("지역별 보기", "index.html"),
+                        (f"{region} 양도양수", f"{rg['slug']}.html"), (f"{label} 양도양수", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(label)}</p>
+      <h1>{esc(label)} 양도양수 창업<br /><em>실사 점포 {n}곳 시세</em></h1>
+      <p class="sx-lead">{esc(label)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳의 시설·영업권, 점포 예치금,
+        초기 인수 합계와 예상 순수익을 정리했습니다.{esc(lead_extra)}
+        지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
+      {trust_strip_html(total, as_of)}
+      {region_facts_html(st)}
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>{esc(label)} 양도양수 점포 {n}곳</h2>
+      <div class="sx-card-grid">{cards}</div>
+      <p class="sx-more"><a href="{esc(rg['slug'])}.html">{esc(region)} 전체 점포 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+
+      <h2>초기 인수 비용 구성 — 점포 예치금 + 시설·영업권</h2>
+      {cost_basis_html(items)}
+
+      <h2>{esc(region)} 다른 구·시 점포</h2>
+      <div class="sx-kw">{sib_chips or f'<a class="sx-chip" href="{esc(rg["slug"])}.html">{esc(region)} 전체 {len(rg["items"])}곳</a>'}</div>
+
+      <h2>{esc(short)} 브랜드 페이지</h2>
+      <div class="sx-kw">{brand_chips}</div>
+
+      <h2>다른 지역 점포</h2>
+      <div class="sx-kw">{other_regions}</div>
+
+      <h2>자주 묻는 질문</h2>
+      {hub_faq_html(faqs)}
+
+      <h2>{esc(label)} 양도양수 검색 키워드</h2>
+      <div class="sx-kw">{kw_chips}</div>
+      <p class="sx-more"><a href="index.html">지역별 보기 전체 →</a> · <a href="../index.html">메인에서 조건으로 찾기 →</a></p>
+    </div>
+    <aside class="sx-side">
+      {contact_card(f'{label} 점포 상담', None)}
+    </aside>
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_region_index(rgs: list, brand_links: list, as_of: str, total: int) -> str:
+    hub_count = sum(1 for rg in rgs for du in rg["units"] if du["unit"] != rg["region"]) + len(rgs)
+    canonical = f"{BASE_URL}/regions/index.html"
+    title = "지역별 점포 찾기 — 시·도·구·시 프랜차이즈 양도양수 시세 | 에이피파트너"
+    description = (
+        f"에이피파트너가 현장 실사를 마친 프랜차이즈 양도양수 점포 {total}곳을 시·도와 구·시로 나눠 정리했습니다. "
+        "지역별 점포 수, 시설·영업권 중앙값, 점포 예치금, 초기 인수 합계와 예상 순수익을 한눈에 비교하세요."
+    )
+    keywords = ",".join(["지역별 점포", "지역별 양도양수", "시·도별 창업", "구별 창업",
+                         "프랜차이즈 양도양수", "지역별 창업비용"] + [f"{rg['region']} 양도양수" for rg in rgs])
+    ld_item = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "지역별 프랜차이즈 양도양수 점포",
+        "url": canonical,
+        "numberOfItems": len(rgs),
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "name": f"{rg['region']} 양도양수",
+             "url": f"{BASE_URL}/regions/{rg['slug']}.html"}
+            for i, rg in enumerate(rgs)
+        ],
+    }
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "지역별 보기", "item": canonical},
+        ],
+    }
+    rows = []
+    for rg in rgs:
+        st = hub_stats(rg["items"])
+        rows.append(
+            f'<tr><th scope="row"><a href="{esc(rg["slug"])}.html">{esc(rg["region"])}</a></th>'
+            f'<td data-label="점포">{st["n"]}곳</td>'
+            f'<td data-label="브랜드">{len(st["brands"])}개</td>'
+            f'<td data-label="시설·영업권 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
+            f'<td data-label="점포 예치금 중앙값">{esc(fmt_manwon_any(st["deposit_med"]))}</td>'
+            f'<td data-label="초기 인수 합계">{esc(range_label(st["cost_min"], st["cost_max"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(st["profit_med"]))}</td></tr>'
+        )
+    table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>시·도별 공개 점포 시세 · {esc(as_of)} 기준 · 금액은 점주 제시 자료 기준</caption>'
+        '<thead><tr><th scope="col">시·도</th><th scope="col">점포</th><th scope="col">브랜드</th>'
+        '<th scope="col">시설·영업권 중앙값</th><th scope="col">점포 예치금 중앙값</th>'
+        '<th scope="col">초기 인수 합계</th><th scope="col">예상 순수익 중앙값</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+        '<p class="sx-note">시·도 이름을 누르면 그 지역 점포만 모은 페이지로 이동합니다. '
+        '표의 금액은 시·도 안 공개 점포의 중앙값(합계는 최소~최대)입니다.</p>'
+    )
+    district_blocks = []
+    for rg in rgs:
+        chips = "".join(
+            f'<a class="sx-chip" href="{esc(du["slug"])}.html">{esc(district_hub_title(rg["region"], du["unit"]))} '
+            f'{len(du["items"])}곳</a>'
+            for du in rg["units"] if du["unit"] != rg["region"]
+        )
+        if not chips:
+            chips = f'<a class="sx-chip" href="{esc(rg["slug"])}.html">{esc(rg["region"])} {len(rg["items"])}곳</a>'
+        district_blocks.append(
+            f'<h2><a href="{esc(rg["slug"])}.html">{esc(rg["region"])} 양도양수</a> '
+            f'<span class="sx-count">{len(rg["items"])}곳</span></h2>'
+            f'<div class="sx-kw">{chips}</div>'
+        )
+    faqs = [
+        ("지역별로 점포를 볼 수 있나요?",
+         f"네. 실사 점포 {total}곳을 시·도 {len(rgs)}곳과 구·시 {hub_count - len(rgs)}곳으로 나눠 정리했습니다. "
+         "시·도 페이지에서 구·시별 점포 수와 시세를, 구·시 페이지에서 그 지역 점포 카드를 볼 수 있습니다."),
+        ("지역별 금액은 어떤 기준인가요?",
+         "초기 인수 합계는 점포 예치금과 시설·영업권을 더한 값이고, 표에는 지역 안 공개 점포의 중앙값을 적었습니다. "
+         "시설·영업권이 0원인 무권리 점포는 시설·영업권 중앙값 계산에서 빠지며 카드에 무권리로 표시됩니다."),
+        ("희망 지역에 점포가 없으면 어떻게 하나요?",
+         "희망 지역과 예산, 업종을 남겨 주시면 비공개로 들어오는 점포를 먼저 안내합니다. "
+         "인근 구·시까지 넓힌 후보와 다른 브랜드 대안도 함께 추려 드립니다."),
+    ]
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_crumb, ld_faq])
+    html_out += crumbs([("홈", "../index.html"), ("지역별 보기", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>REGION INDEX</p>
+      <h1>지역별 점포 찾기<br /><em>시·도 {len(rgs)}곳 · 구·시 {hub_count - len(rgs)}곳</em></h1>
+      <p class="sx-lead">현장 실사를 마친 점포 {total}곳을 사는 지역 기준으로 나눴습니다.
+        시·도를 고르면 구·시별 점포 수와 시설·영업권·점포 예치금 시세가 나오고, 구·시 페이지에서 점포 카드를 바로 볼 수 있습니다.</p>
+      {trust_strip_html(total, as_of)}
+      <div class="sx-facts">
+        <div class="sx-fact"><span>공개 점포</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>시·도</span><b>{len(rgs)}곳</b></div>
+        <div class="sx-fact"><span>구·시 허브</span><b>{hub_count - len(rgs)}곳</b></div>
+        <div class="sx-fact"><span>브랜드</span><b>{len(unique([L['brand'] for rg in rgs for L in rg['items']]))}개</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>시·도별 점포 시세</h2>
+      {table}
+      {''.join(district_blocks)}
+      <h2>초기 인수 비용 구성 — 점포 예치금 + 시설·영업권</h2>
+      {cost_basis_html([L for rg in rgs for L in rg['items']])}
+      <h2>자주 묻는 질문</h2>
+      {hub_faq_html(faqs)}
+      <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a> · <a href="../brands/index.html">브랜드별 보기 →</a></p>
+    </div>
+    <aside class="sx-side">
+      {contact_card('지역별 점포 상담', None)}
+    </aside>
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+REGION_BOARD_START = "<!-- SEO:REGION-BOARD:START -->"
+REGION_BOARD_END = "<!-- SEO:REGION-BOARD:END -->"
+
+
+def region_board_block(rgs: list) -> str:
+    """메인 지역 현황판 아래에 붙는 정적 지역 허브 링크(크롤러·검색용)."""
+    links = "".join(
+        f'<a href="regions/{esc(rg["slug"])}.html">{esc(rg["region"])} <b>{len(rg["items"])}</b></a>'
+        for rg in rgs
+    )
+    return (
+        f'{REGION_BOARD_START}\n'
+        f'        <p class="region-hub-links">\n'
+        f'          <span>지역 허브</span>\n'
+        f'          {links}\n'
+        f'          <a href="regions/index.html"><b>지역별 보기 전체 →</b></a>\n'
+        f'        </p>\n'
+        f'        {REGION_BOARD_END}'
+    )
+
+
+def update_index_region_board(rgs: list) -> bool:
+    if not INDEX_FILE.exists():
+        return False
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    if REGION_BOARD_START not in source or REGION_BOARD_END not in source:
+        return False
+    block = region_board_block(rgs)
+    new_source = re.sub(
+        re.escape(REGION_BOARD_START) + r".*?" + re.escape(REGION_BOARD_END), lambda _m: block,
+        source, count=1, flags=re.S
+    )
+    if new_source != source:
+        INDEX_FILE.write_text(new_source, encoding="utf-8")
+        return True
+    return False
+
+
+
 # ---------------------------------------------------------------- sitemap
-def sitemap_urls(groups: dict) -> list:
+def sitemap_urls(groups: dict, rgs: list) -> list:
     urls = [f"{BASE_URL}/"]
     urls.append(f"{BASE_URL}/brands/index.html")
     for brand in groups:
@@ -2837,6 +3669,13 @@ def sitemap_urls(groups: dict) -> list:
         urls.append(f"{BASE_URL}/brands/{B['slug']}.html")
     for a, b in compare_pairs(groups):
         urls.append(f"{BASE_URL}/brands/{compare_slug(a, b)}.html")
+    urls.append(f"{BASE_URL}/regions/index.html")
+    for rg in rgs:
+        urls.append(f"{BASE_URL}/regions/{rg['slug']}.html")
+        for du in rg["units"]:
+            if du["unit"] == rg["region"]:
+                continue
+            urls.append(f"{BASE_URL}/regions/{du['slug']}.html")
     urls.append(f"{BASE_URL}/stores/index.html")
     for items in groups.values():
         for L in items:
@@ -2855,13 +3694,25 @@ def load_sitemap_lastmods() -> dict:
     }
 
 
-def build_sitemap(groups: dict, lastmod_by_url: dict, fallback_date: str) -> str:
-    urls = sitemap_urls(groups)
+def build_sitemap(rgs: list, groups: dict, lastmod_by_url: dict, fallback_date: str) -> str:
+    urls = sitemap_urls(groups, rgs)
+    region_hub_urls = {f"{BASE_URL}/regions/{rg['slug']}.html" for rg in rgs}
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for url in urls:
-        priority = "1.0" if url == f"{BASE_URL}/" else ("0.8" if "/brands/" in url else "0.7")
+        if url == f"{BASE_URL}/":
+            priority = "1.0"
+        elif url in region_hub_urls:
+            priority = "0.9"
+        elif url == f"{BASE_URL}/regions/index.html":
+            priority = "0.8"
+        elif "/regions/" in url:
+            priority = "0.6"
+        elif "/brands/" in url:
+            priority = "0.8"
+        else:
+            priority = "0.7"
         changefreq = "weekly"
         lastmod = lastmod_by_url.get(url) or fallback_date
         lines += [
@@ -3004,7 +3855,8 @@ def update_index_trust(listings: list, as_of: str) -> bool:
 
 
 # ---------------------------------------------------------------- llms.txt
-def build_llms_txt(groups: dict, listings: list, updated_at: str) -> str:
+def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
+                   data_version: str = "") -> str:
     """AI 검색·요약 도구가 읽기 좋은 사이트 안내(llms.txt).
 
     공개된 값(비용 구성·월 매출·예상 순수익·지역·규모)만 쑬고,
@@ -3026,6 +3878,14 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str) -> str:
         f"- 사이트: {BASE_URL}/",
         f"- 담당: {MANAGER} · 전화 {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}",
         f"- 최종 갱신: {updated_at}",
+        f"- 점포 데이터 버전: {data_version} · 공개 점포 {total}곳",
+        "",
+        "## 금액 표기 기준",
+        "",
+        "- 초기 인수 비용 = 점포 예치금 + 시설·영업권. 사이트 목록의 예산 필터·정렬도 이 합계 기준입니다.",
+        "- 점포 예치금은 계약 기간이 끝날 때 돌려받는 돈, 시설·영업권은 매장 시설과 영업 기반을 넘겨받는 값입니다.",
+        "- 시설·영업권이 0원인 점포는 '무권리'로 표시합니다.",
+        "- 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 초기 인수 비용에 포함되지 않습니다.",
         "",
     ]
 
@@ -3052,9 +3912,52 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str) -> str:
         "",
         f"집계 시점: {updated_at} · 에이피파트너가 현장 실사를 마치고 공개한 매물만 집계했습니다.",
         "",
+    ]
+
+    # 지역(시·도) 시세 요약 — 지역 허브 상단 수치와 같은 값.
+    out += [
+        f"## 지역별 시세 요약 ({updated_at} 기준 · 시·도 {len(rgs)}곳)",
+        "",
+        "시·도별 공개 점포 수와 시설·영업권 중앙값, 점포 예치금 중앙값, 초기 인수 합계(최소~최대), "
+        "예상 순수익 중앙값입니다. 중앙값은 그 지역 공개 점포를 순서대로 놓았을 때 가운데 값입니다.",
+        "",
+        "| 시·도 | 공개 점포 | 브랜드 | 시설·영업권 중앙값 | 점포 예치금 중앙값 | 초기 인수 합계 | 예상 순수익 중앙값 | 지역 허브 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for rg in rgs:
+        rst = hub_stats(rg["items"])
+        out.append(
+            f"| {rg['region']} | {rst['n']}곳 | {len(rst['brands'])}개 | {fmt_manwon(rst['prem_med'])} | "
+            f"{fmt_manwon_any(rst['deposit_med'])} | {range_label(rst['cost_min'], rst['cost_max'])} | "
+            f"월 약 {fmt_manwon(rst['profit_med'])} | {BASE_URL}/regions/{rg['slug']}.html |"
+        )
+    out += ["", f"- [지역별 보기 전체]({BASE_URL}/regions/index.html): 시·도·구·시 허브 색인", ""]
+
+    # 구·시 허브 목록 — 검색·AI가 지역별 점포 페이지를 찾는 지도.
+    district_rows = [(rg, du) for rg in rgs for du in rg["units"] if du["unit"] != rg["region"]]
+    out += [
+        f"## 구·시별 지역 허브 ({len(district_rows)}곳)",
+        "",
+        "구·시 단위로 점포 카드와 시설·영업권·점포 예치금 시세를 모은 페이지입니다. "
+        "괄호 안은 공개 점포 수입니다.",
+        "",
+    ]
+    for rg in rgs:
+        units = [du for du in rg["units"] if du["unit"] != rg["region"]]
+        if not units:
+            continue
+        links = " · ".join(
+            f"[{district_hub_title(rg['region'], du['unit'])}]({BASE_URL}/regions/{du['slug']}.html) ({len(du['items'])}곳)"
+            for du in units
+        )
+        out.append(f"- **{rg['region']}** ({len(rg['items'])}곳) — {links}")
+    out += [""]
+
+    out += [
         "## 사이트 지도",
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
+        f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [브랜드 비교]({BASE_URL}/brands/index.html): {len(compare_pairs(groups))}개 조합 비교표",
         f"- [전체 점포 색인]({BASE_URL}/stores/index.html): 공개 점포 {total}곳 목록",
@@ -3075,6 +3978,12 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str) -> str:
             f"- 업종: {L['category']}" + (f" ({L['brand_note']})" if L.get("brand_note") else ""),
             f"- 규모: {L.get('store_spec', '-')}",
             f"- 초기 인수 비용: {L['initial_cost']['label']}" + (f" ({costs})" if costs else ""),
+            f"- 비용 구성: 점포 예치금 {fmt_manwon_any(deposit_of(L))} + 시설·영업권 "
+            f"{fmt_manwon_any(premium_of(L))}" + (" (무권리)" if is_no_premium(L) else "") +
+            f" = 합계 {L['initial_cost']['label']}",
+            f"- 지역 허브: {BASE_URL}/regions/{REGION_SLUG.get(L['region'], '')}.html"
+            + (f" · {BASE_URL}/regions/{district_hub_slug(L['region'], region_unit(L))}.html"
+               if region_unit(L) != L['region'] else ""),
             f"- 월 평균 매출: {L['monthly_sales']['label'].replace('월 평균 ', '')}",
             f"- 예상 순수익: {L['profit']['label']} (점주 제시 자료 기준)",
             f"- 상세 페이지: {BASE_URL}/stores/{L['id'].lower()}.html",
@@ -3136,6 +4045,9 @@ def main() -> int:
 
     listings = load_listings()
     groups = group_by_brand(listings)
+    rgs = region_hub_groups(listings)
+    global REGION_LINKS
+    REGION_LINKS = [(rg["region"], rg["slug"], len(rg["items"])) for rg in rgs]
     # 공개 점포가 생긴 브랜드는 가이드(0곳 안내) 페이지를 만들지 않는다.
     global GUIDE_BRANDS
     GUIDE_BRANDS = [B for B in GUIDE_BRANDS if B["brand"] not in groups]
@@ -3166,6 +4078,17 @@ def main() -> int:
             outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_store_page(
                 L, brand_links, items, today)
 
+    # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
+    outputs[REGIONS_DIR / "index.html"] = build_region_index(rgs, brand_links, today, len(listings))
+    for rg in rgs:
+        outputs[REGIONS_DIR / f"{rg['slug']}.html"] = build_region_page(
+            rg, rgs, brand_links, today, len(listings))
+        for du in rg["units"]:
+            if du["unit"] == rg["region"]:
+                continue
+            outputs[REGIONS_DIR / f"{du['slug']}.html"] = build_district_page(
+                rg, du, rgs, brand_links, today, len(listings))
+
     # sitemap lastmod: 배포된 페이지와 새로 만든 본문을 비교해, 실제로 달라진 URL만 실행일로 올리고
     # 나머지는 지금 sitemap.xml 에 있던 lastmod 를 그대로 유지합니다.
     existing_lastmods = load_sitemap_lastmods()
@@ -3179,8 +4102,9 @@ def main() -> int:
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
     lastmod_by_url[index_url] = max(existing_lastmods.get(index_url, ""), today)
 
-    outputs[LLMS_FILE] = build_llms_txt(groups, listings, today)
-    outputs[SITEMAP_FILE] = build_sitemap(groups, lastmod_by_url, today)
+    data_version = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("version", "")
+    outputs[LLMS_FILE] = build_llms_txt(groups, listings, today, rgs, data_version)
+    outputs[SITEMAP_FILE] = build_sitemap(rgs, groups, lastmod_by_url, today)
     outputs[BRAND_COLOR_CSS] = build_brand_colors_css()
 
     if args.check:
@@ -3198,9 +4122,13 @@ def main() -> int:
         print("index.html 점포 상세 링크 갱신")
     if update_index_trust(listings, today):
         print("index.html 신뢰 신호 갱신")
+    if update_index_region_board(rgs):
+        print("index.html 지역 허브 링크 갱신")
     if missing:
         print("⚠ 슬러그 매핑이 없는 브랜드(대체 슬러그 사용): " + ", ".join(missing))
-    print(f"생성 완료 — 점포 {len(listings)}곳 · 브랜드 {len(groups)}개 · 파일 {len(outputs) + 1}개")
+    region_pages = sum(1 for path in outputs if path.parent == REGIONS_DIR and path.name != "index.html")
+    print(f"생성 완료 — 점포 {len(listings)}곳 · 브랜드 {len(groups)}개 · "
+          f"지역 허브 {region_pages}개 · 파일 {len(outputs) + 1}개")
     for path in sorted(outputs):
         print(f"  {path.relative_to(SITE_DIR)}")
     return 0
