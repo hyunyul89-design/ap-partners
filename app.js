@@ -1810,7 +1810,7 @@
             gateChipsHTML(LEAD_AREA_CHIPS, 'area', true) +
           '</div>' +
           '<div class="gate-field">' +
-            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>초기 인수 비용 기준</em></div>' +
+            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>점포 예치금 포함 합계</em></div>' +
             gateChipsHTML(LEAD_BUDGET_CHIPS, 'budget', false) +
           '</div>' +
           '<div class="gate-field">' +
@@ -2324,6 +2324,17 @@
         '<span class="cmp-sub">' + esc(bandLabel(budgetBand(L.initial_cost.total_manwon))) + ' 구간</span></td>';
     }).join('');
 
+    var premium = stores.map(function (L) {
+      var c = costPartsOf(L);
+      return '<td><b>' + esc(c.premiumLabel) + '</b>' +
+        (c.noPremium ? '<span class="cmp-sub">무권리</span>' : '') + '</td>';
+    }).join('');
+
+    var deposit = stores.map(function (L) {
+      var c = costPartsOf(L);
+      return '<td><b>' + esc(c.depositLabel) + '</b><span class="cmp-sub">시설·영업권과 별도</span></td>';
+    }).join('');
+
     var sales = stores.map(function (L) {
       return '<td><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b>' +
         '<span class="cmp-sub">' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준') + '</span></td>';
@@ -2361,7 +2372,9 @@
         '<table class="compare-table">' +
           '<thead>' + head + '</thead>' +
           '<tbody>' +
-            row('초기 인수 비용', cost) +
+            row('시설·영업권', premium) +
+            row('점포 예치금', deposit) +
+            row('초기 인수 비용 합계', cost) +
             row('월 평균 매출', sales) +
             row('예상 순수익', profit) +
             row('상권 · 위치', place) +
@@ -2492,7 +2505,7 @@
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>SELL YOUR STORE</p>' +
         '<h3 id="sellTitle">내 매장 양도 의뢰</h3>' +
-        '<p>브랜드·지역·매출·희망 권리금을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
+        '<p>브랜드·지역·매출·희망 시설·영업권을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
       '</div>',
       '<form id="sellForm" novalidate>' +
         '<div class="field-row">' +
@@ -2504,7 +2517,7 @@
         '<div class="field-row">' +
           '<div class="field"><label for="sellSales">월 평균 매출 (만 원) <span class="req">*</span></label>' +
             '<input id="sellSales" type="number" min="0" step="10" inputmode="numeric" placeholder="3200" /></div>' +
-          '<div class="field"><label for="sellPremium">희망 권리금 (만 원) <span class="req">*</span></label>' +
+          '<div class="field"><label for="sellPremium">희망 시설·영업권 (만 원) <span class="req">*</span></label>' +
             '<input id="sellPremium" type="number" min="0" step="10" inputmode="numeric" placeholder="20000" /></div>' +
         '</div>' +
         '<div class="field"><label for="sellPhone">연락처 <span class="req">*</span></label>' +
@@ -2522,7 +2535,7 @@
 
   function sellReceiptHTML(payload) {
     var smsBody = '[에이피파트너 양도 의뢰]\n브랜드: ' + payload.brand + '\n지역: ' + payload.area +
-      '\n월 매출: ' + manwonLabel(payload.monthly_sales_manwon) + '\n희망 권리금: ' + manwonLabel(payload.premium_manwon) +
+      '\n월 매출: ' + manwonLabel(payload.monthly_sales_manwon) + '\n희망 시설·영업권: ' + manwonLabel(payload.premium_manwon) +
       '\n연락처: ' + payload.contact.phone;
     var smsHref = PHONE_SMS + '?body=' + encodeURIComponent(smsBody);
     return modalShell(
@@ -2539,7 +2552,7 @@
           '<div><span>브랜드 / 업종</span><b>' + esc(payload.brand) + '</b></div>' +
           '<div><span>지역</span><b>' + esc(payload.area) + '</b></div>' +
           '<div><span>월 평균 매출</span><b>' + manwonLabel(payload.monthly_sales_manwon) + '</b></div>' +
-          '<div><span>희망 권리금</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
+          '<div><span>희망 시설·영업권</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
           '<div><span>연락처</span><b>' + esc(payload.contact.phone) + '</b></div>' +
         '</div>' +
         '<div class="receipt-note"><b>다음 단계</b><br />접수 내용은 담당자에게 바로 전달되었습니다. 매출·지출 원자료와 인수 조건의 근거를 함께 확인하며, 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
@@ -2607,7 +2620,7 @@
     if (brand.trim().length < 2) problem = '브랜드나 업종을 입력해 주세요.';
     else if (area.trim().length < 2) problem = '지역을 입력해 주세요. (예: 서울 종로구)';
     else if (!(sales > 0)) problem = '월 평균 매출을 만 원 단위로 입력해 주세요.';
-    else if (!(premium > 0)) problem = '희망 권리금을 만 원 단위로 입력해 주세요.';
+    else if (!(premium > 0)) problem = '희망 시설·영업권 금액을 만 원 단위로 입력해 주세요.';
     else if (!/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/.test(phone)) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
     else if (!consent || !consent.checked) problem = '연락처 수집·이용에 동의해 주세요.';
 
@@ -2628,7 +2641,7 @@
       region: area.trim(),
       phone: phone,
       monthly_sales: '월 ' + manwonLabel(sales),
-      key_money: '권리금 ' + manwonLabel(premium),
+      key_money: '시설·영업권 ' + manwonLabel(premium),
       area: area.trim(),
       monthly_sales_manwon: Math.round(sales),
       premium_manwon: Math.round(premium),
@@ -2740,6 +2753,60 @@
     };
   }
 
+  /* ---- 초기 인수 비용 나눠 보기 (2026-12-01 현율님 확정) --------------------
+     카드에는 '시설·영업권'과 '점포 예치금'을 나란히 보여 주고, 합계는 보조 한 줄로
+     작게 둡니다. 무권리(시설·영업권 0원)는 0원 옆에 '무권리' 배지를 붙입니다.
+     목록의 예산 필터·정렬은 예전처럼 두 금액을 합한 합계 기준입니다. */
+  function manwonFromText(text) {
+    var s = String(text || '').replace(/[\s,]/g, '');
+    var total = 0, m;
+    m = s.match(/([0-9.]+)억/);
+    if (m) total += parseFloat(m[1]) * 10000;
+    m = s.match(/([0-9.]+)만/);
+    if (m) total += parseFloat(m[1]);
+    return Math.round(total);
+  }
+
+  /* listings.json 의 initial_cost.items 에서 점포 예치금·시설·영업권을 뽑아
+     금액·표기 문자열을 함께 돌려줍니다. 항목이 비어 있으면 합계에서 역산합니다. */
+  function costPartsOf(L) {
+    var deposit = null, premium = null;
+    ((L.initial_cost && L.initial_cost.items) || []).forEach(function (it) {
+      var label = String(it.label || '');
+      if (label.indexOf('예치금') >= 0) deposit = it.value;
+      else if (label.indexOf('시설') >= 0 && label.indexOf('영업권') >= 0) premium = it.value;
+    });
+    var total = Number((L.initial_cost && L.initial_cost.total_manwon) || 0);
+    var dMan = deposit !== null ? manwonFromText(deposit) : null;
+    var pMan = premium !== null ? manwonFromText(premium) : null;
+    if (pMan === null && dMan !== null) pMan = Math.max(0, total - dMan);
+    if (dMan === null && pMan !== null) dMan = Math.max(0, total - pMan);
+    return {
+      depositLabel: deposit !== null ? deposit : '-',
+      premiumLabel: premium !== null ? premium : '-',
+      depositManwon: dMan || 0,
+      premiumManwon: pMan || 0,
+      noPremium: pMan === 0
+    };
+  }
+
+  /* 카드용 비용 블록 — 시설·영업권(크게) + 점포 예치금, 합계는 보조 한 줄 */
+  function cardCostHTML(L) {
+    var c = costPartsOf(L);
+    return '<div class="card-cost">' +
+      '<div class="cost-part is-main">' +
+        '<span class="cost-label">시설·영업권</span>' +
+        '<div class="cost-line"><b class="cost-value">' + esc(c.premiumLabel) + '</b>' +
+          (c.noPremium ? '<em class="cost-zero">무권리</em>' : '') + '</div>' +
+      '</div>' +
+      '<div class="cost-part">' +
+        '<span class="cost-label">점포 예치금</span>' +
+        '<div class="cost-line"><b class="cost-value">' + esc(c.depositLabel) + '</b></div>' +
+      '</div>' +
+      '<small class="cost-total">합계 ' + esc(L.initial_cost.label) + '</small>' +
+    '</div>';
+  }
+
   function cardHTML(L) {
     /* 카드에는 지역명이 이미 있으므로, 상권 표기에서는 앞의 시·도 이름을 덜어냅니다.
        '세종 상권'처럼 시·도를 떼면 알맹이가 남지 않으면 원래 표기를 그대로 씁니다. */
@@ -2758,8 +2825,8 @@
             (L.brand_note ? '<em>· ' + esc(L.brand_note) + '</em>' : '') +
           '</h3>' +
           (note ? '<p class="card-note">' + esc(note) + '</p>' : '') +
-          '<div class="card-figures">' +
-            '<div><span>초기 인수 비용</span><b class="gold">' + esc(L.initial_cost.label) + '</b></div>' +
+          '<div class="card-figures has-cost">' +
+            cardCostHTML(L) +
             '<div><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b></div>' +
             '<div><span>예상 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
           '</div>' +
@@ -2947,8 +3014,9 @@
           '<h3 class="card-title">' + esc(L.brand) +
             '<em>· ' + esc(L.region) + ' ' + esc(L.district) + '</em>' +
           '</h3>' +
-          '<div class="card-figures">' +
-            '<div><span>초기 인수 비용</span><b class="gold">' + esc(L.initial_cost.label) + '</b></div>' +
+          '<div class="card-figures has-cost">' +
+            cardCostHTML(L) +
+            '<div><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b></div>' +
             '<div><span>예상 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
           '</div>' +
           '<div class="card-footer">' +
@@ -3140,8 +3208,9 @@
     return '' +
       '<section class="modal-section">' +
         '<h4>초기 인수 비용 구성</h4>' +
+        '<p class="section-mini">점포 예치금과 시설·영업권을 나누어 표시합니다. 목록의 예산 필터와 정렬은 두 금액을 합한 합계 기준입니다.</p>' +
         '<div class="cost-list">' + costItems +
-          '<div class="cost-total"><span>합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
+          '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
         '</div>' +
       '</section>' +
       '<section class="modal-section">' +
@@ -3170,6 +3239,7 @@
 
   function modalDetailHTML(L) {
     var band = budgetBand(L.initial_cost.total_manwon);
+    var cost = costPartsOf(L);
     var unlocked = hasLead();
     var lead = unlocked ? readLead() : null;
     var leadLine = lead ? leadCriteriaText(lead.criteria) : '';
@@ -3194,7 +3264,9 @@
         '</div>' +
       '</div>',
       '<div class="summary-tiles">' +
-        '<div class="tile accent"><span>초기 인수 비용</span><b>' + esc(L.initial_cost.label) + '</b><small>' + esc(bandLabel(band)) + ' 구간</small></div>' +
+        '<div class="tile accent"><span>시설·영업권</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
+          (cost.noPremium ? '무권리 매장 · ' : '') + '초기 인수 비용 합계 ' + esc(L.initial_cost.label) + '</small></div>' +
+        '<div class="tile"><span>점포 예치금</span><b>' + esc(cost.depositLabel) + '</b><small>시설·영업권과 별도</small></div>' +
         '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
       '</div>' +
@@ -3883,7 +3955,8 @@
           '</div>' +
           '<p class="mini-reason">' + esc(reason) + '</p>' +
           '<div class="mini-figures">' +
-            fig('초기 인수', L.initial_cost.label) +
+            fig('시설·영업권', costPartsOf(L).premiumLabel) +
+            fig('점포 예치금', costPartsOf(L).depositLabel) +
             fig('월 매출', L.monthly_sales.label.replace('월 평균 ', '')) +
             fig('예상 순수익', L.profit.label.replace('월 ', '')) +
           '</div>' +

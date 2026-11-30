@@ -37,7 +37,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-11-30"
+PAGE_UPDATED = "2026-12-01"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -61,7 +61,8 @@ PAGE_UPDATED = "2026-11-30"
 # 2026113026 — 브랜드 비용 구성표 6열 정리(금액 줄바꿈 방지) · seo.css 캐시 갱신
 # 2026113027 — 매장별 비용 구성표 모바일 표기를 항목 줄로 펼침 · seo.css 캐시 갱신
 # 2026113028 — 모바일 비용 구성표 표 설명(caption) 폭 보정 · seo.css 캐시 갱신
-ASSET_VERSION = "2026113028"
+# 2026120101 — 카드·모달·점포 페이지에 시설·영업권과 점포 예치금을 나눠 표기(무권리 배지) · 캐시 갱신
+ASSET_VERSION = "2026120101"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -878,6 +879,18 @@ def premium_of(L: dict) -> int:
     return 0
 
 
+def is_no_premium(L: dict) -> bool:
+    """시설·영업권 항목이 0원으로 명시된 매장(무권리)인지."""
+    for item in L["initial_cost"].get("items", []):
+        label = str(item.get("label", ""))
+        if "시설" in label and "영업권" in label:
+            raw = str(item.get("value", "")).replace(" ", "")
+            if raw in ("0원", "0"):
+                return True
+            return (parse_manwon(raw) or 0) == 0
+    return False
+
+
 def brand_stats(items: list) -> dict:
     """브랜드 공개 점포의 시세 통계 — 중앙값·중간 50% 구간·범위·지역 분포.
 
@@ -1634,8 +1647,8 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
 
     title = f"{brand} 양도양수·창업 · {area} {L['category']} (No. {code}) | 에이피파트너"
     description = (
-        f"{area} {brand} {L['category']} 실사 매장. 초기 인수 비용 {cost['label']}, "
-        f"{sales['label']}, 예상 순수익 {profit['label']}. "
+        f"{area} {brand} {L['category']} 실사 매장. 시설·영업권 {fmt_manwon_any(premium_of(L))}, "
+        f"점포 예치금 {fmt_manwon_any(deposit_of(L))} 별도. {sales['label']}, 예상 순수익 {profit['label']}. "
         f"{L.get('store_spec', '')} 규모. 상세 지출과 정확한 위치는 상담에서 안내합니다."
     )
     keywords = ",".join(unique([
@@ -1705,12 +1718,12 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
         <span>상세 위치 비공개</span>
       </div>
       <div class="sx-facts">
-        <div class="sx-fact"><span>초기 인수 비용</span><b class="gold">{esc(cost['label'])}</b></div>
+        <div class="sx-fact"><span>시설·영업권</span><b class="gold">{esc(fmt_manwon_any(premium_of(L)))}{' (무권리)' if is_no_premium(L) else ''}</b></div>
+        <div class="sx-fact"><span>점포 예치금</span><b>{esc(fmt_manwon_any(deposit_of(L)))}</b></div>
+        <div class="sx-fact"><span>초기 인수 비용 합계</span><b>{esc(cost['label'])}</b></div>
         <div class="sx-fact"><span>월 평균 매출</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
         <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit['label'])}</b></div>
-        <div class="sx-fact"><span>상권</span><b>{esc(area_short(area))}</b></div>
         <div class="sx-fact"><span>매장 규모</span><b>{esc(L.get('store_spec', '-'))}</b></div>
-        <div class="sx-fact"><span>고유번호</span><b>No. {esc(code)}</b></div>
       </div>
     </div>
   </section>
@@ -1721,9 +1734,9 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       <h2>초기 인수 비용 구성</h2>
       <dl class="sx-cost">
         {cost_rows}
-        <div class="sx-cost-total"><dt>합계</dt><dd>{esc(cost['label'])}</dd></div>
+        <div class="sx-cost-total"><dt>초기 인수 비용 합계</dt><dd>{esc(cost['label'])}</dd></div>
       </dl>
-      <p class="sx-note">표시 금액은 점주 제시 자료를 기준으로 정리한 값입니다. 협의 과정에서 달라질 수 있고, 프랜차이즈 본사 비용(교육비·가맹비 등)은 매장에 따라 별도일 수 있습니다.</p>
+      <p class="sx-note">시설·영업권과 점포 예치금을 나눠 표시합니다. 메인 목록의 예산 필터와 정렬은 두 금액을 합한 합계 기준입니다. 표시 금액은 점주 제시 자료를 기준으로 정리한 값입니다. 협의 과정에서 달라질 수 있고, 프랜차이즈 본사 비용(교육비·가맹비 등)은 매장에 따라 별도일 수 있습니다.</p>
 
       <h2>매출·순수익 산정 기준</h2>
       {profit_basis_html(as_of, 'store')}
@@ -2009,8 +2022,9 @@ def store_card(L: dict) -> str:
             <h3>{esc(area_title)}</h3>
             <p class="sx-card-meta">{esc(meta)}</p>
             <dl>
-              <div><dt>초기 인수 비용</dt><dd class="is-cost">{esc(L['initial_cost']['label'])}</dd></div>
-              <div><dt>월 평균 매출</dt><dd>{esc(L['monthly_sales']['label'].replace('월 평균 ', ''))}</dd></div>
+              <div><dt>시설·영업권</dt><dd class="is-cost">{esc(fmt_manwon_any(premium_of(L)))}{' (무권리)' if is_no_premium(L) else ''}</dd></div>
+              <div><dt>점포 예치금</dt><dd>{esc(fmt_manwon_any(deposit_of(L)))}</dd></div>
+              <div><dt>초기 인수 합계</dt><dd>{esc(L['initial_cost']['label'])}</dd></div>
               <div><dt>예상 순수익</dt><dd>{esc(L['profit']['label'])}</dd></div>
             </dl>
             <span class="sx-store-more">상세 보기 →</span>
