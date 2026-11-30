@@ -433,6 +433,11 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-photo figcaption { font-size: 10.5px; bottom: 9px; }
 }
 
+/* 지역 색인 상단 지표 4개 — 데스크톱에서 한 줄로. */
+@media (min-width: 761px) {
+  .sx-facts-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 /* 지역 허브 표 — 좁은 화면에서는 항목 줄로 펼칩니다(가로 스크롤 없이). */
 @media (max-width: 760px) {
   .sx-hub-table { min-width: 0; }

@@ -68,7 +68,8 @@ PAGE_UPDATED = "2026-12-01"
 # 2026120105 — 헤더 메뉴 5개(지역별 보기 추가) 줄바꿈 방지 · 좁은 PC 폭 메뉴 간격 조정 · 캐시 갱신
 # 2026120106 — 좁은 PC 폭(1080 이하)에서 머리글 카톡 버튼 접기(가로 넘침 방지) · 캐시 갱신
 # 2026120107 — 980 이하 메뉴 간격·글자 축소(태블릿 폭 가로 넘침 해소) · 캐시 갱신
-ASSET_VERSION = "2026120107"
+# 2026120108 — 지역 색인 상단 지표 4칸 정렬(빈 칸 제거) · 캐시 갱신
+ASSET_VERSION = "2026120108"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -3594,7 +3595,7 @@ def build_region_index(rgs: list, brand_links: list, as_of: str, total: int) -> 
       <p class="sx-lead">현장 실사를 마친 점포 {total}곳을 사는 지역 기준으로 나눴습니다.
         시·도를 고르면 구·시별 점포 수와 시설·영업권·점포 예치금 시세가 나오고, 구·시 페이지에서 점포 카드를 바로 볼 수 있습니다.</p>
       {trust_strip_html(total, as_of)}
-      <div class="sx-facts">
+      <div class="sx-facts sx-facts-four">
         <div class="sx-fact"><span>공개 점포</span><b class="gold">{total}곳</b></div>
         <div class="sx-fact"><span>시·도</span><b>{len(rgs)}곳</b></div>
         <div class="sx-fact"><span>구·시 허브</span><b>{hub_count - len(rgs)}곳</b></div>
