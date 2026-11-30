@@ -3086,7 +3086,7 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
     if len(st["brands"]) == 1:
         brand_sentence = f"브랜드는 {top_brand} 하나입니다"
     else:
-        brand_sentence = f"브랜드는 {brand_text} 등 모두 {len(st['brands'])}개입니다"
+        brand_sentence = f"브랜드는 {brand_text} 모두 {len(st['brands'])}개입니다"
     if st["cost_min"] == st["cost_max"]:
         cost_sentence = f"두 항목을 더한 초기 인수 합계는 {fmt_manwon(st['cost_med'])}입니다"
     else:
