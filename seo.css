@@ -154,10 +154,12 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 .sx-compare td { font-weight: 600; color: var(--navy); }
 .sx-compare tr:last-child th, .sx-compare tr:last-child td { border-bottom: 0; }
 
-/* 브랜드 페이지 매장별 비용 구성표 — 8열이라 가로 스크롤 폭을 조금 넓게 잡습니다. */
-.sx-store-table { min-width: 780px; }
+/* 브랜드 페이지 매장별 비용 구성표 — 금액이 줄바꿈되지 않게 두고, 좁은 화면에서는 표 안에서 가로로 넘깁니다. */
+.sx-store-table { min-width: 600px; }
 .sx-store-table thead th:first-child { width: auto; }
 .sx-store-table tbody th { white-space: nowrap; }
+.sx-store-table tbody td { white-space: nowrap; }
+.sx-store-table tbody td:nth-child(2), .sx-store-table tbody td:nth-child(3) { white-space: normal; }
 .sx-store-table tbody th a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--line); }
 .sx-store-table tbody th a:hover { border-bottom-color: var(--navy); }
 

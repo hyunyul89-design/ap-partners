@@ -1801,11 +1801,9 @@ def brand_store_table_html(brand: str, items: list) -> str:
             f'<tr><th scope="row"><a href="../stores/{esc(L["id"])}.html">No. {esc(L["code"])}</a></th>'
             f'<td>{esc(L["district"])}</td>'
             f'<td>{esc(L.get("store_spec", "-"))}</td>'
-            f'<td>{esc(fmt_manwon(dep))}</td>'
+            f'<td>{esc(fmt_manwon_any(dep))}</td>'
             f'<td>{esc(fmt_manwon_any(prem))}</td>'
-            f'<td>{esc(L["initial_cost"]["label"])}</td>'
-            f'<td>{esc(L["monthly_sales"]["label"].replace("월 평균 ", ""))}</td>'
-            f'<td>{esc(L["profit"]["label"].replace("월 약 ", ""))}</td></tr>'
+            f'<td>{esc(L["initial_cost"]["label"])}</td></tr>'
         )
     return (
         f'<div class="sx-compare-wrap">\n'
@@ -1813,8 +1811,7 @@ def brand_store_table_html(brand: str, items: list) -> str:
         f'          <caption>{esc(brand)} 공개 매장 초기 인수 비용 구성 · 금액은 점주 제시 자료 기준</caption>\n'
         f'          <thead>\n'
         f'            <tr><th scope="col">고유번호</th><th scope="col">지역</th><th scope="col">규모</th>'
-        f'<th scope="col">점포 예치금</th><th scope="col">시설·영업권</th><th scope="col">초기 인수 비용</th>'
-        f'<th scope="col">월 평균 매출</th><th scope="col">예상 순수익</th></tr>\n'
+        f'<th scope="col">점포 예치금</th><th scope="col">시설·영업권</th><th scope="col">초기 인수 비용</th></tr>\n'
         f'          </thead>\n'
         f'          <tbody>{"".join(rows)}</tbody>\n'
         f'        </table>\n'
