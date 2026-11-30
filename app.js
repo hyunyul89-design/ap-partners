@@ -12,9 +12,9 @@
 
   /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
-     26개 브랜드 모두 사진이 있고, 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
+     27개 브랜드 사진이 있고(롯데리아는 사진 없이 컬러 띠), 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026112929';
+  var BRAND_PHOTO_VER = '2026113020';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -41,7 +41,8 @@
     '본죽': 'bonjuk',
     '맘스터치&피자': 'momstouch',
     '할리스커피': 'hollys',
-    '더벤티': 'theventi'
+    '더벤티': 'theventi',
+    '정관장': 'jeonggwanjang'
   };
   function brandPhotoSrc(brand) {
     var slug = BRAND_PHOTOS[brand];
@@ -4382,7 +4383,7 @@
   /* ---------------- 빠른 조건 칩 · 지역별 현황 ----------------
      2026-11-28 추가: 히어로 아래 빠른 조건 칩과 시·도별 점포 건수 보드.
      둘 다 같은 state.filters 를 고치므로 목록·지역 선택·예산 선택과 항상 같이 움직입니다. */
-  var REGION_ORDER = ['서울', '경기', '인천', '대전', '충남', '충북', '강원', '경북', '경남', '전북', '광주', '부산', '세종', '울산', '제주'];
+  var REGION_ORDER = ['서울', '경기', '인천', '대전', '충남', '충북', '대구', '강원', '경북', '경남', '전북', '광주', '부산', '세종', '울산', '제주'];
 
   function syncQuickChips() {
     var f = state.filters;
@@ -4496,7 +4497,7 @@
     setApplyMode(mode);
     var target = $('#apply');
     if (target) {
-      /* 페이지가 길어(점포 140곳) 부드러운 스크롤이 몇 초씩 걸립니다.
+      /* 페이지가 길어(점포 146곳) 부드러운 스크롤이 몇 초씩 걸립니다.
          두 화면 이상 떨어져 있으면 바로 이동하고, 가까우면 부드럽게 움직입니다. */
       var top = target.getBoundingClientRect().top + window.pageYOffset;
       var far = Math.abs(top - window.pageYOffset) > window.innerHeight * 2.2;

@@ -187,3 +187,19 @@
   --bc-line: rgba(255,255,255,.30);
   --bc-wash: rgba(255,255,255,.09);
 }
+[data-brand="롯데리아"] {
+  --bc: #D6001C;
+  --bc2: #9B0014;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="정관장"] {
+  --bc: #A6192E;
+  --bc2: #6E0F1F;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}

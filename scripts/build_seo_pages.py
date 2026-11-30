@@ -52,7 +52,8 @@ PAGE_UPDATED = "2026-11-30"
 # 2026112940 — GA4(G-Q4YKFMB8J3)·자체 방문자 카운터(track.js) 도입
 # 2026113001 — track.js 유입 경로(utm_source·referrer) 수집 · 관리자 유입 경로 TOP 추가
 # 2026113011 — AP-140 금천구 가산동 투썸플레이스(시설·영업권 0원 · 1층 47평) 등록
-ASSET_VERSION = "2026113011"
+# 2026113020 — AP-141~146 물건카드 6건 등록(롯데리아·정관장 신규 브랜드, 대구 지역 추가)
+ASSET_VERSION = "2026113020"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -104,6 +105,7 @@ BRAND_SLUGS = {
     "역전할머니맥주": "halmaebeer",
     "정관장": "jeonggwanjang",
     "본우리반상": "bonwooribansang",
+    "롯데리아": "lotteria",
 }
 
 # ---------------------------------------------------------------- 브랜드 가이드
@@ -590,7 +592,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026112929"
+BRAND_PHOTO_VER = "2026113020"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
