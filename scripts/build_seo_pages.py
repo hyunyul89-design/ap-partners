@@ -37,7 +37,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-11-29"
+PAGE_UPDATED = "2026-11-30"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -51,7 +51,8 @@ PAGE_UPDATED = "2026-11-29"
 # 2026112934 — AP-044 월 매출 5,000만·순수익 1,330만 정정(2026년 1~10월 실평균)
 # 2026112940 — GA4(G-Q4YKFMB8J3)·자체 방문자 카운터(track.js) 도입
 # 2026113001 — track.js 유입 경로(utm_source·referrer) 수집 · 관리자 유입 경로 TOP 추가
-ASSET_VERSION = "2026113001"
+# 2026113011 — AP-140 금천구 가산동 투썸플레이스(시설·영업권 0원 · 1층 47평) 등록
+ASSET_VERSION = "2026113011"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"

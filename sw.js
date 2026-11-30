@@ -3,7 +3,8 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
-   캐시 정책 (v1.1.56 — track.js 유입 경로(utm_source·referrer) 수집·관리자 유입 경로 TOP, 2026-11-30)
+   캐시 정책 (v1.1.57 — AP-140 금천구 가산동 투썸플레이스 등록, 2026-11-30)
+              v1.1.56 — track.js 유입 경로(utm_source·referrer) 수집·관리자 유입 경로 TOP, 2026-11-30
               v1.1.55 — GA4(G-Q4YKFMB8J3)·자체 방문자 카운터(track.js) 도입, 2026-11-29 
    - HTML(index.html · 점포/브랜드 페이지) : 네트워크 우선 → 오프라인일 때 캐시
    - CSS · JS · data/listings.json         : 네트워크 우선 → 오프라인일 때 캐시
@@ -18,7 +19,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.56';
+var SW_VERSION = 'v1.1.57';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
