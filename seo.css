@@ -433,6 +433,12 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-photo figcaption { font-size: 10.5px; bottom: 9px; }
 }
 
+/* 지역 허브 표 — 금액이 줄 중간에서 끊기지 않게 한 줄로 두고, 좁으면 표 안에서 넘깁니다. */
+.sx-hub-table th, .sx-hub-table td { white-space: nowrap; }
+@media (min-width: 761px) {
+  .sx-hub-table th, .sx-hub-table td { font-size: 12.5px; padding: 12px 10px; }
+}
+
 /* 지역 색인 상단 지표 4개 — 데스크톱에서 한 줄로. */
 @media (min-width: 761px) {
   .sx-facts-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
