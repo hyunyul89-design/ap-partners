@@ -10,15 +10,18 @@
  *  [무엇을 하나]
  *   1) 공개 페이지(index.html · brands/ · stores/ …)의 track.js 가 페이지 접속 1회와
  *      점포 상세 열기 1회를 가볍게 보내면, 날짜별 방문자(순 방문자·페이지뷰)와
- *      점포별 조회수를 비공개 Drive 에 쌓습니다. 봇(User-Agent)은 서버에서도 걸러냅니다.
- *   2) 관리자 페이지(admin.html) 로그인 뒤 getStats 로 오늘·어제·누적 방문자와
- *      인기 점포 TOP 5 를 읽어 갑니다. (키 필요 — 기존 CARD_SECRET_KEY 그대로)
+ *      점포별 조회수, 날짜별 유입 경로(utm_source · referrer)를 비공개 Drive 에 쌓습니다.
+ *      봇(User-Agent)은 서버에서도 걸러냅니다.
+ *   2) 관리자 페이지(admin.html) 로그인 뒤 getStats 로 오늘·어제·누적 방문자,
+ *      인기 점포 TOP 5, 최근 7일 유입 경로 합계(sources7d)를 읽어 갑니다.
+ *      (키 필요 — 기존 CARD_SECRET_KEY 그대로)
  *
  *  [어디에 저장하나]
  *   비공개 Drive 폴더 AP파트너_물건카드_비공개 (CARD_DRIVE_FOLDER_ID)
  *     · ap-visitor-stats.json — 기존 대기 손님·양도 의뢰·지점명 파일과 완전히 별도
  *   공개 저장소에는 방문 기록·IP 를 두지 않습니다. 저장하는 값은
- *   날짜별 페이지뷰 수, 날짜별 방문자 식별자(브라우저가 만든 임의 문자열), 점포별 조회수뿐입니다.
+ *   날짜별 페이지뷰 수, 날짜별 방문자 식별자(브라우저가 만든 임의 문자열), 점포별 조회수,
+ *   날짜별 유입 경로 키(blog1·naver_search 같은 짧은 문자열)의 건수뿐입니다.
  *
  *  [적용 방법]
  *   1) Apps Script 편집기 → [파일 추가 → 스크립트] → 이름 `visitor-stats` → 이 파일 전체 붙여넣기
@@ -31,8 +34,9 @@
  *   4) 저장 → [배포] → [배포 관리] → 연필 → 버전 [새 버전] → [배포]
  *
  *  [사이트가 부르는 것]
- *   POST  { action:'trackVisit', vid, code, path, ua, ref }   → { ok:true }        (키 없음, 공개)
- *   GET   ?action=getStats&key=…                              → { ok, today, yesterday, total, listings:[…] }
+ *   POST  { action:'trackVisit', vid, code, path, ua, ref, src } → { ok:true }     (키 없음, 공개)
+ *   GET   ?action=getStats&key=…    → { ok, today, yesterday, total, listings:[…],
+ *                                       sources7d:[{ source, count }, …] }
  * ==========================================================================*/
 
 var APV_FILE = 'ap-visitor-stats.json';
@@ -40,6 +44,7 @@ var APV_LOCK_MS = 12000;        // 동시 접속이 몰려도 순서대로 기�
 var APV_KEEP_DAYS = 200;        // 날짜별 기록 보관 일수
 var APV_MAX_DAILY_VIDS = 5000;  // 하루 방문자 식별자 상한(넘으면 그날 순 방문자는 이 값으로 고정)
 var APV_MAX_UVIDS = 20000;      // 누적 순 방문자 식별자 상한
+var APV_MAX_SOURCES = 40;       // 하루 유입 경로 키 상한(넘으면 etc 로 합칩니다 — 이상한 키로 파일이 커지는 것 방지)
 
 /* ---------------------------------------------------------------------------
  *  공개 기록 — track.js 가 sendBeacon / fetch(keepalive) 로 보냅니다.
@@ -52,6 +57,7 @@ function apvTrackVisit_(body) {
   if (!vid) return cardJson_({ ok: false, reason: 'no_vid' });
   var code = apvCode_(body.code);
   var path = String(body.path || '').slice(0, 120);
+  var src = apvSrc_(body.src);
 
   var lock = LockService.getScriptLock();
   try { lock.waitLock(APV_LOCK_MS); } catch (e) { /* 잠금을 못 잡아도 기록은 진행 */ }
@@ -62,6 +68,7 @@ function apvTrackVisit_(body) {
     if (!d) d = st.days[day] = { pv: 0, vids: [], listings: {} };
     if (!(d.vids instanceof Array)) d.vids = [];
     if (!d.listings) d.listings = {};
+    if (!d.sources || typeof d.sources !== 'object') d.sources = {};
 
     d.pv = Number(d.pv || 0) + (code ? 0 : 1);   /* 점포 조회는 pv 에 넣지 않습니다 */
     if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
@@ -72,6 +79,13 @@ function apvTrackVisit_(body) {
     if (code) {
       d.listings[code] = Number(d.listings[code] || 0) + 1;
       st.listings[code] = Number(st.listings[code] || 0) + 1;
+    }
+
+    /* 유입 경로 — 페이지 방문(trackVisit)에만 셉니다. 점포 조회에는 싣지 않습니다. */
+    if (!code && src) {
+      if (!d.sources[src] && Object.keys(d.sources).length >= APV_MAX_SOURCES) src = 'etc';
+      d.sources[src] = Number(d.sources[src] || 0) + 1;
+      st.sources[src] = Number(st.sources[src] || 0) + 1;
     }
 
     st.total_pv = Number(st.total_pv || 0) + (code ? 0 : 1);
@@ -125,6 +139,22 @@ function apvDoGet_(p, cb) {
     return a.code < b.code ? -1 : 1;
   });
 
+  /* 최근 7일(오늘 포함) 유입 경로 합계 — 건수가 많은 순 */
+  var srcTotals = {};
+  Object.keys(st.days).forEach(function (k) {
+    if (k < weekStart || k > today) return;
+    var S = (st.days[k] && st.days[k].sources) || {};
+    Object.keys(S).forEach(function (src) {
+      srcTotals[src] = Number(srcTotals[src] || 0) + Number(S[src] || 0);
+    });
+  });
+  var sources7d = Object.keys(srcTotals).map(function (src) {
+    return { source: src, count: srcTotals[src] };
+  }).sort(function (a, b) {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.source < b.source ? -1 : 1;
+  }).slice(0, 20);
+
   var dayOf = function (key) {
     var d = st.days[key] || {};
     return {
@@ -141,6 +171,7 @@ function apvDoGet_(p, cb) {
     yesterday: dayOf(yesterday),
     total: { visitors: st.uvids.length, pv: Number(st.total_pv || 0), since: st.since || '' },
     week: { from: weekStart, to: today, days: 7 },
+    sources7d: sources7d,
     listings: rows.slice(0, 20)
   }, cb);
 }
@@ -162,6 +193,7 @@ function apvRead_() {
   if (!st.days || typeof st.days !== 'object') st.days = {};
   if (!(st.uvids instanceof Array)) st.uvids = [];
   if (!st.listings || typeof st.listings !== 'object') st.listings = {};
+  if (!st.sources || typeof st.sources !== 'object') st.sources = {};
   if (!st.total_pv) st.total_pv = 0;
   if (!st.since) st.since = apvToday_();
   return st;
@@ -206,6 +238,14 @@ function apvIsBot_(ua) {
   var s = String(ua || '');
   if (!s) return true;   // 비어 있으면 브라우저가 아니라고 봅니다
   return /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|java\/|go-http|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|embedly|preview|scrapy|httpclient/i.test(s);
+}
+
+/* 유입 경로 키 정규화 — 'Threads ' → 'threads', 영문·숫자·_·- 만 24자까지.
+   알려진 키: blog1 blog2 blog3 threads youtube insta naver_search naver_blog
+             google_search bing_search kakao_daum direct etc */
+function apvSrc_(raw) {
+  var s = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  return s.slice(0, 24);
 }
 
 /* 점포 번호 정규화 — 'ap8' → 'AP-008' */

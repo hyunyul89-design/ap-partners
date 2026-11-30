@@ -4,6 +4,8 @@
    - 관리자(admin.html)는 이 파일을 쓰지 않으므로 방문 통계에 잡히지 않습니다.
    - 봇·크롤러는 GA4 와 자체 카운터 어디에도 기록하지 않습니다.
    - 자체 카운터는 Google Apps Script(trackVisit) 로 1회만, 가볍게(sendBeacon) 보냅니다.
+   - 유입 경로(source)는 그 세션에서 처음 연 페이지에서 한 번만 판별해 함께 보냅니다.
+     ① URL 의 utm_source  ② 없으면 document.referrer 호스트  ③ 둘 다 없으면 direct
    ========================================================================== */
 (function () {
   'use strict';
@@ -75,19 +77,68 @@
     }
   }
 
+  /* ---------- 유입 경로 판별 (utm_source → referrer 호스트 → direct) ---------- */
+  function normSrc(v) {
+    var s = String(v || '').trim().toLowerCase();
+    return s.replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+  }
+
+  function srcFromHost(host) {
+    host = String(host || '').toLowerCase();
+    if (!host) return '';
+    /* 우리 사이트 안에서의 이동은 유입으로 세지 않습니다 */
+    if (/(^|\.)apchangup\.com$/.test(host) || /(^|\.)hyunyul89-design\.github\.io$/.test(host)) return 'direct';
+    if (/(^|\.)blog\.naver\.com$/.test(host)) return 'naver_blog';
+    if (/(^|\.)search\.naver\.com$/.test(host) || /(^|\.)naver\.com$/.test(host)) return 'naver_search';
+    if (host.indexOf('google.') !== -1) return 'google_search';
+    if (/(^|\.)bing\.com$/.test(host)) return 'bing_search';
+    if (/(^|\.)threads\.(com|net)$/.test(host)) return 'threads';
+    if (/(^|\.)instagram\.com$/.test(host)) return 'insta';
+    if (/(^|\.)youtube\.com$/.test(host) || host === 'youtu.be') return 'youtube';
+    if (host.indexOf('kakao') !== -1 || /(^|\.)daum\.net$/.test(host)) return 'kakao_daum';
+    return 'etc';
+  }
+
+  function detectSource() {
+    var utm = '';
+    try {
+      var m = String(location.search || '').match(/[?&]utm_source=([^&#]*)/i);
+      if (m) {
+        try { utm = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e0) { utm = m[1]; }
+      }
+    } catch (e1) { utm = ''; }
+    utm = normSrc(utm);
+    if (utm) return utm;
+
+    var ref = '';
+    try { ref = document.referrer || ''; } catch (e2) { ref = ''; }
+    if (!ref) return 'direct';
+    var host = '';
+    try {
+      var a = document.createElement('a');
+      a.href = ref;
+      host = a.hostname || '';
+    } catch (e3) { host = ''; }
+    return srcFromHost(host) || 'direct';
+  }
+
   var vid = visitorId();
 
   var apTrack = {
     /* 페이지 접속 1회 — 같은 탭에서 새로고침해도 한 번만 기록합니다. */
     visit: function () {
       if (!sessionOnce('apVisited:' + location.pathname)) return;
-      send({
+      var payload = {
         action: 'trackVisit',
         vid: vid,
         ua: ua.slice(0, 300),
         path: location.pathname,
         ref: (document.referrer || '').slice(0, 200)
-      });
+      };
+      /* 유입 경로는 한 세션에서 처음 열린 페이지 기준으로 한 번만 —
+         사이트 안을 돌아다닌 페이지까지 유입으로 세지 않도록 합니다. */
+      if (sessionOnce('apSource')) payload.src = detectSource();
+      send(payload);
     },
     /* 점포 상세(모달) 열기 — app.js 가 부릅니다. */
     listing: function (code) {

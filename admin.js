@@ -1160,6 +1160,28 @@
      getStats 는 기존 비공개 연동 키(CARD_SECRET_KEY)로 인증합니다. */
   var VISIT_CACHE_KEY = 'apVisitorStats';
 
+  /* 유입 경로 한국어 라벨 — track.js 가 보내는 키 · Apps Script getStats.sources7d */
+  var SOURCE_LABELS = {
+    blog1: '블로그1 · 에이피파트너',
+    blog2: '블로그2 · 창업의 법칙',
+    blog3: '블로그3 · 창업의 시선',
+    threads: '스레드',
+    youtube: '유튜브',
+    insta: '인스타그램',
+    naver_search: '네이버 검색',
+    naver_blog: '네이버 블로그(기타)',
+    google_search: '구글 검색',
+    bing_search: '빙 검색',
+    kakao_daum: '카카오 · 다음',
+    direct: '직접 접속',
+    etc: '기타 외부 유입'
+  };
+
+  function sourceLabel(key) {
+    if (!key) return '';
+    return SOURCE_LABELS[key] || String(key);
+  }
+
   function readVisitCache() {
     var raw = safeParse(readStore(VISIT_CACHE_KEY));
     return (raw && typeof raw === 'object' && !(raw instanceof Array)) ? raw : null;
@@ -1200,10 +1222,41 @@
       }
     }
 
+    renderVisitorSources(s);
+
     var note = $('#visitorNote');
     if (note && s && s.updated) {
       note.textContent = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
     }
+  }
+
+  /* 유입 경로 (최근 7일) — 건수 많은 순 막대 목록. 비중은 7일 합계 대비입니다. */
+  function renderVisitorSources(s) {
+    s = s || readVisitCache();
+    var box = $('#vSourceList');
+    if (!box) return;
+    var rows = (s && s.sources7d instanceof Array) ? s.sources7d : [];
+    rows = rows.filter(function (r) { return r && r.source && Number(r.count || 0) > 0; });
+    if (!rows.length) {
+      box.innerHTML = '<li class="apv-empty">아직 유입 기록이 없습니다.</li>';
+      return;
+    }
+    var max = 0, sum = 0;
+    rows.forEach(function (r) {
+      var n = Number(r.count || 0);
+      if (n > max) max = n;
+      sum += n;
+    });
+    box.innerHTML = rows.slice(0, 12).map(function (r) {
+      var n = Number(r.count || 0);
+      var label = sourceLabel(r.source);
+      var share = sum > 0 ? Math.round(n / sum * 100) : 0;
+      var width = max > 0 ? Math.max(4, Math.round(n / max * 100)) : 0;
+      return '<li class="apv-src-row" title="' + esc(label + ' · ' + share + '%') + '">' +
+        '<span class="apv-src-name">' + esc(label) + '</span>' +
+        '<span class="apv-src-bar"><i style="width:' + width + '%"></i></span>' +
+        '<span class="apv-src-n">' + visitNum(n) + '<small>건</small></span></li>';
+    }).join('');
   }
 
   function syncVisitorStats() {
