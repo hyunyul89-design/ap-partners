@@ -59,7 +59,8 @@ PAGE_UPDATED = "2026-11-30"
 # 2026113024 — 관리자 기기 방문 제외(apExcludeTrack · track.js 최상단 차단) · 캐시 갱신
 # 2026113025 — 브랜드 28곳 SEO 보강(비용 구성 표·브랜드별 실사 체크포인트·FAQ 확장)
 # 2026113026 — 브랜드 비용 구성표 6열 정리(금액 줄바꿈 방지) · seo.css 캐시 갱신
-ASSET_VERSION = "2026113026"
+# 2026113027 — 매장별 비용 구성표 모바일 표기를 항목 줄로 펼침 · seo.css 캐시 갱신
+ASSET_VERSION = "2026113027"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1800,11 +1801,11 @@ def brand_store_table_html(brand: str, items: list) -> str:
         prem = premium_of(L)
         rows.append(
             f'<tr><th scope="row"><a href="../stores/{esc(L["id"])}.html">No. {esc(L["code"])}</a></th>'
-            f'<td>{esc(L["district"])}</td>'
-            f'<td>{esc(L.get("store_spec", "-"))}</td>'
-            f'<td>{esc(fmt_manwon_any(dep))}</td>'
-            f'<td>{esc(fmt_manwon_any(prem))}</td>'
-            f'<td>{esc(L["initial_cost"]["label"])}</td></tr>'
+            f'<td data-label="지역">{esc(L["district"])}</td>'
+            f'<td data-label="규모">{esc(L.get("store_spec", "-"))}</td>'
+            f'<td data-label="점포 예치금">{esc(fmt_manwon_any(dep))}</td>'
+            f'<td data-label="시설·영업권">{esc(fmt_manwon_any(prem))}</td>'
+            f'<td data-label="초기 인수 비용">{esc(L["initial_cost"]["label"])}</td></tr>'
         )
     return (
         f'<div class="sx-compare-wrap">\n'

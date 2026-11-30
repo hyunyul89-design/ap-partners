@@ -163,6 +163,20 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 .sx-store-table tbody th a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--line); }
 .sx-store-table tbody th a:hover { border-bottom-color: var(--navy); }
 
+/* 좌은 화면: 표를 가로 스크롤 대신 매장별 항목 줄로 펼침 */
+@media (max-width: 760px) {
+  .sx-store-table { min-width: 0; }
+  .sx-store-table thead { display: none; }
+  .sx-store-table, .sx-store-table tbody { display: block; }
+  .sx-store-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .sx-store-table tr th, .sx-store-table tr td { display: flex; justify-content: space-between; gap: 12px;
+    border: 0; padding: 3px 0; font-size: 12.5px; white-space: normal; text-align: left; }
+  .sx-store-table tbody th { padding-bottom: 7px; margin-bottom: 5px; border-bottom: 1px dashed var(--line-soft);
+    font-size: 13.5px; white-space: normal; }
+  .sx-store-table tbody td { text-align: right; }
+  .sx-store-table tbody td::before { content: attr(data-label); color: var(--muted); font-weight: 500; }
+}
+
 /* ---------- lock box ---------- */
 .sx-lock {
   margin-top: 32px; padding: 24px 24px 22px; border: 1px solid var(--line);
