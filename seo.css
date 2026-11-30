@@ -166,6 +166,7 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 /* 좌은 화면: 표를 가로 스크롤 대신 매장별 항목 줄로 펼침 */
 @media (max-width: 760px) {
   .sx-store-table { min-width: 0; }
+  .sx-store-table caption { display: block; width: auto; white-space: normal; }
   .sx-store-table thead { display: none; }
   .sx-store-table, .sx-store-table tbody { display: block; }
   .sx-store-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }

@@ -3,7 +3,8 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
-   캐시 정책 (v1.1.65 — 브랜드 비용 구성표 모바일 표기(seo.css), 2026-11-30)
+   캐시 정책 (v1.1.66 — 모바일 비용 구성표 caption 폭 보정(seo.css), 2026-11-30)
+              v1.1.65 — 브랜드 비용 구성표 모바일 표기(seo.css), 2026-11-30)
               v1.1.64 — 브랜드 비용 구성표 6열 정리(seo.css), 2026-11-30)
               v1.1.63 — 브랜드 28곳 SEO 보강(비용 구성 표·실사 체크포인트·FAQ), 2026-11-30)
               v1.1.62 — 관리자 기기 방문 제외(admin.js apExcludeTrack · track.js 최상단 차단), 2026-11-30)
@@ -27,7 +28,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.65';
+var SW_VERSION = 'v1.1.66';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
