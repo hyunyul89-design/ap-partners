@@ -1803,6 +1803,8 @@ body.compare-on .toast { bottom: 100px; }
   .main-nav { gap: 12px; }
   .btn-sell span { display: none; }
   .btn-sell { padding: 11px 12px; }
+  /* 메뉴가 5개가 되면서 좁은 PC 폭에서 머리글이 넘치지 않도록 카톡 상담 버튼만 접습니다(전화·상담은 그대로). */
+  .header-actions .btn-kakao { display: none; }
 }
 @media (max-width: 980px) {
   .main-nav a { font-size: 12.5px; }
