@@ -1192,6 +1192,14 @@
     return SOURCE_LABELS[key] || String(key);
   }
 
+  /* 예전 링크에 남아 있던 'ig'·'instagram' 유입은 'insta' 한 키로 모아 셉니다
+     (track.js 가 2026-12-01 부터 새 유입을 'insta' 로만 보냅니다). */
+  function normSourceKey(key) {
+    var s = String(key || '').trim().toLowerCase();
+    if (s === 'ig' || s === 'instagram' || s === 'insta') return 'insta';
+    return s;
+  }
+
   function readVisitCache() {
     var raw = safeParse(readStore(VISIT_CACHE_KEY));
     return (raw && typeof raw === 'object' && !(raw instanceof Array)) ? raw : null;
@@ -1251,6 +1259,15 @@
       box.innerHTML = '<li class="apv-empty">아직 유입 기록이 없습니다.</li>';
       return;
     }
+    /* 같은 곳으로 보는 키는 한 줄로 합칩니다 (ig + instagram + insta → 인스타그램). */
+    var mergedSrc = {}, orderSrc = [];
+    rows.forEach(function (r) {
+      var k = normSourceKey(r.source);
+      if (!(k in mergedSrc)) { mergedSrc[k] = 0; orderSrc.push(k); }
+      mergedSrc[k] += Number(r.count || 0);
+    });
+    rows = orderSrc.map(function (k) { return { source: k, count: mergedSrc[k] }; });
+    rows.sort(function (a, b) { return Number(b.count || 0) - Number(a.count || 0); });
     var max = 0, sum = 0;
     rows.forEach(function (r) {
       var n = Number(r.count || 0);

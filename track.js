@@ -120,6 +120,9 @@
       }
     } catch (e1) { utm = ''; }
     utm = normSrc(utm);
+    /* 인스타그램에서 쓰는 utm_source 표기를 'insta' 한 가지로 모읍니다 —
+       'ig'·'instagram' 으로 들어와도 관리자 유입 경로에는 인스타그램 한 줄로 잡히게. */
+    if (utm === 'ig' || utm === 'instagram') utm = 'insta';
     if (utm) return utm;
 
     var ref = '';
