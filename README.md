@@ -202,6 +202,12 @@ var LEAD_ENDPOINT = '';   // 예: https://script.google.com/macros/s/xxxx/exec
   - 전화번호는 `tel:` 링크라 모바일에서 누르면 바로 걸립니다. 번호 이력은 `1차 → 2차 → 3차`로 쌓이고 최신 번호가 대표 번호입니다.
   - **CSV 다운로드**(UTF-8 BOM, 현재 검색 결과 기준) · **+ 점주 연락처 추가** · 카드별 **수정·번호 추가·삭제**(저장하면 Drive 파일에 바로 반영, Drive 버전 기록에 이전 내용이 남음).
   - 이 화면은 연락처를 브라우저 저장소에 남기지 않고 탭을 열 때마다 Drive에서 새로 받습니다. 공개 소스에는 전화번호·대표자 이름을 한 건도 넣지 않습니다.
+* **🛡️ 접속 기록(2026-12-02 신규)**: 관리자 로그인 시도·성공과 관리자 화면 진입 때 **IP·추정 지역·시각·기기(PC/모바일)·계정·결과(성공/실패)**를 비공개 Drive(`ap-admin-access-logs.json`)에만 남기고, 최종관리자 화면에서만 봅니다.
+  - 브라우저가 `ipwho.is` → `ipapi.co` → `api.ipify.org` 순서로 공인 IP·지역을 조회(각 3초 제한)하고, Apps Script `appendAdminAccessLog`로 저장합니다. 조회가 실패해도 로그인·화면 로딩은 그대로 진행됩니다.
+  - 읽기는 `getAdminAccessLogs`, 쓰기는 `appendAdminAccessLog` 이고 둘 다 연동 키(`CARD_SECRET_KEY`) 검증을 통과해야 합니다. 키가 없거나 틀리면 `{"ok":false,"reason":"unauthorized"}`.
+  - 최근 300건만 보관하고 오래된 기록은 자동으로 지웁니다. 같은 id 는 중복 저장하지 않아, 응답을 못 읽어 한 번 더 보내도 두 줄이 되지 않습니다.
+  - 지역은 IP 기반 추정 위치(통신사·기지국 기준)라 실제 위치와 다를 수 있습니다. 화면에도 그 문구를 짧게 표시합니다.
+  - 공개 저장소에는 IP·기록을 한 건도 넣지 않습니다. 앱 코드는 `docs/apps-script-admin-access-logs.gs`.
 
 ### 브라우저 저장 키
 
@@ -226,6 +232,7 @@ var LEAD_ENDPOINT = '';   // 예: https://script.google.com/macros/s/xxxx/exec
 | `apAdminLastId` · `apAdminRememberChoice` | 마지막 로그인 아이디 · 자동 로그인 체크 선택 |
 | `apWaitlistCache` | 대기 손님·사이트 접수 화면 캐시(비공개 Drive의 사본). 관리자 브라우저에만 저장 |
 | `apWaitlistPending` | 비공개 Drive 저장이 실패했을 때 다시 보낼 변경 대기열(다음 동기화 때 자동 재전송) |
+| `apAccessLoggedSession` | 이 브라우저 세션에서 접속 기록을 이미 남겼다는 표시(새로고침 때 중복 기록 방지). 값은 시각만 있고 IP는 저장하지 않습니다 |
 
 ## 대기 손님 조건 DB · 자동 매칭 (2026-11-28 신규)
 

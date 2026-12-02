@@ -81,7 +81,9 @@
     formCard: null,
     /* 📞 점주 연락처 DB — 비공개 Drive에서 받은 연락처(브라우저 저장소에는 남기지 않음) */
     owner: { contacts: [], updated: '', fileId: '', source_note: '', loaded: false, busy: false, pending: null },
-    ownerEditId: null
+    ownerEditId: null,
+    /* 🛡️ 관리자 접속 기록 — 비공개 Drive에서 받은 목록(브라우저 저장소에는 남기지 않음) */
+    access: { entries: [], updated: '', loaded: false, busy: false, pending: null }
   };
 
   /* ---------------- utils ---------------- */
@@ -695,6 +697,8 @@
     if (pwBtn) pwBtn.hidden = false;
     renderHeaderUser(account);
     markTrackExcluded();
+    /* 저장된 로그인·자동 로그인으로 화면을 열 때도 세션당 한 번 기록합니다. */
+    accessLogOnce(account, 'enter');
     applyRoleVisibility();
     selectTab(0);
     renderAccounts();
@@ -710,6 +714,8 @@
       syncBranchBadges();
       /* 📞 점주 연락처 DB 탭 배지·건수를 로그인 직후에도 맞춰 둡니다(연동 키가 있을 때만). */
       if (cardConfig().secret) ownerLoad(false);
+      /* 🛡️ 접속 기록 탭 배지 — 최종관리자이고 연동 키가 있을 때만 미리 받아 둡니다. */
+      if (isMaster() && cardConfig().secret) accessLoad();
     });
   }
 
@@ -753,10 +759,11 @@
       if (!pw) { fail('비밀번호를 입력해 주세요.'); return; }
       if (err) err.hidden = true;
       var account = findAccount(id);
-      if (!account) { fail('아이디 또는 비밀번호가 맞지 않습니다.'); return; }
+      if (!account) { accessLog('fail', id, 'login'); fail('아이디 또는 비밀번호가 맞지 않습니다.'); return; }
       if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
       sha256Hex(pw).then(function (hash) {
         if (hash.toLowerCase() !== account.password_hash) {
+          accessLog('fail', id, 'login');
           fail('아이디 또는 비밀번호가 맞지 않습니다.');
           return;
         }
@@ -764,6 +771,9 @@
         }
         if (err) err.hidden = true;
         writeStore(LAST_ID_KEY, account.id);
+        /* 이번 로그인 기록은 아래에서 바로 남기고, 화면 진입 기록은 세션당 한 번만 남깁니다. */
+        writeSession(ACCESS_SESSION_KEY, new Date().toISOString());
+        accessLog('success', account.id, 'login');
         var remember = $('#loginRemember');
         var keep = !!(remember && remember.checked);
         writeStore(REMEMBER_CHOICE_KEY, keep ? '1' : '0');
@@ -779,6 +789,7 @@
     var logout = $('#logoutBtn');
     if (logout) logout.addEventListener('click', function () {
       setAuthed(null);
+      writeSession(ACCESS_SESSION_KEY, null);
       clearRemember();
       if ($('#bulkPanel')) closeBulk();
       closePwModal();
@@ -1345,7 +1356,8 @@
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
     { tab: '#tabSell', panel: '#panelSell' },
     { tab: '#tabAccounts', panel: '#panelAccounts', masterOnly: true },
-    { tab: '#tabNotify', panel: '#panelNotify' }
+    { tab: '#tabNotify', panel: '#panelNotify' },
+    { tab: '#tabAccess', panel: '#panelAccess', masterOnly: true }
   ];
 
   function selectTab(index) {
@@ -1370,6 +1382,8 @@
     if (curTab === '#tabSell') sellLoad();
     /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다. */
     if (curTab === '#tabOwner') ownerLoad(false);
+    /* 접속 기록도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다. */
+    if (curTab === '#tabAccess') accessLoad();
   }
 
   /* 최종관리자 전용 탭은 일반 컨설턴트 화면에서 아예 감춥니다. */
@@ -5254,6 +5268,209 @@
     });
   }
 
+  /* ---------------- 🛡️ 관리자 접속 기록 (비공개 Drive · ap-admin-access-logs.json) ----------------
+     관리자 로그인 시도/성공과 관리자 화면 진입 때 공인 IP·추정 지역을 조회해 Apps Script
+     appendAdminAccessLog 로 비공개 Drive에 한 줄씩 남깁니다. IP·지역 조회는 3초 안에 끝나고,
+     실패해도 로그인·화면 로딩은 그대로 진행됩니다. 기록은 관리자 로그인 + 연동 키를 모두
+     통과한 최종관리자 화면에서만 읽을 수 있고, 최근 300건만 보관합니다. */
+  var ACCESS_FILE_LABEL = 'ap-admin-access-logs.json';
+  var ACCESS_SESSION_KEY = 'apAccessLoggedSession';
+  var ACCESS_GEO_MS = 3000;
+  var ACCESS_MAX_ROWS = 300;
+
+  function accessDevice() {
+    var ua = String((navigator && navigator.userAgent) || '');
+    return /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) ? 'mobile' : 'pc';
+  }
+
+  /* 공인 IP·추정 지역: ipwho.is → ipapi.co → api.ipify.org(IP만) 순서, 각 3초 제한 */
+  function accessJson(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false, timer = null, ctrl = null;
+      function finish(v) { if (done) return; done = true; if (timer) clearTimeout(timer); resolve(v); }
+      try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) { ctrl = null; }
+      timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) { /* 무시 */ } }
+        finish(null);
+      }, ms);
+      var opt = { cache: 'no-store' };
+      if (ctrl) opt.signal = ctrl.signal;
+      fetch(url, opt).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (j) { finish(j || null); }).catch(function () { finish(null); });
+    });
+  }
+
+  function accessGeo() {
+    return accessJson('https://ipwho.is/?fields=ip,success,city,region,district,country,connection', ACCESS_GEO_MS).then(function (j) {
+      if (j && j.success !== false && j.ip) {
+        return {
+          ip: j.ip,
+          city: j.city || '',
+          region: j.region || '',
+          district: j.district || '',
+          country: j.country || '',
+          isp: (j.connection && (j.connection.isp || j.connection.org)) || ''
+        };
+      }
+      return accessJson('https://ipapi.co/json/', ACCESS_GEO_MS).then(function (k) {
+        if (k && k.ip && !k.error) {
+          return { ip: k.ip, city: k.city || '', region: k.region || '', district: '', country: k.country_name || '', isp: k.org || '' };
+        }
+        return accessJson('https://api.ipify.org?format=json', ACCESS_GEO_MS).then(function (m) {
+          return (m && m.ip) ? { ip: m.ip, city: '', region: '', district: '', country: '', isp: '' } : null;
+        });
+      });
+    });
+  }
+
+  function accessPost(entry) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    var body = JSON.stringify({ action: 'appendAdminAccessLog', key: cfg.secret, entry: entry });
+    function send() {
+      return fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          var j = safeParse(t);
+          if (j && typeof j === 'object') return j;
+          return { ok: false, reason: 'bad_response' };
+        });
+      }).catch(function () { return { ok: false, reason: 'network' }; });
+    }
+    return send().then(function (r) {
+      if (r && r.ok) return r;
+      if (r && r.reason === 'unauthorized') return r;
+      /* 응답을 읽지 못했을 때만: 실제로 저장됐는지 먼저 확인하고, 없으면 한 번 더 보냅니다.
+         같은 id 는 서버가 중복 저장하지 않으므로 두 번 저장되지 않습니다. */
+      return cardGet('getAdminAccessLogs', '').then(function (g) {
+        var list = (g && g.ok && g.data && g.data.entries) || [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].id === entry.id) return { ok: true, verified: true, count: list.length };
+        }
+        return send();
+      });
+    });
+  }
+
+  function accessLog(result, accountId, page) {
+    var at = new Date().toISOString();
+    accessGeo().then(function (geo) {
+      if (!geo || !geo.ip) return;
+      return accessPost({
+        id: 'AL-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        at: at,
+        ip: geo.ip,
+        city: geo.city,
+        region: geo.region,
+        district: geo.district,
+        country: geo.country,
+        isp: geo.isp,
+        device: accessDevice(),
+        account: accountId || '',
+        result: result === 'fail' ? 'fail' : 'success',
+        page: page || 'login',
+        ua: String((navigator && navigator.userAgent) || '').slice(0, 160)
+      });
+    }).catch(function () { /* 기록 실패는 로그인·화면을 막지 않습니다 */ });
+  }
+
+  /* 이 브라우저 세션에서 한 번만 — 페이지를 새로 열 때마다 '진입' 기록이 쌓이지 않게 */
+  function accessLogOnce(account, page) {
+    if (readSession(ACCESS_SESSION_KEY)) return;
+    writeSession(ACCESS_SESSION_KEY, new Date().toISOString());
+    accessLog('success', account && account.id, page || 'enter');
+  }
+
+  function accessPlace(e) {
+    var parts = [];
+    [e.region, e.city, e.district].forEach(function (p) {
+      var s = String(p || '').trim();
+      if (s && parts.indexOf(s) === -1) parts.push(s);
+    });
+    var c = String(e.country || '').trim();
+    if (c && !/^(South Korea|Korea|Republic of Korea|대한민국)$/i.test(c)) parts.push(c);
+    return parts.join(' ') || '—';
+  }
+
+  function accessRows() { return (state.access && state.access.entries) || []; }
+
+  function accessRender() {
+    var box = $('#accessList');
+    if (!box) return;
+    var list = accessRows();
+    var countEl = $('#tabAccessCount');
+    if (countEl) countEl.textContent = String(list.length);
+    var empty = $('#accessEmpty');
+    if (empty) empty.hidden = !!list.length;
+    box.innerHTML = list.map(function (e) {
+      var ok = e.result !== 'fail';
+      var dev = e.device === 'mobile' ? '📱 모바일' : '💻 PC';
+      var pageLabel = e.page === 'enter' ? '화면 진입' : '로그인';
+      return '<tr class="' + (ok ? '' : 'is-fail') + '">' +
+        '<td data-label="시각"><b>' + esc(kst(e.at)) + '</b></td>' +
+        '<td data-label="결과"><span class="access-badge ' + (ok ? 'ok' : 'fail') + '">' + (ok ? '성공' : '실패') + '</span></td>' +
+        '<td data-label="계정">' + esc(e.account || '-') + '</td>' +
+        '<td data-label="IP"><span class="access-ip">' + esc(e.ip || '-') + '</span></td>' +
+        '<td data-label="추정 위치">' + esc(accessPlace(e)) + (e.isp ? '<em class="access-isp">' + esc(e.isp) + '</em>' : '') + '</td>' +
+        '<td data-label="기기">' + dev + '<em class="access-page">' + esc(pageLabel) + '</em></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function accessNote(text, kind) {
+    var el = $('#accessNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+
+  function accessLoad() {
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      accessNote('연동 설정이 없어 접속 기록을 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 웹 앱 주소와 연동 키를 저장해 주세요.', 'err');
+      accessRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.access.busy && state.access.pending) return state.access.pending;
+    state.access.busy = true;
+    accessNote('비공개 Drive에서 접속 기록을 확인하는 중…');
+    var p = cardGet('getAdminAccessLogs', '').then(function (r) {
+      state.access.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        state.access.entries = Array.isArray(d.entries) ? d.entries : [];
+        state.access.updated = r.updated || d.updated_at || '';
+        state.access.loaded = true;
+        accessRender();
+        accessNote(state.access.entries.length + '건 · 비공개 Drive ' + ACCESS_FILE_LABEL +
+          (state.access.updated ? ' (' + kst(state.access.updated, true) + ' 기준)' : ' (아직 기록 없음)') +
+          ' · 최근 ' + (r.max || ACCESS_MAX_ROWS) + '건까지 보관');
+      } else {
+        var why = (r && r.reason) || 'error';
+        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+          : why === 'no-secret' ? '연동 키가 저장되지 않았습니다. [알림 설정 → 물건카드 연동]에 키를 넣어 주세요.'
+          : why === 'unknown_action' ? 'Apps Script에 접속 기록 기능(새 버전)이 아직 배포되지 않았습니다.'
+          : why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [새로고침]을 눌러 주세요.'
+          : '접속 기록을 받지 못했습니다 (' + why + ').';
+        accessNote(msg, 'err');
+        accessRender();
+      }
+      return r;
+    });
+    state.access.pending = p;
+    return p;
+  }
+
+  function initAccess() {
+    var refresh = $('#btnAccessRefresh');
+    if (refresh) refresh.addEventListener('click', function () { accessLoad(); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -5271,6 +5488,7 @@
     initFormCard();
     initCardSettings();
     initOwner();
+    initAccess();
     initPwModal();
     initAccountsPanel();
     renderAccounts();

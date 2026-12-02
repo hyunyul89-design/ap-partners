@@ -3,7 +3,8 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
-   캐시 정책 (v1.1.80 — 관리자 로그인 직후 점주 연락처 탭 배지 건수 표시, 2026-12-02)
+   캐시 정책 (v1.1.81 — 관리자 🛡️ 접속 기록 탭(비공개 Drive ap-admin-access-logs.json), 2026-12-02)
+              v1.1.80 — 관리자 로그인 직후 점주 연락처 탭 배지 건수 표시, 2026-12-02)
               v1.1.79 — 점주 연락처 DB 검색줄 폭 정리·건수 우측 정렬, 2026-12-02)
               v1.1.78 — 관리자 📞 점주 연락처 DB 탭(비공개 Drive ap-owner-contacts.json·검색·tel:·CSV), 2026-12-02)
               v1.1.77 — track.js 유입 경로 'ig'·'instagram' → 'insta' 통일, 관리자 유입 경로 한 줄 합산, 2026-12-01)
@@ -40,7 +41,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.80';
+var SW_VERSION = 'v1.1.81';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
