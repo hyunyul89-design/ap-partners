@@ -54,7 +54,10 @@
     .apv-src .apv-src-list li.apv-src-row { grid-template-columns: 116px 1fr 48px; gap: 8px; }
   }
   /* 📞 점주 연락처 DB (비공개 Drive) */
-  .oc-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #0F1F38; }
+  .oc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .oc-filters .filter-search { flex: 1 1 320px; min-width: 0; }
+  .oc-filters .btn-filter-reset { margin-left: auto; }
+  .oc-count { font-size: 12px; font-weight: 700; color: #0F1F38; white-space: nowrap; }
   .oc-note-err { color: #b4232b; }
   .oc-list { display: grid; gap: 10px; margin-top: 12px; }
   .oc-card { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; padding: 14px 16px; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; }
@@ -556,8 +559,8 @@
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <input id="ownerSearch" type="search" placeholder="브랜드 · 매장명 · 구/동 · 대표자/담당자 · 전화번호 검색" autocomplete="off" />
           </label>
-          <button class="btn btn-quiet btn-filter-reset" type="button" id="ownerSearchReset">초기화</button>
           <span class="oc-count" id="ownerCountLabel">0곳</span>
+          <button class="btn btn-quiet btn-filter-reset" type="button" id="ownerSearchReset">초기화</button>
         </div>
 
         <div class="oc-list" id="ownerList"></div>
