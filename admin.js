@@ -708,6 +708,8 @@
       wlLoad(false);
       if (state.deepCode) focusStoreByCode(state.deepCode);
       syncBranchBadges();
+      /* 📞 점주 연락처 DB 탭 배지·건수를 로그인 직후에도 맞춰 둡니다(연동 키가 있을 때만). */
+      if (cardConfig().secret) ownerLoad(false);
     });
   }
 
