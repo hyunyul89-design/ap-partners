@@ -78,7 +78,10 @@
     /* 물건카드: 고유번호별 조회 결과 캐시 · 모달 상태 · 새 매장 폼에서 고른 이미지 */
     cards: {},
     card: { code: '', listingId: '', status: 'idle', dataUrl: '', updated: '', zoom: false, busy: false },
-    formCard: null
+    formCard: null,
+    /* 📞 점주 연락처 DB — 비공개 Drive에서 받은 연락처(브라우저 저장소에는 남기지 않음) */
+    owner: { contacts: [], updated: '', fileId: '', source_note: '', loaded: false, busy: false, pending: null },
+    ownerEditId: null
   };
 
   /* ---------------- utils ---------------- */
@@ -1335,6 +1338,7 @@
   /* ---------------- 탭 · 권한별 화면 ---------------- */
   var TABS = [
     { tab: '#tabStores', panel: '#panelStores' },
+    { tab: '#tabOwner', panel: '#panelOwner' },
     { tab: '#tabLeads', panel: '#panelLeads' },
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
     { tab: '#tabSell', panel: '#panelSell' },
@@ -1356,11 +1360,14 @@
       panelEl.hidden = !on;
     });
     state.tabIndex = index;
-    if (index === 4) renderAccounts();
+    var curTab = (TABS[index] && TABS[index].tab) || '';
+    if (curTab === '#tabAccounts') renderAccounts();
     /* 매장 DB로 돌아올 때마다 담당 컨설턴트·필터 선택지를 최신 계정 기준으로 다시 그립니다. */
-    if (index === 0) renderStores();
+    if (curTab === '#tabStores') renderStores();
     /* 양도 의뢰 탭을 열 때마다 비공개 Drive에서 최신 접수를 다시 받아옵니다. */
-    if (index === 3) sellLoad();
+    if (curTab === '#tabSell') sellLoad();
+    /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다. */
+    if (curTab === '#tabOwner') ownerLoad(false);
   }
 
   /* 최종관리자 전용 탭은 일반 컨설턴트 화면에서 아예 감춥니다. */
@@ -4821,6 +4828,430 @@
   }
 
   /* ---------------- boot ---------------- */
+  /* ---------------- 📞 점주 연락처 DB (비공개 Drive · ap-owner-contacts.json) ----------------
+     점주·담당자 전화번호는 공개 사이트(GitHub) 어느 파일에도 넣지 않고,
+     물건카드와 같은 비공개 Drive 폴더의 ap-owner-contacts.json 에만 저장합니다.
+     읽기(getOwnerContacts)·쓰기(saveOwnerContacts) 둘 다 Apps Script 의 CARD_SECRET_KEY
+     (=관리자 [알림 설정 → 물건카드 연동] 키) 검증을 통과해야 합니다.
+     이 화면은 연락처를 localStorage 에 남기지 않고, 탭을 열 때마다 Drive에서 받아
+     메모리에만 둡니다. */
+  var OWNER_SCHEMA = 'ap-owner-contacts/1';
+  var OWNER_FILE_LABEL = 'ap-owner-contacts.json';
+
+  function ownerGet() { return cardGet('getOwnerContacts', ''); }
+
+  function ownerNote(text, kind) {
+    var el = $('#ownerNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+
+  function ownerList() { return (state.owner && state.owner.contacts) || []; }
+
+  function ownerDigits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+
+  function ownerPhoneFmt(v) {
+    var d = ownerDigits(v);
+    if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    return String(v == null ? '' : v).trim();
+  }
+
+  function ownerPhones(c) {
+    return ((c && c.phones) || []).slice().sort(function (a, b) {
+      return Number(a.seq || 0) - Number(b.seq || 0);
+    });
+  }
+
+  function ownerPrimary(c) {
+    var arr = ownerPhones(c);
+    return arr.length ? arr[arr.length - 1].tel : '';
+  }
+
+  function ownerLoc(c) {
+    return [c.region, c.dong].filter(Boolean).join(' ');
+  }
+
+  function ownerToday() {
+    var s = todayStamp();
+    return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8);
+  }
+
+  function ownerMatches(c, q) {
+    if (!q) return true;
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var hay = [
+      c.brand, c.store, c.region, c.district, c.sido, c.dong, c.address,
+      c.ceo, c.manager, c.source, c.source_title, c.note,
+      ownerPhones(c).map(function (p) { return p.tel + ' ' + ownerDigits(p.tel); }).join(' ')
+    ].join(' ').toLowerCase();
+    return words.every(function (w) { return hay.indexOf(w) !== -1; });
+  }
+
+  function ownerCountLabel() {
+    return ownerList().length + '곳';
+  }
+
+  function ownerCardHtml(c) {
+    var phones = ownerPhones(c);
+    var primary = ownerPrimary(c);
+    var hist = phones.map(function (p, i) {
+      var label = (p.seq || (i + 1)) + '차';
+      var tip = [p.date, p.source, p.note].filter(Boolean).join(' · ');
+      return (i ? '<span class="oc-arrow">→</span>' : '') +
+        '<a class="oc-no" href="tel:' + esc(ownerDigits(p.tel)) + '" title="' + esc(tip) + '">' +
+        esc(label) + ' ' + esc(ownerPhoneFmt(p.tel)) + '</a>';
+    }).join('');
+    var people = [];
+    if (c.ceo) people.push('대표 <b>' + esc(c.ceo) + '</b>');
+    if (c.manager) people.push('담당 <b>' + esc(c.manager) + '</b>');
+    var meta = [];
+    if (c.posted_at) meta.push('최근 공고 ' + esc(c.posted_at));
+    if (c.source) meta.push(esc(c.source));
+    var srcLink = c.source_url
+      ? '<a href="' + esc(c.source_url) + '" target="_blank" rel="noopener">공고 원문 ↗</a>'
+      : '';
+    return '<article class="oc-card" data-id="' + esc(c.id) + '">' +
+      '<div class="oc-main">' +
+        '<div class="oc-title">' +
+          (c.brand ? '<span class="oc-brand">' + esc(c.brand) + '</span>' : '') +
+          '<b>' + esc(c.store || '(매장명 없음)') + '</b>' +
+          (ownerLoc(c) ? '<span class="oc-loc">' + esc(ownerLoc(c)) + '</span>' : '') +
+        '</div>' +
+        (c.address ? '<p class="oc-addr">' + esc(c.address) + '</p>' : '') +
+        (people.length ? '<div class="oc-people"><span>' + people.join('</span><span>') + '</span></div>' : '') +
+        (meta.length || srcLink ? '<div class="oc-meta"><span>' + meta.join('</span><span>') + '</span>' + srcLink + '</div>' : '') +
+        (c.note ? '<p class="oc-note">' + esc(c.note) + '</p>' : '') +
+      '</div>' +
+      '<div class="oc-side">' +
+        (primary
+          ? '<a class="oc-call" href="tel:' + esc(ownerDigits(primary)) + '">📞 ' + esc(ownerPhoneFmt(primary)) + '</a>'
+          : '<span class="oc-note">번호 없음</span>') +
+        (hist ? '<div class="oc-history">' + hist + '</div>' : '') +
+        '<div class="oc-actions">' +
+          '<button type="button" data-oc="edit" data-id="' + esc(c.id) + '">수정</button>' +
+          '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
+          '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function ownerRender() {
+    var box = $('#ownerList');
+    if (!box) return;
+    var input = $('#ownerSearch');
+    var q = (input && input.value ? String(input.value) : '').trim();
+    var all = ownerList();
+    var list = all.filter(function (c) { return ownerMatches(c, q); });
+    var countEl = $('#ownerCountLabel');
+    if (countEl) countEl.textContent = (q ? '검색 ' + list.length + ' / 전체 ' + all.length : all.length) + '곳';
+    var tabEl = $('#tabOwnerCount');
+    if (tabEl) tabEl.textContent = String(all.length);
+    var empty = $('#ownerEmpty');
+    if (empty) {
+      empty.hidden = !!list.length;
+      var strong = empty.querySelector('strong');
+      if (strong) strong.textContent = q ? '검색 결과가 없습니다' : '아직 등록된 점주 연락처가 없습니다';
+    }
+    box.innerHTML = list.map(ownerCardHtml).join('');
+  }
+
+  function ownerLoad(force) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      ownerNote('연동 설정이 없어 점주 연락처를 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 웹 앱 주소와 연동 키를 저장해 주세요.', 'err');
+      ownerRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.owner.busy && state.owner.pending) return state.owner.pending;
+    state.owner.busy = true;
+    ownerNote('비공개 Drive에서 점주 연락처를 확인하는 중…');
+    var p = ownerGet().then(function (r) {
+      state.owner.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        state.owner.contacts = Array.isArray(d.contacts) ? d.contacts : [];
+        state.owner.source_note = d.source_note || '';
+        state.owner.updated = r.updated || d.updated_at || '';
+        state.owner.fileId = r.fileId || '';
+        state.owner.loaded = true;
+        ownerRender();
+        ownerNote(ownerList().length + '곳 · 비공개 Drive ' + OWNER_FILE_LABEL +
+          (state.owner.updated ? ' (' + kst(state.owner.updated, true) + ' 기준)' : ' (파일 없음 — 저장하면 만들어집니다)'));
+      } else {
+        var why = (r && r.reason) || 'error';
+        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+          : why === 'unknown_action' ? 'Apps Script에 점주 연락처 기능(새 버전)이 아직 배포되지 않았습니다.'
+          : why === 'no-secret' ? '연동 키가 저장되지 않았습니다. [알림 설정 → 물건카드 연동]에 키를 넣어 주세요.'
+          : why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.'
+          : '점주 연락처를 받지 못했습니다 (' + why + ').';
+        ownerNote(msg, 'err');
+        ownerRender();
+      }
+      return r;
+    });
+    state.owner.pending = p;
+    return p;
+  }
+
+  function ownerSaveAll(payload) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    var body = { action: 'saveOwnerContacts', key: cfg.secret, saved_at: new Date().toISOString(), data: payload };
+    return fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = safeParse(t);
+        if (j && typeof j === 'object') return j;
+        return { ok: false, reason: 'HTTP ' + res.status };
+      });
+    }).catch(function (err) {
+      return { ok: false, reason: 'network', message: String((err && err.message) || err) };
+    });
+  }
+
+  function ownerPersist(doneMsg, before) {
+    var form = $('#ownerForm');
+    var btn = form ? $('button[type="submit"]', form) : null;
+    var msg = $('#ownerFormMsg');
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    ownerNote('비공개 Drive에 저장하는 중…');
+    return ownerSaveAll({
+      schema: OWNER_SCHEMA,
+      source_note: state.owner.source_note || '',
+      contacts: state.owner.contacts
+    }).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = '저장'; }
+      if (r && r.ok) {
+        toast(doneMsg + ' 비공개 Drive에 저장했습니다.');
+        ownerCloseForm();
+        return ownerLoad(true);
+      }
+      if (before) { state.owner.contacts = before; ownerRender(); }
+      var why = (r && r.reason) || 'error';
+      var text = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+        : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
+        : why === 'no-secret' ? '연동 키가 없습니다. [알림 설정 → 물건카드 연동]에 키를 저장해 주세요.'
+        : '저장하지 못했습니다 (' + why + ').';
+      if (msg) { msg.textContent = text; msg.hidden = false; }
+      ownerNote(text, 'err');
+      return r;
+    });
+  }
+
+  function ownerCloseForm() {
+    var form = $('#ownerForm');
+    if (form) form.hidden = true;
+    state.ownerEditId = null;
+    var msg = $('#ownerFormMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+  }
+
+  function ownerOpenForm(id, focusPhone) {
+    var form = $('#ownerForm');
+    if (!form) return;
+    var c = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
+    state.ownerEditId = c ? c.id : null;
+    var title = $('#ownerFormTitle');
+    if (title) title.textContent = c ? '점주 연락처 수정 · ' + (c.store || '') : '점주 연락처 추가';
+    var region = c ? String(c.region || '') : '';
+    var parts = region.split(/\s+/).filter(Boolean);
+    $('#ocSido').value = c ? (c.sido || parts[0] || '') : '서울';
+    $('#ocDistrict').value = c ? (c.district || parts.slice(1).join(' ') || '') : '';
+    $('#ocBrand').value = c ? (c.brand || '') : '컴포즈커피';
+    $('#ocStore').value = c ? (c.store || '') : '';
+    $('#ocDong').value = c ? (c.dong || '') : '';
+    $('#ocAddress').value = c ? (c.address || '') : '';
+    $('#ocCeo').value = c ? (c.ceo || '') : '';
+    $('#ocManager').value = c ? (c.manager || '') : '';
+    $('#ocPosted').value = c ? (c.posted_at || '') : '';
+    $('#ocSource').value = c ? (c.source || '') : '알바몬';
+    $('#ocUrl').value = c ? (c.source_url || '') : '';
+    $('#ocMemo').value = c ? (c.note || '') : '';
+    var phone = $('#ocPhone');
+    phone.value = '';
+    phone.placeholder = c
+      ? '새 번호를 넣으면 ' + (ownerPhones(c).length + 1) + '차로 쌓입니다'
+      : '010-0000-0000';
+    var msg = $('#ownerFormMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    form.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var focusEl = focusPhone ? phone : $('#ocStore');
+    if (focusEl) focusEl.focus({ preventScroll: true });
+  }
+
+  function ownerSubmit(e) {
+    if (e) e.preventDefault();
+    var msg = $('#ownerFormMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    function fail(text) { if (msg) { msg.textContent = text; msg.hidden = false; } }
+
+    var store = val('#ocStore');
+    var phoneRaw = val('#ocPhone');
+    var id = state.ownerEditId;
+    var existing = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
+    if (!store) { fail('매장명을 입력해 주세요.'); return; }
+    if (phoneRaw && ownerDigits(phoneRaw).length < 8) { fail('전화번호를 확인해 주세요.'); return; }
+    if (!existing && !phoneRaw) { fail('전화번호를 입력해 주세요. 첫 번호가 1차 이력이 됩니다.'); return; }
+
+    var fields = {
+      brand: val('#ocBrand'),
+      store: store,
+      sido: val('#ocSido'),
+      district: val('#ocDistrict'),
+      dong: val('#ocDong'),
+      address: val('#ocAddress'),
+      ceo: val('#ocCeo'),
+      manager: val('#ocManager'),
+      posted_at: val('#ocPosted'),
+      source: val('#ocSource'),
+      source_url: val('#ocUrl'),
+      note: val('#ocMemo')
+    };
+    fields.region = [fields.sido, fields.district].filter(Boolean).join(' ') || (existing && existing.region) || '';
+
+    var before = JSON.parse(JSON.stringify(state.owner.contacts));
+    var nextPhone = null;
+    if (phoneRaw) {
+      var seq = existing ? (ownerPhones(existing).length + 1) : 1;
+      nextPhone = { seq: seq, tel: ownerPhoneFmt(phoneRaw), date: ownerToday(), source: fields.source || '', note: existing ? '관리자 추가' : '최초 수집' };
+    }
+
+    if (existing) {
+      var list = state.owner.contacts.slice();
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) { if (list[i].id === existing.id) { idx = i; break; } }
+      var merged = {};
+      Object.keys(existing).forEach(function (k) { merged[k] = existing[k]; });
+      Object.keys(fields).forEach(function (k) { merged[k] = fields[k]; });
+      merged.updated_at = new Date().toISOString();
+      if (nextPhone) merged.phones = ownerPhones(existing).concat([nextPhone]);
+      if (idx >= 0) list[idx] = merged;
+      state.owner.contacts = list;
+      ownerRender();
+      ownerPersist('수정했습니다.', before);
+      return;
+    }
+
+    var maxN = 0;
+    state.owner.contacts.forEach(function (c) {
+      var m = /^OC-(\d+)$/.exec(String(c.id || ''));
+      if (m) maxN = Math.max(maxN, Number(m[1]));
+    });
+    var nowIso = new Date().toISOString();
+    var rec = {
+      id: 'OC-' + ('000' + (maxN + 1)).slice(-4),
+      brand: fields.brand,
+      store: fields.store,
+      sido: fields.sido,
+      district: fields.district,
+      region: fields.region,
+      dong: fields.dong,
+      address: fields.address,
+      ceo: fields.ceo,
+      manager: fields.manager,
+      phones: nextPhone ? [nextPhone] : [],
+      posted_at: fields.posted_at,
+      source: fields.source,
+      source_title: '',
+      source_url: fields.source_url,
+      note: fields.note,
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+    state.owner.contacts = state.owner.contacts.concat([rec]);
+    ownerRender();
+    ownerPersist('추가했습니다.', before);
+  }
+
+  function ownerDelete(id) {
+    var c = ownerList().filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var ok = window.confirm('[' + (c.store || id) + '] 연락처를 삭제할까요?\n비공개 Drive 파일에서도 지워집니다(Drive 버전 기록에는 남습니다).');
+    if (!ok) return;
+    var before = state.owner.contacts;
+    state.owner.contacts = before.filter(function (x) { return x.id !== id; });
+    ownerRender();
+    ownerPersist('삭제했습니다.', before);
+  }
+
+  function ownerDownloadCsv() {
+    var input = $('#ownerSearch');
+    var q = (input && input.value ? String(input.value) : '').trim();
+    var list = ownerList().filter(function (c) { return ownerMatches(c, q); });
+    if (!list.length) {
+      toast(ownerList().length ? '검색 결과가 없습니다. 검색어를 비우고 다시 시도해 주세요.' : '내려받을 점주 연락처가 없습니다.');
+      return;
+    }
+    var head = ['번호', '브랜드', '매장명', '지역', '동', '주소', '대표자', '담당자', '대표 전화', '번호 이력', '최근 공고일', '출처', '공고 URL', '메모', '등록일', '수정일'];
+    var rows = list.map(function (c) {
+      var phones = ownerPhones(c);
+      return [
+        c.id || '',
+        c.brand || '',
+        c.store || '',
+        c.region || '',
+        c.dong || '',
+        c.address || '',
+        c.ceo || '',
+        c.manager || '',
+        ownerPrimary(c),
+        phones.map(function (p, i) { return (p.seq || (i + 1)) + '차 ' + ownerPhoneFmt(p.tel) + (p.date ? ' (' + p.date + ')' : ''); }).join(' / '),
+        c.posted_at || '',
+        c.source || '',
+        c.source_url || '',
+        c.note || '',
+        c.created_at || '',
+        c.updated_at || ''
+      ].map(csvCell).join(',');
+    });
+    saveCsv('ap-owner-contacts-' + todayStamp() + '.csv', head, rows);
+    toast(list.length + '곳을 CSV로 내려받았습니다. 엑셀에서 바로 열립니다.');
+  }
+
+  function initOwner() {
+    var sync = $('#btnOwnerSync');
+    if (sync) sync.addEventListener('click', function () {
+      sync.disabled = true;
+      ownerLoad(true).then(function () { setTimeout(function () { sync.disabled = false; }, 300); });
+    });
+    var csv = $('#btnOwnerCsv');
+    if (csv) csv.addEventListener('click', ownerDownloadCsv);
+    var add = $('#btnOwnerNew');
+    if (add) add.addEventListener('click', function () { ownerOpenForm(null, false); });
+    var search = $('#ownerSearch');
+    if (search) search.addEventListener('input', ownerRender);
+    var reset = $('#ownerSearchReset');
+    if (reset) reset.addEventListener('click', function () {
+      if (search) search.value = '';
+      ownerRender();
+      if (search) search.focus();
+    });
+    var form = $('#ownerForm');
+    if (form) form.addEventListener('submit', ownerSubmit);
+    var close = $('#ownerFormClose');
+    if (close) close.addEventListener('click', ownerCloseForm);
+    var cancel = $('#ownerFormCancel');
+    if (cancel) cancel.addEventListener('click', ownerCloseForm);
+    var list = $('#ownerList');
+    if (list) list.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-oc]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      var act = btn.getAttribute('data-oc');
+      if (act === 'edit') ownerOpenForm(id, false);
+      else if (act === 'phone') ownerOpenForm(id, true);
+      else if (act === 'del') ownerDelete(id);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -4837,6 +5268,7 @@
     initCardModal();
     initFormCard();
     initCardSettings();
+    initOwner();
     initPwModal();
     initAccountsPanel();
     renderAccounts();
