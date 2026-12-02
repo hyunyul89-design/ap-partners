@@ -3860,6 +3860,32 @@ def update_index_trust(listings: list, as_of: str) -> bool:
     return False
 
 
+# ---------------------------------------------------------------- index listing count
+def update_index_listing_count(total: int) -> bool:
+    """메인 index.html 목록 제목 옆 건수(#listingCount)와 목록 줄의 '전체 N곳'
+    (#listBarTotal) 초기값을 등록 데이터의 점포 수로 맞춥니다.
+
+    두 값은 app.js 가 목록을 그리면서 다시 채우지만, HTML 원문에 남은 옛 숫자가
+    로딩 찰나에 그대로 보입니다(예: '실사 마친 점포 12곳' → 145곳). 생성기가
+    데이터를 읽어 늘 같은 숫자로 맞춰 두면 매물이 늘어도 원문이 뒤처지지 않습니다."""
+    if not INDEX_FILE.exists():
+        return False
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    new_source, head_n = re.subn(
+        r'(<em class="head-count" id="listingCount">)\d+(</em>)',
+        lambda m: f"{m.group(1)}{total}{m.group(2)}", source)
+    new_source, bar_n = re.subn(
+        r'(<b id="listBarTotal">)\d+(</b>)',
+        lambda m: f"{m.group(1)}{total}{m.group(2)}", new_source)
+    if head_n != 1 or bar_n != 1:
+        print(f"⚠ index.html 점포 수 초기값을 찾지 못했습니다 "
+              f"(head-count {head_n}곳 · listBarTotal {bar_n}곳)")
+    if new_source != source:
+        INDEX_FILE.write_text(new_source, encoding="utf-8")
+        return True
+    return False
+
+
 # ---------------------------------------------------------------- llms.txt
 def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
                    data_version: str = "") -> str:
@@ -4128,6 +4154,8 @@ def main() -> int:
         print("index.html 점포 상세 링크 갱신")
     if update_index_trust(listings, today):
         print("index.html 신뢰 신호 갱신")
+    if update_index_listing_count(len(listings)):
+        print("index.html 점포 수 초기값 갱신")
     if update_index_region_board(rgs):
         print("index.html 지역 허브 링크 갱신")
     if missing:
