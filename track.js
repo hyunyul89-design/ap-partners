@@ -9,6 +9,12 @@
    - 관리자 기기(admin.html 에서 관리자로 로그인한 브라우저)는 통계에서 빠집니다.
      admin.js 가 같은 localStorage 에 'apExcludeTrack' = '1' 을 남기면,
      이 파일이 맨 먼저 그 값을 확인해 GA4·자체 카운터 모두 켜지 않고 빠져나갑니다.
+   - 카톡·인스타·스레드·네이버 앱처럼 인앱 브라우저는 localStorage 가 비어 있어 그 표시가
+     없습니다. 그래서 이 기기의 공인 IP 를 한 번 조회해 함께 보내고, Apps Script 가
+     비공개 Drive 의 관리자 접속 기록(ap-admin-access-logs.json)에 있는 IP 와 같으면
+     그 방문을 아예 세지 않습니다(비교는 서버에서만 — 이 공개 파일에는 IP 가 없습니다).
+     IP 조회가 1.2초 안에 끝나지 않거나 실패하면 IP 없이 보내 일반 방문으로 셉니다.
+     조회한 IP 는 이 탭(sessionStorage)에만 두고 사이트 통계 파일에는 저장하지 않습니다.
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,6 +32,8 @@
   var GA_ID = 'G-Q4YKFMB8J3';
   var STATS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
   var VID_KEY = 'apVisitorId';
+  var IP_CACHE_KEY = 'apClientIp';
+  var IP_LOOKUP_MS = 1200;
   var BOT_RE = /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|preview|scrapy|httpclient/i;
 
   var ua = navigator.userAgent || '';
@@ -77,6 +85,70 @@
         cache: 'no-store'
       });
     } catch (e2) { }
+  }
+
+  /* ---------- 관리자 IP 확인용 공인 IP (인앱 브라우저 대비) ----------
+     한 세션에 한 번만 조회하고, 결과(실패 포함)를 sessionStorage 에 둡니다.
+     이 값은 trackVisit 요청에 'ip' 로 실려 서버에서 관리자 접속 기록과 비교된 뒤 버려집니다. */
+  function cachedIp() {
+    try {
+      var v = sessionStorage.getItem(IP_CACHE_KEY);
+      return v === null ? null : String(v);
+    } catch (e) { return null; }
+  }
+
+  function storeIp(ip) {
+    try { sessionStorage.setItem(IP_CACHE_KEY, ip || ''); } catch (e) { }
+  }
+
+  function ipJson(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false, timer = null, ctrl = null;
+      function finish(v) { if (done) return; done = true; if (timer) clearTimeout(timer); resolve(v); }
+      try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) { ctrl = null; }
+      timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) { /* 무시 */ } }
+        finish('');
+      }, ms);
+      var opt = { cache: 'no-store' };
+      if (ctrl) opt.signal = ctrl.signal;
+      fetch(url, opt)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { finish((j && j.ip) ? String(j.ip) : ''); })
+        .catch(function () { finish(''); });
+    });
+  }
+
+  /* IPv6 로 접속한 기기는 IPv6 주소로 알려 주는 api64 를 먼저 봅니다(관리자 기록과 같은 형식). */
+  function lookupIp() {
+    return ipJson('https://api64.ipify.org?format=json', IP_LOOKUP_MS).then(function (ip) {
+      if (ip) return ip;
+      return ipJson('https://api.ipify.org?format=json', IP_LOOKUP_MS);
+    });
+  }
+
+  var ipPromise = null;
+  function ipReady() {
+    var c = cachedIp();
+    if (c !== null) return Promise.resolve(c);
+    if (!ipPromise) {
+      ipPromise = lookupIp().then(function (ip) {
+        storeIp(ip || '');
+        return ip || '';
+      }).catch(function () {
+        storeIp('');
+        return '';
+      });
+    }
+    return ipPromise;
+  }
+
+  /* IP 확인(최대 1.2초) 뒤에 보냅니다. 실패해도 그대로 보내 일반 방문으로 집계됩니다. */
+  function sendWithIp(payload) {
+    ipReady().then(function (ip) {
+      if (ip) payload.ip = ip;
+    }).catch(function () { /* IP 없이 보냄 */ })
+      .then(function () { send(payload); });
   }
 
   function sessionOnce(key) {
@@ -153,17 +225,20 @@
       /* 유입 경로는 한 세션에서 처음 열린 페이지 기준으로 한 번만 —
          사이트 안을 돌아다닌 페이지까지 유입으로 세지 않도록 합니다. */
       if (sessionOnce('apSource')) payload.src = detectSource();
-      send(payload);
+      sendWithIp(payload);
     },
     /* 점포 상세(모달) 열기 — app.js 가 부릅니다. */
     listing: function (code) {
       code = String(code || '').toUpperCase();
       if (!/^AP-[0-9]{3,4}$/.test(code)) return;
       if (!sessionOnce('apSeen:' + code)) return;
-      send({ action: 'trackVisit', vid: vid, ua: ua.slice(0, 300), code: code, path: location.pathname });
+      sendWithIp({ action: 'trackVisit', vid: vid, ua: ua.slice(0, 300), code: code, path: location.pathname });
     }
   };
   window.apTrack = apTrack;
+
+  /* 첫 방문 기록을 기다리지 않도록 IP 조회를 미리 시작해 둡니다(결과는 세션에 캐시). */
+  ipReady();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', apTrack.visit, { once: true });

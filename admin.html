@@ -23,6 +23,7 @@
   .apv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 12px; }
   .apv-head h2 { margin: 0; font-size: 15px; color: #0F1F38; letter-spacing: -.01em; }
   .apv-head p { flex: 1 1 240px; margin: 0; font-size: 12px; color: #6b7688; }
+  .apv-excl { margin: -6px 0 12px; font-size: 12px; font-weight: 600; color: #7a5c14; }
   .apv-refresh { margin-left: auto; padding: 6px 12px; font-size: 12px; }
   .apv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .apv-card { padding: 12px 14px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 12px; }
@@ -209,6 +210,7 @@
           <p id="visitorNote">비공개 Drive의 방문 기록을 확인하는 중…</p>
           <button class="btn btn-quiet apv-refresh" type="button" id="btnVisitorRefresh">새로고침</button>
         </div>
+        <p class="apv-excl" id="visitorExcl">🛡️ 관리자 접속 기록에 남은 최근 IP(카톡·인스타 등 인앱 브라우저 포함)는 방문자·유입 경로·인기 점포 집계에서 자동 제외됩니다.</p>
         <div class="apv-cards">
           <div class="apv-card hero"><span>오늘 방문자</span><b id="vToday">—</b></div>
           <div class="apv-card"><span>어제 방문자</span><b id="vYesterday">—</b></div>

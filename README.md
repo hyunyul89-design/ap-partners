@@ -208,6 +208,11 @@ var LEAD_ENDPOINT = '';   // 예: https://script.google.com/macros/s/xxxx/exec
   - 최근 300건만 보관하고 오래된 기록은 자동으로 지웁니다. 같은 id 는 중복 저장하지 않아, 응답을 못 읽어 한 번 더 보내도 두 줄이 되지 않습니다.
   - 지역은 IP 기반 추정 위치(통신사·기지국 기준)라 실제 위치와 다를 수 있습니다. 화면에도 그 문구를 짧게 표시합니다.
   - 공개 저장소에는 IP·기록을 한 건도 넣지 않습니다. 앱 코드는 `docs/apps-script-admin-access-logs.gs`.
+* **관리자 IP 자동 제외(2026-12-02 신규)**: 카톡·인스타·스레드·네이버 앱 같은 **인앱 브라우저**는 `localStorage`가 비어 있어 `apExcludeTrack` 표시가 없고, 그래서 대표님 방문이 손님 방문(`직접 접속` 등)으로 섞였습니다. 이제 `track.js`가 이 기기의 공인 IP를 한 번 조회(`api64.ipify.org` → `api.ipify.org`, 각 1.2초 제한)해 `trackVisit`에 실어 보내고, Apps Script(`visitor-stats.gs`)가 비공개 Drive `ap-admin-access-logs.json`의 **성공 접속 IP(최근 7일 + 가장 최근 성공 1건)**와 같으면 그 방문을 **방문자 수·유입 경로·인기 점포 모두에서 세지 않습니다**.
+  - IPv6는 앞 64비트(통신사·회선 단위), IPv4는 정확히 일치할 때만 제외합니다 — 인앱 브라우저가 사생활 보호 주소로 뒤쪽을 바꿔도 같은 회선이면 잡힙니다.
+  - IP 조회가 실패하거나 1.2초를 넘기면 IP 없이 보내 **일반 손님 방문으로 정상 집계**합니다(fail-open). 페이지 로딩도 막지 않습니다.
+  - 방문 IP는 비교에만 쓰고 `ap-visitor-stats.json`에 저장하지 않습니다. 공개 소스에는 IP를 하드코딩하지 않고 비교는 서버에서만 합니다. 기존 `localStorage` 방식(`apExcludeTrack`)도 그대로 둬 이중으로 막습니다.
+  - `/admin` 방문자 영역에 "관리자 접속 기록에 남은 최근 IP(카톡·인스타 등 인앱 브라우저 포함)는 방문자·유입 경로·인기 점포 집계에서 자동 제외됩니다"라고 표시합니다.
 
 ### 브라우저 저장 키
 
@@ -233,6 +238,7 @@ var LEAD_ENDPOINT = '';   // 예: https://script.google.com/macros/s/xxxx/exec
 | `apWaitlistCache` | 대기 손님·사이트 접수 화면 캐시(비공개 Drive의 사본). 관리자 브라우저에만 저장 |
 | `apWaitlistPending` | 비공개 Drive 저장이 실패했을 때 다시 보낼 변경 대기열(다음 동기화 때 자동 재전송) |
 | `apAccessLoggedSession` | 이 브라우저 세션에서 접속 기록을 이미 남겼다는 표시(새로고침 때 중복 기록 방지). 값은 시각만 있고 IP는 저장하지 않습니다 |
+| `apClientIp` (sessionStorage) | 관리자 IP 확인용으로 한 세션에 한 번 조회한 공인 IP. 서버가 관리자 접속 기록과 비교한 뒤 버리며, 방문 통계 파일에는 저장하지 않습니다. 조회 실패는 빈 값으로 기억합니다 |
 
 ## 대기 손님 조건 DB · 자동 매칭 (2026-11-28 신규)
 

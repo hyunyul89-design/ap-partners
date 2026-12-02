@@ -1,54 +1,31 @@
-/**
- * ============================================================================
- *  AP파트너 · 사이트 방문자·인기 점포 카운터 — Google Apps Script
- *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats)
- *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
- *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
- *  작성: 2026-11-29
- * ============================================================================
- *
- *  [무엇을 하나]
- *   1) 공개 페이지(index.html · brands/ · stores/ …)의 track.js 가 페이지 접속 1회와
- *      점포 상세 열기 1회를 가볍게 보내면, 날짜별 방문자(순 방문자·페이지뷰)와
- *      점포별 조회수, 날짜별 유입 경로(utm_source · referrer)를 비공개 Drive 에 쌓습니다.
- *      봇(User-Agent)은 서버에서도 걸러냅니다.
- *   2) 관리자 페이지(admin.html) 로그인 뒤 getStats 로 오늘·어제·누적 방문자,
- *      인기 점포 TOP 5, 최근 7일 유입 경로 합계(sources7d)를 읽어 갑니다.
- *      (키 필요 — 기존 CARD_SECRET_KEY 그대로)
- *
- *  [어디에 저장하나]
- *   비공개 Drive 폴더 AP파트너_물건카드_비공개 (CARD_DRIVE_FOLDER_ID)
- *     · ap-visitor-stats.json — 기존 대기 손님·양도 의뢰·지점명 파일과 완전히 별도
- *   공개 저장소에는 방문 기록·IP 를 두지 않습니다. 저장하는 값은
- *   날짜별 페이지뷰 수, 날짜별 방문자 식별자(브라우저가 만든 임의 문자열), 점포별 조회수,
- *   날짜별 유입 경로 키(blog1·naver_search 같은 짧은 문자열)의 건수뿐입니다.
- *
- *  [적용 방법]
- *   1) Apps Script 편집기 → [파일 추가 → 스크립트] → 이름 `visitor-stats` → 이 파일 전체 붙여넣기
- *   2) Code.gs 의 doPost 안, `if (body && body.action === 'saveCard') …` 다음 줄에
- *          if (body && body.action === 'trackVisit') return apvTrackVisit_(body);
- *      를 넣습니다. (텔레그램 전송 코드는 그대로)
- *   3) Code.gs 의 doGet 안, `if (action === 'getBranches') …` 다음 줄에
- *          if (action === 'getStats') return apvDoGet_(p, cb);
- *      를 넣습니다.
- *   4) 저장 → [배포] → [배포 관리] → 연필 → 버전 [새 버전] → [배포]
- *
- *  [사이트가 부르는 것]
- *   POST  { action:'trackVisit', vid, code, path, ua, ref, src } → { ok:true }     (키 없음, 공개)
- *   GET   ?action=getStats&key=…    → { ok, today, yesterday, total, listings:[…],
- *                                       sources7d:[{ source, count }, …] }
- * ==========================================================================*/
-
+/* AP파트너 · 방문자·인기 점포 카운터 (2026-11-29 / 2026-12-02 관리자 IP 자동 제외)
+ * 저장: 비공개 Drive AP파트너_물건카드_비공개 / ap-visitor-stats.json
+ * POST {action:'trackVisit', vid, code, path, ua, src, ip}  → 공개 1회 기록(키 없음·봇 제외)
+ * GET  ?action=getStats&key=…                               → 관리자 집계(키 필요 · sources7d 포함)
+ * 유입 경로: POST 의 src(utm_source·referrer 로 판별한 짧은 키)를 날짜별 sources 로 쌓고,
+ *            getStats 가 최근 7일 합계 sources7d 를 내려 줍니다.
+ * 관리자 IP 자동 제외 (2026-12-02):
+ *   같은 폴더의 ap-admin-access-logs.json 에 남은 '성공' 접속 IP 와 방문 IP 가 같으면
+ *   그 방문은 방문자 수·유입 경로·인기 점포 어디에도 세지 않습니다. 카톡·인스타·스레드·
+ *   네이버 앱처럼 localStorage 표시('apExcludeTrack')가 비어 있는 인앱 브라우저까지 막기 위해
+ *   서버에서 IP 로 한 번 더 거릅니다. 접속 기록 파일을 못 읽거나 형식이 깨졌으면 일반 방문으로
+ *   셉니다(fail-open). 방문 IP 는 비교에만 쓰고 통계 파일에는 저장하지 않습니다.
+ * Code.gs: doGet 의 getBranches 다음 줄  if (action === 'getStats') return apvDoGet_(p, cb);
+ *          doPost 의 saveCard 다음 줄   if (body && body.action === 'trackVisit') return apvTrackVisit_(body);
+ */
 var APV_FILE = 'ap-visitor-stats.json';
 var APV_LOCK_MS = 12000;        // 동시 접속이 몰려도 순서대로 기록
 var APV_KEEP_DAYS = 200;        // 날짜별 기록 보관 일수
 var APV_MAX_DAILY_VIDS = 5000;  // 하루 방문자 식별자 상한(넘으면 그날 순 방문자는 이 값으로 고정)
 var APV_MAX_UVIDS = 20000;      // 누적 순 방문자 식별자 상한
-var APV_MAX_SOURCES = 40;       // 하루 유입 경로 키 상한(넘으면 etc 로 합칩니다 — 이상한 키로 파일이 커지는 것 방지)
+var APV_MAX_SOURCES = 40;       // 하루 유입 경로 키 상한(넘으면 etc 로 합칩니다)
 
-/* ---------------------------------------------------------------------------
- *  공개 기록 — track.js 가 sendBeacon / fetch(keepalive) 로 보냅니다.
- * -------------------------------------------------------------------------*/
+/* 관리자 접속 기록 연동 — 파일 이름은 admin-access-logs.gs 의 ADMIN_ACCESS_FILE 과 같습니다. */
+var APV_ADMIN_FILE = 'ap-admin-access-logs.json';
+var APV_ADMIN_KEEP_DAYS = 7;    // 최근 7일 성공 접속 IP + 가장 최근 성공 IP 1건
+var APV_ADMIN_CACHE_KEY = 'apvAdminIpRules1';
+var APV_ADMIN_CACHE_SEC = 300;
+
 function apvTrackVisit_(body) {
   body = body || {};
   if (apvIsBot_(body.ua)) return cardJson_({ ok: true, skipped: 'bot' });
@@ -58,6 +35,11 @@ function apvTrackVisit_(body) {
   var code = apvCode_(body.code);
   var path = String(body.path || '').slice(0, 120);
   var src = apvSrc_(body.src);
+
+  /* 관리자 IP(접속 기록에 남은 IP)로 들어온 방문은 아무 데도 세지 않고 끝냅니다.
+     IP 확인이 실패하면 그냥 일반 방문으로 집계합니다(손님 통계·페이지 로딩을 막지 않음). */
+  var ip = apvIpRaw_(body.ip);
+  if (ip && apvIsAdminIp_(ip)) return cardJson_({ ok: true, skipped: 'admin_ip' });
 
   var lock = LockService.getScriptLock();
   try { lock.waitLock(APV_LOCK_MS); } catch (e) { /* 잠금을 못 잡아도 기록은 진행 */ }
@@ -70,7 +52,7 @@ function apvTrackVisit_(body) {
     if (!d.listings) d.listings = {};
     if (!d.sources || typeof d.sources !== 'object') d.sources = {};
 
-    d.pv = Number(d.pv || 0) + (code ? 0 : 1);   /* 점포 조회는 pv 에 넣지 않습니다 */
+    d.pv = Number(d.pv || 0) + (code ? 0 : 1);
     if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
 
     var seen = st.uvids.indexOf(vid) !== -1;
@@ -81,7 +63,7 @@ function apvTrackVisit_(body) {
       st.listings[code] = Number(st.listings[code] || 0) + 1;
     }
 
-    /* 유입 경로 — 페이지 방문(trackVisit)에만 셉니다. 점포 조회에는 싣지 않습니다. */
+    /* 유입 경로 — 페이지 방문에만 셉니다(점포 조회에는 싣지 않음). */
     if (!code && src) {
       if (!d.sources[src] && Object.keys(d.sources).length >= APV_MAX_SOURCES) src = 'etc';
       d.sources[src] = Number(d.sources[src] || 0) + 1;
@@ -104,9 +86,6 @@ function apvTrackVisit_(body) {
   }
 }
 
-/* ---------------------------------------------------------------------------
- *  관리자 조회 — 로그인 뒤 admin.html 이 getStats 로 읽습니다.
- * -------------------------------------------------------------------------*/
 function apvDoGet_(p, cb) {
   if (!cardKeyOk_(p && p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
   var st = apvRead_();
@@ -139,17 +118,17 @@ function apvDoGet_(p, cb) {
     return a.code < b.code ? -1 : 1;
   });
 
-  /* 최근 7일(오늘 포함) 유입 경로 합계 — 건수가 많은 순 */
+  /* 최근 7일(오늘 포함) 유입 경로 합계 — 건수 많은 순 */
   var srcTotals = {};
   Object.keys(st.days).forEach(function (k) {
     if (k < weekStart || k > today) return;
     var S = (st.days[k] && st.days[k].sources) || {};
-    Object.keys(S).forEach(function (src) {
-      srcTotals[src] = Number(srcTotals[src] || 0) + Number(S[src] || 0);
+    Object.keys(S).forEach(function (s) {
+      srcTotals[s] = Number(srcTotals[s] || 0) + Number(S[s] || 0);
     });
   });
-  var sources7d = Object.keys(srcTotals).map(function (src) {
-    return { source: src, count: srcTotals[src] };
+  var sources7d = Object.keys(srcTotals).map(function (s) {
+    return { source: s, count: srcTotals[s] };
   }).sort(function (a, b) {
     if (b.count !== a.count) return b.count - a.count;
     return a.source < b.source ? -1 : 1;
@@ -164,6 +143,10 @@ function apvDoGet_(p, cb) {
     };
   };
 
+  /* 지금 자동 제외 중인 관리자 IP 규칙 수 — 관리자 화면이 '자동 제외 중'을 확인할 때 씁니다. */
+  var ruleCount = 0;
+  try { ruleCount = apvAdminIpRules_().length; } catch (e) { ruleCount = 0; }
+
   return cardOut_({
     ok: true,
     updated: st.updated_at || '',
@@ -172,13 +155,11 @@ function apvDoGet_(p, cb) {
     total: { visitors: st.uvids.length, pv: Number(st.total_pv || 0), since: st.since || '' },
     week: { from: weekStart, to: today, days: 7 },
     sources7d: sources7d,
-    listings: rows.slice(0, 20)
+    listings: rows.slice(0, 20),
+    excluded_admin_ips: ruleCount
   }, cb);
 }
 
-/* ---------------------------------------------------------------------------
- *  파일 읽기·쓰기 (물건카드와 같은 비공개 폴더)
- * -------------------------------------------------------------------------*/
 function apvRead_() {
   var st = null;
   var folder = cardFolder_();
@@ -230,9 +211,118 @@ function apvTrim_(st) {
   });
 }
 
-/* ---------------------------------------------------------------------------
- *  작은 도구들
- * -------------------------------------------------------------------------*/
+/* ─────────────────────────── 관리자 IP 자동 제외 ───────────────────────────
+   접속 기록(ap-admin-access-logs.json)의 성공 기록에서 최근 7일 IP 와 가장 최근 성공 IP 를
+   뽑아 둡니다. 결과는 스크립트 캐시에 5분 두고, 관리자 로그가 새로 쌓이면
+   admin-access-logs.gs 가 이 캐시를 지웁니다(다음 방문부터 바로 반영). */
+function apvAdminIpRules_() {
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  if (cache) {
+    try {
+      var hit = cache.get(APV_ADMIN_CACHE_KEY);
+      if (hit) return JSON.parse(hit);
+    } catch (e2) { /* 캐시를 못 읽으면 직접 확인 */ }
+  }
+  var rules = [];
+  try { rules = apvAdminIpRulesBuild_(); } catch (e3) { rules = []; }
+  if (cache) {
+    try { cache.put(APV_ADMIN_CACHE_KEY, JSON.stringify(rules), APV_ADMIN_CACHE_SEC); } catch (e4) { }
+  }
+  return rules;
+}
+
+function apvAdminIpRulesBuild_() {
+  var folder = cardFolder_();
+  if (!folder) return [];
+  var files = apvFiles_(folder, APV_ADMIN_FILE);
+  if (!files.length) return [];
+  files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+  var json = null;
+  try { json = JSON.parse(files[0].getBlob().getDataAsString('UTF-8')); } catch (e) { json = null; }
+  if (!json || !(json.entries instanceof Array)) return [];   /* 형식이 깨졌으면 제외하지 않음 */
+
+  var cutoff = new Date().getTime() - APV_ADMIN_KEEP_DAYS * 86400000;
+  var rules = [], seen = {}, latest = null;
+  json.entries.forEach(function (e) {
+    if (!e || String(e.result) !== 'success') return;   /* 실패한 로그인 IP 는 제외하지 않음 */
+    var ip = apvIpNorm_(e.ip);
+    if (!ip) return;
+    if (!latest) latest = ip;                            /* 목록은 최신 순 — 첫 성공이 가장 최근 */
+    var t = Date.parse(e.at);
+    if (t > 0 && t < cutoff) return;                     /* 오래된 기록은 규칙에서 뺌 */
+    var key = ip.k + '|' + ip.v;
+    if (seen[key]) return;
+    seen[key] = true;
+    rules.push(ip);
+  });
+  if (latest) {
+    var lk = latest.k + '|' + latest.v;
+    if (!seen[lk]) { seen[lk] = true; rules.push(latest); }
+  }
+  return rules;
+}
+
+/* 방문 IP 가 접속 기록의 관리자 IP 면 true. 확인에 실패하면 false(일반 방문으로 집계). */
+function apvIsAdminIp_(ip) {
+  if (!ip) return false;
+  var rules;
+  try { rules = apvAdminIpRules_(); } catch (e) { return false; }
+  if (!rules || !rules.length) return false;
+  var n = apvIpNorm_(ip);
+  if (!n) return false;
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i] && rules[i].k === n.k && rules[i].v === n.v) return true;
+  }
+  return false;
+}
+
+/* 방문 IP 문자열 정리 — IPv4·IPv6 에 쓰는 글자만 남깁니다. */
+function apvIpRaw_(raw) {
+  return String(raw == null ? '' : raw).trim().replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45);
+}
+
+/* IPv4 는 그대로, IPv6 는 앞 64비트(4개 묶음)까지만 비교합니다.
+   통신사가 사생활 보호 주소로 뒤쪽을 바꿔도 같은 회선이면 같은 값이 됩니다. */
+function apvIpNorm_(raw) {
+  var s = String(raw == null ? '' : raw).trim().toLowerCase();
+  if (!s || s.length > 64) return null;
+  s = s.replace(/^\[/, '').replace(/\]$/, '');
+  var zone = s.indexOf('%');
+  if (zone !== -1) s = s.slice(0, zone);
+  if (s.indexOf(':') === -1) return apvIpV4_(s);
+  var mapped = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) return apvIpV4_(mapped[1]);
+  if (!/^[0-9a-f:]+$/.test(s)) return null;
+  var halves = s.split('::');
+  if (halves.length > 2) return null;
+  var left = halves[0] ? halves[0].split(':') : [];
+  var right = (halves.length === 2 && halves[1]) ? halves[1].split(':') : [];
+  var missing = (halves.length === 2) ? (8 - left.length - right.length) : 0;
+  if (missing < 0) return null;
+  var parts = left.slice();
+  for (var i = 0; i < missing; i++) parts.push('0');
+  parts = parts.concat(right);
+  if (parts.length !== 8) return null;
+  for (var j = 0; j < 8; j++) {
+    if (!/^[0-9a-f]{1,4}$/.test(parts[j])) return null;
+    parts[j] = parseInt(parts[j], 16).toString(16);
+  }
+  return { k: 'v6', v: parts.slice(0, 4).join(':') };
+}
+
+function apvIpV4_(s) {
+  var m = String(s).match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return null;
+  var out = [];
+  for (var i = 1; i <= 4; i++) {
+    var n = parseInt(m[i], 10);
+    if (n > 255) return null;
+    out.push(String(n));
+  }
+  return { k: 'v4', v: out.join('.') };
+}
+
 /* 봇·크롤러 제외 — 서버 쪽 2차 필터(브라우저 track.js 가 한 번 더 거릅니다) */
 function apvIsBot_(ua) {
   var s = String(ua || '');
@@ -240,9 +330,7 @@ function apvIsBot_(ua) {
   return /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|java\/|go-http|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|embedly|preview|scrapy|httpclient/i.test(s);
 }
 
-/* 유입 경로 키 정규화 — 'Threads ' → 'threads', 영문·숫자·_·- 만 24자까지.
-   알려진 키: blog1 blog2 blog3 threads youtube insta naver_search naver_blog
-             google_search bing_search kakao_daum direct etc */
+/* 유입 경로 키 정규화 — 'Threads ' → 'threads' (영문·숫자·_·- 24자) */
 function apvSrc_(raw) {
   var s = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
   return s.slice(0, 24);
