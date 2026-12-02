@@ -7,7 +7,7 @@
  * 관리자 IP 자동 제외 (2026-12-02):
  *   같은 폴더의 ap-admin-access-logs.json 에 남은 '성공' 접속 IP 와 방문 IP 가 같으면
  *   그 방문은 방문자 수·유입 경로·인기 점포 어디에도 세지 않습니다. 카톡·인스타·스레드·
- *   네이버 앱처럼 localStorage 표시('apExcludeTrack')가 비어 있는 인앱 브라우저까지 막기 위해
+ *   네이버 앱처럼 브라우저 저장소 표시('apExcludeTrack')가 비어 있는 인앱 브라우저까지 막기 위해
  *   서버에서 IP 로 한 번 더 거릅니다. 접속 기록 파일을 못 읽거나 형식이 깨졌으면 일반 방문으로
  *   셉니다(fail-open). 방문 IP 는 비교에만 쓰고 통계 파일에는 저장하지 않습니다.
  * Code.gs: doGet 의 getBranches 다음 줄  if (action === 'getStats') return apvDoGet_(p, cb);
