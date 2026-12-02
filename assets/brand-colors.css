@@ -203,3 +203,11 @@
   --bc-line: rgba(255,255,255,.30);
   --bc-wash: rgba(255,255,255,.09);
 }
+[data-brand="하삼동커피"] {
+  --bc: #7A3B2E;
+  --bc2: #43201A;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
