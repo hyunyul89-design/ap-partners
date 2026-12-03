@@ -4867,10 +4867,19 @@
 
   function ownerDigits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
 
+  /* 050 안심번호는 11자리(050x-xxx-xxxx · 4-3-4)와 12자리(050x-xxxx-xxxx · 4-4-4)로
+     표기가 갈립니다. 010과 같이 3-4-4로 자르면 050-7441-7184 처럼 잘못 보이므로,
+     050으로 시작하는 번호는 자릿수에 맞춰 4-3-4 / 4-4-4 로 나눕니다. */
   function ownerPhoneFmt(v) {
     var d = ownerDigits(v);
+    if (d.slice(0, 3) === '050') {
+      if (d.length === 12) return d.slice(0, 4) + '-' + d.slice(4, 8) + '-' + d.slice(8);
+      if (d.length === 11) return d.slice(0, 4) + '-' + d.slice(4, 7) + '-' + d.slice(7);
+    }
     if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10 && d.slice(0, 2) === '02') return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
     if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    if (d.length === 9 && d.slice(0, 2) === '02') return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
     return String(v == null ? '' : v).trim();
   }
 
