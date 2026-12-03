@@ -53,8 +53,50 @@
 
   /* 목록 첫 화면은 9곳만 — 모바일 스크롤이 끝없이 길어지지 않게 9곳씩 끊어 보여 줍니다. */
   var LIST_PAGE = 9;
-  /* 추천 운영 매물 — 자동 순환 순서(핵심 매물 위주). */
-  var RECO_CODES = ['AP-139', 'AP-001', 'AP-002', 'AP-005', 'AP-006', 'AP-009', 'AP-011', 'AP-012'];
+  /* 추천 운영 매물 — 대표님이 직접 주신 물건카드 풀에서 매주 월요일 00:00(KST)에 자동으로 바뀝니다.
+     · 풀     : 초기 물건카드 AP-001~AP-012 + 신규 물건카드 AP-139 이상
+                (외부에서 대량 이관한 AP-013~AP-138 은 추천 풀에 넣지 않습니다)
+     · 1~3번  : 가장 최신 물건카드 3곳 고정
+     · 4~9번  : 나머지 풀에서 KST 주차마다 6곳씩 겹치지 않게 돌아가며
+     · 새 물건카드를 AP-150 이상 번호로 올리면 이 파일을 고치지 않아도 자동으로 풀에 들어갑니다. */
+  var RECO_FIRST_MAX = 12;          /* 초기 물건카드 마지막 번호 */
+  var RECO_NEW_MIN = 139;           /* 신규 물건카드 시작 번호 */
+  var RECO_FIXED = 3;               /* 맨 앞 고정(최신 3곳) */
+  var RECO_SIZE = 9;                /* 추천 총 개수 */
+  var RECO_WEEK_MS = 7 * 86400 * 1000;
+  var RECO_KST_OFFSET = 9 * 3600 * 1000;      /* KST = UTC+9 */
+  var RECO_BASE_MS = Date.UTC(2024, 0, 1);    /* 2024-01-01(월) 00:00 KST 기준 */
+
+  function recoNum(code) {
+    var m = String(code || '').match(/AP-(\d+)/);
+    return m ? parseInt(m[1], 10) : -1;
+  }
+  function recoInPool(code) {
+    var n = recoNum(code);
+    return n >= 0 && (n <= RECO_FIRST_MAX || n >= RECO_NEW_MIN);
+  }
+  /* KST 기준 주차 — 매주 월요일 00:00 에 1씩 올라갑니다. */
+  function recoWeekIndex(nowMs) {
+    var t = (typeof nowMs === 'number' ? nowMs : Date.now()) + RECO_KST_OFFSET;
+    return Math.floor((t - RECO_BASE_MS) / RECO_WEEK_MS);
+  }
+  /* 노출할 추천 매물 코드 9개 — 최신 3곳 + 이번 주 순환 6곳 */
+  function recoCodes(nowMs) {
+    var pool = (state.listings || []).filter(function (L) {
+      return !!L && L.visible !== false && L.status !== 'closed' && recoInPool(codeOf(L));
+    }).sort(function (a, b) {
+      return recoNum(codeOf(b)) - recoNum(codeOf(a));   /* 코드 내림차순 = 최신순 */
+    });
+    var fixed = pool.slice(0, RECO_FIXED);
+    var rest = pool.slice(RECO_FIXED);
+    var need = Math.min(RECO_SIZE - fixed.length, rest.length);
+    var out = fixed.map(function (L) { return codeOf(L); });
+    if (need > 0) {
+      var start = ((recoWeekIndex(nowMs) * need) % rest.length + rest.length) % rest.length;
+      for (var i = 0; i < need; i++) out.push(codeOf(rest[(start + i) % rest.length]));
+    }
+    return out;
+  }
 
   /* ---------------------------------------------------------------------
      4항목 손님 DB · 2단계 잠금 해제 (Lead Gate)
@@ -3032,13 +3074,12 @@
   function renderReco() {
     var track = $('#recoTrack');
     if (!track) return;
-    var items = [];
-    RECO_CODES.forEach(function (code) {
-      var hit = state.listings.filter(function (L) {
-        return codeOf(L) === code && L.visible !== false && L.status !== 'closed';
-      })[0];
-      if (hit) items.push(hit);
+    var byCode = {};
+    (state.listings || []).forEach(function (L) {
+      var c = codeOf(L);
+      if (c) byCode[c] = L;
     });
+    var items = recoCodes().map(function (c) { return byCode[c]; }).filter(Boolean);
     track.innerHTML = items.map(recoCardHTML).join('');
     track.scrollLeft = 0;
     startRecoAuto();
@@ -3127,6 +3168,15 @@
       var L = state.listings.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
       if (L) openModal(L, 'detail');
     });
+
+    /* 월요일 00:00 KST 를 넘기면 새로고치지 않아도 이번 주 6곳으로 바뀝니다. */
+    var shownWeek = recoWeekIndex();
+    setInterval(function () {
+      var w = recoWeekIndex();
+      if (w === shownWeek) return;
+      shownWeek = w;
+      renderReco();
+    }, 300000);
   }
 
   /* ---------------- PC 우측 전담 컨설턴트 카드 ----------------
