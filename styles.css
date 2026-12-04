@@ -667,6 +667,23 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .footer-fine p + p { margin-top: 6px; }
 .footer-fine p:nth-child(2) { max-width: 74em; }
 
+/* 푸터 맨 아래 · 관리자 바로가기
+   손님에게는 거의 보이지 않을 만큼 낮은 대비로 두고, PC에서 대표님이 바로 누를 수 있게 합니다.
+   마우스를 올리거나 키보드로 초점이 가면 골드로 살짝 드러납니다. */
+.footer-fine p.footer-admin { margin-top: 14px; display: flex; justify-content: flex-end; }
+.footer-admin a {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 9px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 11px; line-height: 1; letter-spacing: .04em;
+  color: rgba(255, 255, 255, .30);
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+}
+.footer-admin a:hover, .footer-admin a:focus-visible {
+  color: var(--gold-soft); border-color: rgba(231, 214, 176, .32); background: rgba(255, 255, 255, .04);
+}
+.footer-admin a:focus-visible { outline: 2px solid rgba(231, 214, 176, .5); outline-offset: 2px; }
+.footer-admin svg { width: 11px; height: 11px; flex: none; }
+
 /* ---------- modal ----------
    모달은 위(제목·닫기) · 가운데(본문 스크롤) · 아래(액션 버튼) 세 칸으로 나눕니다.
    본문이 아무리 길어도 닫기 버튼과 전화·상세 자료·카톡·비교 버튼이 화면 안에 남습니다. */
