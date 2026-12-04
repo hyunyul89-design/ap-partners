@@ -162,7 +162,7 @@ li { list-style: none; }
 .admin-quick:hover, .admin-quick:focus-visible { color: var(--navy); border-color: #E5E8EE; background: #F7F8FA; }
 .admin-quick:focus-visible { outline: 2px solid rgba(200, 164, 93, .55); outline-offset: 2px; }
 .admin-quick svg { width: 12px; height: 12px; flex: none; }
-@media (max-width: 1299px) { .admin-quick { display: none; } }
+@media (max-width: 1319px) { .admin-quick { display: none; } }
 .nav-toggle {
   display: none; width: 40px; height: 40px; border: 1px solid var(--line);
   background: #fff; border-radius: 6px; padding: 0; cursor: pointer;

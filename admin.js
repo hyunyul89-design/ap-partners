@@ -5563,6 +5563,7 @@
         '<span class="bg-status ' + (done ? 'done' : 'wait') + '">' + (done ? '예약완료' : '대기') + '</span>' +
       '</div>' +
       '<h3 class="bg-title">' + esc(d.title || '') + '</h3>' +
+      blogCheckBadges(d) +
       '<p class="bg-sub">' + (d.tags ? '태그 ' + String(d.tags).split(/\s+/).filter(Boolean).length + '개 · ' : '') +
         (d.body_text ? '본문 ' + String(d.body_text).replace(/\s/g, '').length.toLocaleString() + '자 · ' : '') +
         '사진 ' + imgs.length + '장</p>' +
@@ -5574,12 +5575,12 @@
       (imgs.length
         ? '<div class="bg-photos">' +
             '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">본문의 📷 자리에 끼워 넣으세요</span>' +
-              '<button type="button" class="bg-dlall">사진 ' + imgs.length + '장 모두 받기</button></div>' +
+              '<button type="button" class="bg-dlall">사진 ' + imgs.length + '장 ZIP으로 받기</button></div>' +
             '<div class="bg-thumbs">' + imgs.map(function (img) { return blogThumbHtml(d, img); }).join('') + '</div>' +
           '</div>'
         : '') +
       '<details class="bg-body"><summary>본문 미리보기 (붙여넣을 모양)</summary>' +
-        '<div class="bg-body-view">' + (d.body_html || '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
+        '<div class="bg-body-view">' + (d.body_html ? blogCleanHtml(d.body_html) : '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
       '</details>' +
       published +
       '<form class="bg-publish" data-id="' + esc(d.id) + '">' +
