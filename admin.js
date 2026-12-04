@@ -5817,7 +5817,8 @@
   }
 
   function blogOptsHint(opts) {
-    return opts.marks
+    var marks = opts && (opts.marks !== undefined ? opts.marks === true : opts.photo === true);
+    return marks
       ? '본문의 <b>📷 사진 N</b> 자리에 안내 문구가 들어갑니다. 복사한 뒤 문구를 지우고 사진을 넣으세요.'
       : '사진 자리는 <b>빈 줄</b>로 복사됩니다. 복사한 뒤 그 줄에 <b>Ctrl+V</b>로 사진을 넣으면 글자를 지울 필요가 없습니다.';
   }
