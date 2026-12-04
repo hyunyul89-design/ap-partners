@@ -4876,7 +4876,7 @@
   function ownerDigits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
 
   /* 050 안심번호는 11자리(050x-xxx-xxxx · 4-3-4)와 12자리(050x-xxxx-xxxx · 4-4-4)로
-     표기가 갈립니다. 010과 같이 3-4-4로 자르면 050-7441-7184 처럼 잘못 보이므로,
+     표기가 갈립니다. 010과 같이 3-4-4로 자르면 050-0000-0000 처럼 잘못 보이므로,
      050으로 시작하는 번호는 자릿수에 맞춰 4-3-4 / 4-4-4 로 나눕니다. */
   function ownerPhoneFmt(v) {
     var d = ownerDigits(v);
