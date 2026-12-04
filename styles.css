@@ -147,6 +147,20 @@ li { list-style: none; }
 .main-nav a:hover::after { transform: scaleX(1); }
 
 .header-actions { display: flex; align-items: center; gap: 10px; }
+
+/* 헤더 우측 끝 · 관리자 바로가기 (손님에게는 차분하게 묻히고, PC에서 대표님이 바로 누르는 정도)
+   폭이 좁은 화면에서는 메뉴·버튼과 겹치지 않도록 숨깁니다. */
+.admin-quick {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  padding: 7px 11px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 11.5px; line-height: 1; letter-spacing: .02em; font-weight: 500;
+  color: #98A1AF;
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+}
+.admin-quick:hover, .admin-quick:focus-visible { color: var(--navy); border-color: #E5E8EE; background: #F7F8FA; }
+.admin-quick:focus-visible { outline: 2px solid rgba(200, 164, 93, .55); outline-offset: 2px; }
+.admin-quick svg { width: 12px; height: 12px; flex: none; }
+@media (max-width: 1240px) { .admin-quick { display: none; } }
 .nav-toggle {
   display: none; width: 40px; height: 40px; border: 1px solid var(--line);
   background: #fff; border-radius: 6px; padding: 0; cursor: pointer;
@@ -666,23 +680,6 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .footer-fine p { font-size: 11.5px; line-height: 1.75; color: rgba(255,255,255,.38); word-break: keep-all; }
 .footer-fine p + p { margin-top: 6px; }
 .footer-fine p:nth-child(2) { max-width: 74em; }
-
-/* 푸터 맨 아래 · 관리자 바로가기
-   손님에게는 거의 보이지 않을 만큼 낮은 대비로 두고, PC에서 대표님이 바로 누를 수 있게 합니다.
-   마우스를 올리거나 키보드로 초점이 가면 골드로 살짝 드러납니다. */
-.footer-fine p.footer-admin { margin-top: 14px; display: flex; justify-content: flex-end; }
-.footer-admin a {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 6px 10px; border-radius: 999px; border: 1px solid transparent;
-  font-size: 11px; line-height: 1; letter-spacing: .04em;
-  color: rgba(255, 255, 255, .38);
-  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
-}
-.footer-admin a:hover, .footer-admin a:focus-visible {
-  color: var(--gold-soft); border-color: rgba(231, 214, 176, .32); background: rgba(255, 255, 255, .04);
-}
-.footer-admin a:focus-visible { outline: 2px solid rgba(231, 214, 176, .5); outline-offset: 2px; }
-.footer-admin svg { width: 11px; height: 11px; flex: none; }
 
 /* ---------- modal ----------
    모달은 위(제목·닫기) · 가운데(본문 스크롤) · 아래(액션 버튼) 세 칸으로 나눕니다.
