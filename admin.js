@@ -5739,7 +5739,7 @@
       document.body.removeChild(box);
       if (ok) okCb(); else failCb();
     }
-    var done = function () { toast(label + '를 복사했습니다. 네이버 스마트에디터 본문에 붙여넣기(Ctrl+V) 하세요.'); };
+    var done = function () { toast('본문을 복사했습니다. 네이버 스마트에디터 본문에 붙여넣기(Ctrl+V) 하세요.'); };
     var fail = function () { blogCopyText(text, label); };
     if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
       try {
