@@ -5647,23 +5647,54 @@
     return p;
   }
 
+  /* 사진은 JSONP로 한 장씩 받습니다(응답이 커서 Apps Script가 15초를 넘길 때도 있어
+     타임아웃을 45초로 넉넉히 잡고, 한 장이 도착할 때마다 바로 다시 그립니다). */
+  function blogImageGet(name) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    return new Promise(function (resolve) {
+      var name2 = 'apBlogImgCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var done = false;
+      var script = document.createElement('script');
+      var timer = setTimeout(function () { finish({ ok: false, reason: 'timeout' }); }, 45000);
+      function finish(data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[name2]; } catch (e) { window[name2] = null; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        resolve(data && typeof data === 'object' ? data : { ok: false, reason: 'bad_response' });
+      }
+      window[name2] = finish;
+      script.onerror = function () { finish({ ok: false, reason: 'network' }); };
+      script.src = cardQueryString('getBlogImage', 'name=' + encodeURIComponent(name), name2);
+      document.head.appendChild(script);
+    });
+  }
+
   function blogLoadImages() {
-    var jobs = [];
+    var names = [];
     (state.blog.drafts || []).forEach(function (d) {
       (d.images || []).forEach(function (img) {
         var name = img && img.name;
-        if (!name) return;
-        if (state.blog.imgs[name] || state.blog.imgBusy[name]) return;
-        state.blog.imgBusy[name] = true;
-        jobs.push(cardGet('getBlogImage', 'name=' + encodeURIComponent(name)).then(function (r) {
-          state.blog.imgBusy[name] = false;
-          if (r && r.ok && r.b64) state.blog.imgs[name] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64;
-          else state.blog.imgs[name] = 'err';
-        }));
+        if (name && names.indexOf(name) === -1 && !state.blog.imgs[name]) names.push(name);
       });
     });
-    if (!jobs.length) return Promise.resolve();
-    return Promise.all(jobs).then(function () { blogRender(); });
+    if (!names.length) return Promise.resolve();
+    function step(i) {
+      if (i >= names.length) return Promise.resolve();
+      var name = names[i];
+      state.blog.imgBusy[name] = true;
+      return blogImageGet(name).then(function (r) {
+        state.blog.imgBusy[name] = false;
+        if (r && r.ok && r.b64) state.blog.imgs[name] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64;
+        else state.blog.imgs[name] = 'err';
+        blogRender();
+        return step(i + 1);
+      });
+    }
+    return step(0);
   }
 
   function blogCopyText(text, label) {
