@@ -87,7 +87,9 @@
     /* 📝 블로그 복붙함 — 원고·사진도 비공개 Drive에서만 받아 화면 메모리에만 둡니다 */
     blog: {
       drafts: [], updated: '', loaded: false, busy: false, pending: null,
-      q: '', blogNo: '', status: '', imgs: {}, imgBusy: {}
+      q: '', blogNo: '', status: '', imgs: {}, imgBusy: {},
+      /* 원고별 복사 옵션 — photo: 이미지 자리 표시 포함, color: 핵심 숫자 강조색 유지 */
+      opts: {}
     }
   };
 
@@ -5604,9 +5606,15 @@
       '<figcaption><span class="bg-thumb-label">사진 ' + esc(slot) + ' · ' + esc(name) + '</span>' + cap + '</figcaption></figure>';
   }
 
+  function blogBodyPreviewHtml(d) {
+    if (!d || !d.body_html) return '<p style="color:#8a94a6;">본문이 없습니다.</p>';
+    return blogPasteHtml(d.body_html, blogPasteOpts(d), d);
+  }
+
   function blogCardHtml(d) {
     var done = blogStatusOf(d) === '예약완료';
     var imgs = (d.images || []).filter(function (x) { return x && x.name; });
+    var opts = blogCopyOpts(d);
     var published = d.reserved_url
       ? '<div class="bg-published">✅ 예약 완료 · <a href="' + esc(d.reserved_url) + '" target="_blank" rel="noopener">' + esc(d.reserved_url) + '</a></div>'
       : '';
@@ -5628,15 +5636,22 @@
         '<button type="button" class="primary" data-blog-copy="body">본문 복사 (서식 포함)</button>' +
         '<button type="button" data-blog-copy="tags">태그 복사</button>' +
       '</div>' +
+      '<div class="bg-opts">' +
+        '<label class="bg-opt"><input type="checkbox" data-blog-opt="photo"' + (opts.photo ? ' checked' : '') + ' />' +
+          '<span>이미지 자리 표시 포함 <i>(기본은 빈 줄)</i></span></label>' +
+        '<label class="bg-opt"><input type="checkbox" data-blog-opt="color"' + (opts.color ? ' checked' : '') + ' />' +
+          '<span>핵심 숫자 강조색 유지</span></label>' +
+        '<span class="bg-opt-hint" data-blog-opt-hint>' + blogOptsHint(opts) + '</span>' +
+      '</div>' +
       (imgs.length
         ? '<div class="bg-photos">' +
-            '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">본문의 📷 자리에 끼워 넣으세요 · 복사 → Ctrl+V</span>' +
+            '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">' + (opts.photo ? '본문의 📷 자리에 끼워 넣으세요' : '본문의 빈 줄 사진 자리에 끼워 넣으세요') + ' · 복사 → Ctrl+V</span>' +
               '<button type="button" class="bg-dlall">사진 ' + imgs.length + '장 ZIP으로 받기</button></div>' +
             '<div class="bg-thumbs">' + imgs.map(function (img) { return blogThumbHtml(d, img); }).join('') + '</div>' +
           '</div>'
         : '') +
       '<details class="bg-body"><summary>본문 미리보기 (붙여넣을 모양)</summary>' +
-        '<div class="bg-body-view">' + (d.body_html ? blogPasteHtml(d.body_html) : '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
+        '<div class="bg-body-view">' + blogBodyPreviewHtml(d) + '</div>' +
       '</details>' +
       published +
       '<form class="bg-publish" data-id="' + esc(d.id) + '">' +
@@ -5776,11 +5791,43 @@
     }
   }
 
+  /* ---------------- 복사 옵션 ----------------
+     카드마다 원클릭 복사 버튼 아래에 체크박스 두 개가 있습니다.
+       photo : 이미지 자리 표시 포함 (기본 해제) — 해제면 '📷 사진 N — 파일명' 대신 빈 줄 두 개,
+               체크하면 안내 문구가 그대로 들어갑니다.
+       color : 핵심 숫자 강조색 유지 (기본 체크) — 해제하면 굵게만 남기고 색은 버립니다.
+     원고 원본(비공개 Drive)은 건드리지 않고, 복사·미리보기에서만 바꿉니다. */
+  function blogCopyOpts(d) {
+    var id = String((d && d.id) || '');
+    var cur = state.blog.opts[id];
+    if (!cur) {
+      cur = { photo: false, color: true };
+      state.blog.opts[id] = cur;
+    }
+    return cur;
+  }
+
+  function blogPasteOpts(d) {
+    var o = blogCopyOpts(d || {});
+    return {
+      marks: o.photo === true,
+      color: o.color !== false,
+      images: (d && d.images) || []
+    };
+  }
+
+  function blogOptsHint(opts) {
+    return opts.marks
+      ? '본문의 <b>📷 사진 N</b> 자리에 안내 문구가 들어갑니다. 복사한 뒤 문구를 지우고 사진을 넣으세요.'
+      : '사진 자리는 <b>빈 줄</b>로 복사됩니다. 복사한 뒤 그 줄에 <b>Ctrl+V</b>로 사진을 넣으면 글자를 지울 필요가 없습니다.';
+  }
+
   /* ---------------- 붙여넣기용 시맨틱 HTML ----------------
      원고 HTML은 스마트에디터가 만든 인라인 스타일(margin·font-size·color)이
      문단마다 붙어 있어, 그대로 붙이면 네이버 글의 기본 글꼴·여백을 덮어씁니다.
-     복사할 때는 문단(p)·굵게(strong)·구분선(hr)·링크(a)만 남기고 스타일은 버려
-     에디터의 글 설정을 그대로 따르게 합니다. */
+     복사할 때는 문단(p)·굵게(strong)·구분선(hr)·링크(a)·인용구(blockquote)·표(table)만
+     남기고 스타일은 버려 에디터의 글 설정을 그대로 따르게 합니다.
+     표는 테두리만 최소 인라인 스타일로 새로 입혀 붙여넣은 뒤에도 칸이 보이게 합니다. */
   function blogSafeHref(href) {
     var h = String(href == null ? '' : href).trim();
     if (/^(https?:|tel:|mailto:)/i.test(h)) return h;
@@ -5807,8 +5854,57 @@
     return !isNaN(n) && n >= 600;
   }
 
-  function blogCleanHtml(html) {
+  /* 굵은 글자에 붙은 강조색만 #rrggbb 로 뽑습니다(글자 크기·여백은 버립니다). */
+  function blogStrongColor(el) {
+    var v = blogStyleFlag(el, 'color');
+    if (!v || v === 'inherit' || v === 'initial' || v === 'unset' || v === 'currentcolor') return '';
+    if (/^#[0-9a-f]{6}$/i.test(v)) return v;
+    if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2) + v.charAt(3) + v.charAt(3);
+    var m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(v);
+    if (!m) return '';
+    var hex = function (n) {
+      var s = Math.max(0, Math.min(255, parseInt(n, 10))).toString(16);
+      return s.length === 1 ? '0' + s : s;
+    };
+    return '#' + hex(m[1]) + hex(m[2]) + hex(m[3]);
+  }
+
+  /* 표 — 붙여넣은 뒤 칸이 보이도록 테두리·여백만 최소한으로 새로 입힙니다. */
+  var BLOG_TABLE_STYLE = 'border-collapse:collapse;width:100%;margin:6px 0 16px;font-size:14px;';
+  var BLOG_CELL_STYLE = 'border:1px solid #d0d5dd;padding:7px 10px;text-align:left;vertical-align:top;';
+  var BLOG_HEAD_STYLE = 'border:1px solid #d0d5dd;padding:7px 10px;text-align:left;vertical-align:top;font-weight:700;background:#f4f6fa;';
+
+  /* 사진 자리 — 원고에 넣어 둔 전용 마커(data-photo-slot)와
+     옛 원고의 '📷 사진 N — 파일명' 문단을 같은 자리로 인식합니다. */
+  function blogPhotoSlot(el) {
+    if (!el || !el.getAttribute) return '';
+    var v = String(el.getAttribute('data-photo-slot') || '').replace(/[^0-9]/g, '');
+    if (v) return v;
+    if (el.children && el.children.length) return '';
+    var m = /^\s*📷\s*사진\s*(\d+)/.exec(String(el.textContent || ''));
+    return m ? m[1] : '';
+  }
+
+  function blogPhotoName(slot, el, images) {
+    var name = String((el && el.getAttribute && el.getAttribute('data-photo-name')) || '').trim();
+    if (!name) {
+      for (var i = 0; i < (images || []).length; i++) {
+        if (String(images[i] && images[i].slot) === String(slot)) { name = String(images[i].name || '').trim(); break; }
+      }
+    }
+    if (!name) {
+      var m = /—\s*(\S+)\s*$/.exec(String((el && el.textContent) || ''));
+      if (m) name = m[1];
+    }
+    return name;
+  }
+
+  function blogCleanHtml(html, opts) {
     html = String(html == null ? '' : html);
+    opts = opts || {};
+    var keepColor = opts.color !== false;
+    var marks = opts.marks === true;
+    var images = opts.images || [];
     if (!html.trim() || typeof DOMParser === 'undefined') return html;
     var doc;
     try {
@@ -5816,6 +5912,7 @@
     } catch (e) { return html; }
     var root = doc.getElementById('bgCleanRoot');
     if (!root) return html;
+    var photos = [];
 
     function textOf(node) {
       return String(node.nodeValue || '')
@@ -5830,11 +5927,22 @@
       return out;
     }
 
+    function strongOut(inner, el) {
+      if (!inner.trim()) return '';
+      var c = keepColor ? blogStrongColor(el) : '';
+      return '<strong' + (c ? ' style="color:' + c + '"' : '') + '>' + inner + '</strong>';
+    }
+
     function one(node) {
       if (node.nodeType === 3) return textOf(node);
       if (node.nodeType !== 1) return '';
       var tag = String(node.tagName || '').toUpperCase();
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'IFRAME') return '';
+      var slot = blogPhotoSlot(node);
+      if (slot) {
+        photos.push({ slot: slot, name: blogPhotoName(slot, node, images) });
+        return '\u0001PHOTO' + (photos.length - 1) + '\u0001';
+      }
       if (tag === 'BR') return '<br>';
       if (tag === 'HR') return '<hr>';
       if (tag === 'IMG') {
@@ -5849,38 +5957,76 @@
         if (!href) return inner;
         return '<a href="' + esc(href) + '">' + (inner || esc(innerText || href)) + '</a>';
       }
-      if (tag === 'STRONG' || tag === 'B') return inner.trim() ? '<strong>' + inner + '</strong>' : '';
+      if (tag === 'STRONG' || tag === 'B') return strongOut(inner, node);
       if (tag === 'EM' || tag === 'I') return inner.trim() ? '<em>' + inner + '</em>' : '';
-      if (tag === 'UL' || tag === 'OL' || tag === 'LI' || tag === 'BLOCKQUOTE') {
+      if (tag === 'BLOCKQUOTE') {
+        return inner.trim() ? '<blockquote>' + inner + '</blockquote>' : '';
+      }
+      if (tag === 'UL' || tag === 'OL' || tag === 'LI') {
         var t = tag.toLowerCase();
         return inner.trim() ? '<' + t + '>' + inner + '</' + t + '>' : '';
       }
+      if (tag === 'TABLE') {
+        var body = walk(node);
+        return body.trim() ? '<table style="' + BLOG_TABLE_STYLE + '">' + body + '</table>' : '';
+      }
+      if (tag === 'THEAD' || tag === 'TBODY' || tag === 'TFOOT') {
+        var ht2 = tag.toLowerCase();
+        return '<' + ht2 + '>' + walk(node) + '</' + ht2 + '>';
+      }
+      if (tag === 'TR') return '<tr>' + walk(node) + '</tr>';
+      if (tag === 'TH' || tag === 'TD') {
+        var ct = tag.toLowerCase();
+        var cellStyle = tag === 'TH' ? BLOG_HEAD_STYLE : BLOG_CELL_STYLE;
+        return '<' + ct + ' style="' + cellStyle + '">' + (inner.trim() ? inner : '&nbsp;') + '</' + ct + '>';
+      }
+      if (tag === 'CAPTION' || tag === 'COLGROUP' || tag === 'COL') return '';
       if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4') {
         var ht = tag === 'H1' ? 'h2' : tag.toLowerCase();
         return inner.trim() ? '<' + ht + '>' + inner + '</' + ht + '>' : '';
       }
       if (tag === 'P' || tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
         if (!inner.trim()) return '';
-        return '<p>' + (blogIsBold(node) ? '<strong>' + inner + '</strong>' : inner) + '</p>';
+        return '<p>' + (blogIsBold(node) ? strongOut(inner, node) : inner) + '</p>';
       }
       /* span·font 같은 인라인 껍데기는 벗기고, 굵게만 strong 으로 살립니다. */
-      if (blogIsBold(node) && inner.trim()) return '<strong>' + inner + '</strong>';
+      if (blogIsBold(node) && inner.trim()) return strongOut(inner, node);
       return inner;
     }
 
     var out = walk(root);
-    return out
+    out = out
       .replace(/<p>(?:\s|&nbsp;|<br>)*<\/p>/g, '')
       .replace(/(?:<br>\s*){3,}/g, '<br><br>')
       .replace(/^(?:\s|<br>)+|(?:\s|<br>)+$/g, '')
       .trim();
+    /* 사진 자리 — 체크 해제(기본)면 빈 줄 두 개, 체크하면 '📷 사진 N — 파일명'. */
+    if (photos.length) {
+      out = out.replace(/\u0001PHOTO(\d+)\u0001/g, function (all, i) {
+        var ph = photos[Number(i)] || {};
+        if (marks) {
+          return '<p>📷 사진 ' + esc(ph.slot) + (ph.name ? ' — ' + esc(ph.name) : '') + '</p>';
+        }
+        return '<p><br></p><p><br></p>';
+      });
+    }
+    return out;
   }
 
   /* 정리가 비어 버리는 비정상 원고는 원본을 그대로 써서 복사를 막지 않습니다. */
-  function blogPasteHtml(html) {
+  function blogPasteHtml(html, opts, d) {
     html = String(html == null ? '' : html);
-    var clean = blogCleanHtml(html);
+    var o = opts || blogPasteOpts(d || {});
+    var clean = blogCleanHtml(html, o);
     return clean || html;
+  }
+
+  /* 일반 텍스트(HTML 복사가 막힐 때의 폴백, text/plain)도 같은 옵션을 따릅니다. */
+  function blogPasteText(text, opts) {
+    text = String(text == null ? '' : text);
+    var o = opts || {};
+    if (o.marks === true) return text;
+    return text.replace(/^[ \t]*📷[ \t]*사진[ \t]*\d+[^\n]*$/gm, '');
   }
 
   /* ---------------- 사진 ZIP (무압축 Store) ----------------
@@ -6229,7 +6375,10 @@
         var kind = copyBtn.getAttribute('data-blog-copy');
         if (kind === 'title') blogCopyText(d.title || '', '제목을');
         else if (kind === 'tags') blogCopyText(d.tags || '', '태그를');
-        else if (kind === 'body') blogCopyRich(blogPasteHtml(d.body_html || ''), d.body_text || '', '본문');
+        else if (kind === 'body') {
+          var o = blogPasteOpts(d);
+          blogCopyRich(blogPasteHtml(d.body_html || '', o, d), blogPasteText(d.body_text || '', o), '본문');
+        }
         return;
       }
 
@@ -6258,6 +6407,25 @@
           if (r && r.ok) toast('대기로 되돌렸습니다.');
         });
       }
+    });
+
+    list.addEventListener('change', function (e) {
+      var box = e.target.closest('[data-blog-opt]');
+      if (!box) return;
+      var card = box.closest('.bg-card');
+      if (!card) return;
+      var d = blogById(card.getAttribute('data-id'));
+      if (!d) return;
+      var o = blogCopyOpts(d);
+      if (box.getAttribute('data-blog-opt') === 'photo') o.photo = box.checked;
+      else o.color = box.checked;
+      /* 복사 결과와 미리보기가 바로 맞도록 이 카드만 다시 그립니다. */
+      var view = card.querySelector('.bg-body-view');
+      if (view) view.innerHTML = blogBodyPreviewHtml(d);
+      var hint = card.querySelector('[data-blog-opt-hint]');
+      if (hint) hint.innerHTML = blogOptsHint(o);
+      var head = card.querySelector('.bg-photos-head .bg-sub');
+      if (head) head.textContent = (o.photo ? '본문의 📷 자리에 끼워 넣으세요' : '본문의 빈 줄 사진 자리에 끼워 넣으세요') + ' · 복사 → Ctrl+V';
     });
 
     list.addEventListener('submit', function (e) {
