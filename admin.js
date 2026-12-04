@@ -5595,10 +5595,13 @@
       inner = '<div class="bg-loading">불러오는 중…</div>';
     }
     var cap = (src && src !== 'err')
-      ? '<a href="' + src + '" download="' + esc(name) + '">받기</a>'
+      ? '<span class="bg-thumb-actions">' +
+          '<button type="button" class="bg-imgcopy" data-blog-img-copy="' + esc(name) + '" data-label="사진 ' + esc(slot) + '" aria-label="사진 ' + esc(slot) + ' 클립보드로 복사">복사</button>' +
+          '<a href="' + src + '" download="' + esc(name) + '">받기</a>' +
+        '</span>'
       : '';
     return '<figure class="bg-thumb">' + inner +
-      '<figcaption><span>사진 ' + esc(slot) + ' · ' + esc(name) + '</span>' + cap + '</figcaption></figure>';
+      '<figcaption><span class="bg-thumb-label">사진 ' + esc(slot) + ' · ' + esc(name) + '</span>' + cap + '</figcaption></figure>';
   }
 
   function blogCardHtml(d) {
@@ -5627,7 +5630,7 @@
       '</div>' +
       (imgs.length
         ? '<div class="bg-photos">' +
-            '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">본문의 📷 자리에 끼워 넣으세요</span>' +
+            '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">본문의 📷 자리에 끼워 넣으세요 · 복사 → Ctrl+V</span>' +
               '<button type="button" class="bg-dlall">사진 ' + imgs.length + '장 ZIP으로 받기</button></div>' +
             '<div class="bg-thumbs">' + imgs.map(function (img) { return blogThumbHtml(d, img); }).join('') + '</div>' +
           '</div>'
@@ -6041,6 +6044,114 @@
     legacy(done, fail);
   }
 
+  /* 사진 한 장을 PNG로 클립보드에 복사 — 네이버 스마트에디터 ONE 본문에서 Ctrl+V로 바로 붙습니다.
+     ClipboardItem은 image/png만 안정적으로 받으므로, 이미 받아 둔 data URL을 캔버스에 그려
+     canvas.toBlob(…, 'image/png')로 바꿉니다. JPEG 원본을 그대로 넣으면 에디터가 받지 못합니다. */
+  var BLOG_COPY_MAX_PX = 2400;   /* 블로그 본문에 충분한 크기 — 원본이 더 크면 비율을 지켜 줄입니다. */
+
+  function blogImagePngBlob(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h) { reject(new Error('empty')); return; }
+        var scale = Math.min(1, BLOG_COPY_MAX_PX / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { reject(new Error('no-ctx')); return; }
+        /* PNG는 투명 구멍이 검게 보일 수 있어 흰 바탕을 먼저 깝니다. */
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        if (!canvas.toBlob) { reject(new Error('no-blob')); return; }
+        canvas.toBlob(function (blob) {
+          blob ? resolve(blob) : reject(new Error('to-blob-null'));
+        }, 'image/png');
+      };
+      img.onerror = function () { reject(new Error('load')); };
+      img.src = src;
+    });
+  }
+
+  /* ClipboardItem을 못 쓰는 브라우저(구형 크롬 등)를 위한 길 — 그림 자체를 선택해 복사합니다.
+     크롬은 선택한 그림을 이미지로 클립보드에 넣습니다. */
+  function blogCopyImageLegacy(imgEl) {
+    if (!imgEl) return false;
+    var box = document.createElement('div');
+    box.setAttribute('contenteditable', 'true');
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    var clone = imgEl.cloneNode(true);
+    box.appendChild(clone);
+    document.body.appendChild(box);
+    var range = document.createRange();
+    range.selectNode(clone);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    sel.removeAllRanges();
+    document.body.removeChild(box);
+    return ok;
+  }
+
+  function blogCopyImage(name, label, btn) {
+    label = label || '사진';
+    var src = state.blog.imgs[name];
+    if (!src || src === 'err') { toast(label + '를 아직 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+    var thumb = btn && btn.closest ? btn.closest('.bg-thumb') : null;
+    var imgEl = thumb ? thumb.querySelector('img.bg-img') : null;
+
+    function busy(on) {
+      if (!btn) return;
+      btn.disabled = !!on;
+      btn.textContent = on ? '복사 중…' : '복사';
+    }
+    function done() { toast(label + ' 복사 완료 — 에디터에서 Ctrl+V로 붙여넣으세요.'); }
+    function legacy() {
+      if (blogCopyImageLegacy(imgEl)) {
+        toast(label + ' 복사했습니다 — 에디터에서 Ctrl+V로 붙여넣으세요. 붙지 않으면 받기로 내려받아 주세요.');
+        return;
+      }
+      toast('이 브라우저는 사진 복사를 막았습니다. 받기로 내려받아 에디터에 끼워 넣어 주세요.');
+    }
+    function denied() {
+      toast('브라우저가 클립보드 쓰기를 막았습니다. 주소창 옆 자물쇠에서 클립보드 권한을 허용하거나 받기로 내려받아 주세요.');
+    }
+
+    if (!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem)) { legacy(); return; }
+
+    busy(true);
+    var pngPromise = blogImagePngBlob(src);
+    var write;
+    try {
+      /* 사파리는 클릭 처리 안에서 ClipboardItem을 만들어야 해서 Blob 대신 Promise를 담아 넘깁니다. */
+      write = navigator.clipboard.write([new ClipboardItem({ 'image/png': pngPromise })]);
+    } catch (e) {
+      /* Promise를 받지 않는 브라우저 — PNG가 만들어진 뒤에 넣습니다. */
+      write = pngPromise.then(function (blob) {
+        return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      });
+    }
+    write.then(function () {
+      busy(false);
+      done();
+    }, function (err) {
+      busy(false);
+      if (blogCopyImageLegacy(imgEl)) {
+        toast(label + ' 복사했습니다 — 에디터에서 Ctrl+V로 붙여넣으세요. 붙지 않으면 받기로 내려받아 주세요.');
+        return;
+      }
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) denied();
+      else toast('사진을 복사하지 못했습니다. 받기로 내려받아 에디터에 끼워 넣어 주세요.');
+    });
+  }
+
   function blogDownload(name) {
     var src = state.blog.imgs[name];
     if (!src || src === 'err') return false;
@@ -6119,6 +6230,13 @@
         if (kind === 'title') blogCopyText(d.title || '', '제목을');
         else if (kind === 'tags') blogCopyText(d.tags || '', '태그를');
         else if (kind === 'body') blogCopyRich(blogPasteHtml(d.body_html || ''), d.body_text || '', '본문');
+        return;
+      }
+
+      var imgCopy = e.target.closest('[data-blog-img-copy]');
+      if (imgCopy) {
+        blogCopyImage(imgCopy.getAttribute('data-blog-img-copy'),
+          imgCopy.getAttribute('data-label') || '사진', imgCopy);
         return;
       }
 

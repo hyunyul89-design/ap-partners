@@ -112,8 +112,12 @@
   .bg-thumb { margin: 0; border: 1px solid #e8edf4; border-radius: 12px; overflow: hidden; background: #f7f9fc; }
   .bg-thumb .bg-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef1f6; }
   .bg-thumb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 11.5px; color: #46536b; }
-  .bg-thumb figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-thumb figcaption .bg-thumb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-thumb figcaption .bg-thumb-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
   .bg-thumb figcaption a { flex: 0 0 auto; color: #1b4d8a; text-decoration: underline; font-weight: 700; }
+  .bg-thumb figcaption .bg-imgcopy { flex: 0 0 auto; padding: 2px 8px; border: 1px solid #C8A45D; border-radius: 8px; background: #fffdf7; font-family: inherit; font-size: 11.5px; font-weight: 800; line-height: 1.6; color: #7a5c14; cursor: pointer; }
+  .bg-thumb figcaption .bg-imgcopy:hover { background: #fbf2dd; }
+  .bg-thumb figcaption .bg-imgcopy[disabled] { opacity: .6; cursor: default; }
   .bg-thumb .bg-loading { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; font-size: 11.5px; color: #8a94a6; }
   .bg-body { margin-top: 12px; }
   .bg-body summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #1b4d8a; }
@@ -1127,6 +1131,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120417"></script>
+<script src="admin.js?v=2026120418"></script>
 </body>
 </html>
