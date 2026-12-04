@@ -673,9 +673,9 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .footer-fine p.footer-admin { margin-top: 14px; display: flex; justify-content: flex-end; }
 .footer-admin a {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 9px; border-radius: 999px; border: 1px solid transparent;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid transparent;
   font-size: 11px; line-height: 1; letter-spacing: .04em;
-  color: rgba(255, 255, 255, .30);
+  color: rgba(255, 255, 255, .38);
   transition: color .16s ease, border-color .16s ease, background-color .16s ease;
 }
 .footer-admin a:hover, .footer-admin a:focus-visible {
