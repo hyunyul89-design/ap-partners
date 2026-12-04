@@ -83,7 +83,12 @@
     owner: { contacts: [], updated: '', fileId: '', source_note: '', loaded: false, busy: false, pending: null },
     ownerEditId: null,
     /* 🛡️ 관리자 접속 기록 — 비공개 Drive에서 받은 목록(브라우저 저장소에는 남기지 않음) */
-    access: { entries: [], updated: '', loaded: false, busy: false, pending: null }
+    access: { entries: [], updated: '', loaded: false, busy: false, pending: null },
+    /* 📝 블로그 복붙함 — 원고·사진도 비공개 Drive에서만 받아 화면 메모리에만 둡니다 */
+    blog: {
+      drafts: [], updated: '', loaded: false, busy: false, pending: null,
+      q: '', blogNo: '', status: '', imgs: {}, imgBusy: {}
+    }
   };
 
   /* ---------------- utils ---------------- */
@@ -1352,6 +1357,7 @@
   var TABS = [
     { tab: '#tabStores', panel: '#panelStores' },
     { tab: '#tabOwner', panel: '#panelOwner' },
+    { tab: '#tabBlog', panel: '#panelBlog' },
     { tab: '#tabLeads', panel: '#panelLeads' },
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
     { tab: '#tabSell', panel: '#panelSell' },
@@ -1382,6 +1388,8 @@
     if (curTab === '#tabSell') sellLoad();
     /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다. */
     if (curTab === '#tabOwner') ownerLoad(false);
+    /* 블로그 복붙함도 열 때마다 비공개 Drive에서 최신 원고를 다시 받습니다. */
+    if (curTab === '#tabBlog') blogLoad(false);
     /* 접속 기록도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다. */
     if (curTab === '#tabAccess') accessLoad();
   }
@@ -5480,6 +5488,370 @@
     if (refresh) refresh.addEventListener('click', function () { accessLoad(); });
   }
 
+  /* ---------------- 📝 블로그 복붙함 (비공개 Drive) ----------------
+     원고(제목·본문 HTML·태그)와 사진 4장은 공개 저장소에 올리지 않고
+     관리자 비공개 Drive(ap-blog-drafts.json + 사진 파일)에만 둡니다.
+     이 화면은 Apps Script getBlogDrafts / getBlogImage / saveBlogDraft 로만 읽고 쓰며,
+     받은 내용은 브라우저 저장소에 남기지 않습니다. */
+  var BLOG_FILE_LABEL = 'ap-blog-drafts.json';
+
+  function blogNote(text, kind) {
+    var el = $('#blogNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+
+  function blogById(id) {
+    var list = state.blog.drafts || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function blogStatusOf(d) { return (d && d.status) === '예약완료' ? '예약완료' : '대기'; }
+
+  function blogFiltered() {
+    var q = String(state.blog.q || '').trim().toLowerCase();
+    var out = (state.blog.drafts || []).filter(function (d) {
+      if (!d) return false;
+      if (state.blog.blogNo && String(d.blog_no) !== state.blog.blogNo) return false;
+      if (state.blog.status && blogStatusOf(d) !== state.blog.status) return false;
+      if (!q) return true;
+      var hay = [d.code, d.title, d.blog_name, d.category, d.reserve_label].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    out.sort(function (a, b) {
+      var x = String(a.reserve_at || a.reserve_label || '');
+      var y = String(b.reserve_at || b.reserve_label || '');
+      if (x !== y) return x < y ? -1 : 1;
+      return String(a.code || '').localeCompare(String(b.code || ''));
+    });
+    return out;
+  }
+
+  function blogThumbHtml(d, img) {
+    var slot = img.slot || '';
+    var name = img.name || '';
+    var src = state.blog.imgs[name];
+    var inner;
+    if (src && src !== 'err') {
+      inner = '<img class="bg-img" src="' + src + '" alt="' + esc(img.label || ('사진 ' + slot)) + '" loading="lazy" />';
+    } else if (src === 'err') {
+      inner = '<div class="bg-loading">불러오지 못했습니다<br /><a href="#" data-blog-img-retry="' + esc(name) + '">다시 시도</a></div>';
+    } else {
+      inner = '<div class="bg-loading">불러오는 중…</div>';
+    }
+    var cap = (src && src !== 'err')
+      ? '<a href="' + src + '" download="' + esc(name) + '">받기</a>'
+      : '';
+    return '<figure class="bg-thumb">' + inner +
+      '<figcaption><span>사진 ' + esc(slot) + ' · ' + esc(name) + '</span>' + cap + '</figcaption></figure>';
+  }
+
+  function blogCardHtml(d) {
+    var done = blogStatusOf(d) === '예약완료';
+    var imgs = (d.images || []).filter(function (x) { return x && x.name; });
+    var published = d.reserved_url
+      ? '<div class="bg-published">✅ 예약 완료 · <a href="' + esc(d.reserved_url) + '" target="_blank" rel="noopener">' + esc(d.reserved_url) + '</a></div>'
+      : '';
+    return '<article class="bg-card' + (done ? ' is-done' : '') + '" data-id="' + esc(d.id) + '">' +
+      '<div class="bg-top">' +
+        '<span class="bg-no">' + esc(d.blog_no) + '번 블로그 · ' + esc(d.blog_name || '') + '</span>' +
+        '<span class="bg-code">' + esc(d.code || '') + '</span>' +
+        '<span class="bg-cat">' + esc(d.category || '') + (d.category_no ? ' · ' + esc(d.category_no) : '') + '</span>' +
+        '<span class="bg-when">🕗 ' + esc(d.reserve_label || (d.reserve_at || '').replace('T', ' ')) + ' 예약</span>' +
+        '<span class="bg-status ' + (done ? 'done' : 'wait') + '">' + (done ? '예약완료' : '대기') + '</span>' +
+      '</div>' +
+      '<h3 class="bg-title">' + esc(d.title || '') + '</h3>' +
+      '<p class="bg-sub">' + (d.tags ? '태그 ' + String(d.tags).split(/\s+/).filter(Boolean).length + '개 · ' : '') +
+        (d.body_text ? '본문 ' + String(d.body_text).replace(/\s/g, '').length.toLocaleString() + '자 · ' : '') +
+        '사진 ' + imgs.length + '장</p>' +
+      '<div class="bg-copy">' +
+        '<button type="button" data-blog-copy="title">제목 복사</button>' +
+        '<button type="button" class="primary" data-blog-copy="body">본문 복사 (서식 포함)</button>' +
+        '<button type="button" data-blog-copy="tags">태그 복사</button>' +
+      '</div>' +
+      (imgs.length
+        ? '<div class="bg-photos">' +
+            '<div class="bg-photos-head"><b>사진 ' + imgs.length + '장</b><span class="bg-sub" style="margin:0">본문의 📷 자리에 끼워 넣으세요</span>' +
+              '<button type="button" class="bg-dlall">사진 ' + imgs.length + '장 모두 받기</button></div>' +
+            '<div class="bg-thumbs">' + imgs.map(function (img) { return blogThumbHtml(d, img); }).join('') + '</div>' +
+          '</div>'
+        : '') +
+      '<details class="bg-body"><summary>본문 미리보기 (붙여넣을 모양)</summary>' +
+        '<div class="bg-body-view">' + (d.body_html || '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
+      '</details>' +
+      published +
+      '<form class="bg-publish" data-id="' + esc(d.id) + '">' +
+        '<input type="url" placeholder="예약 URL (예: https://blog.naver.com/…/223456789012)" aria-label="예약 URL" value="' + esc(d.reserved_url || '') + '" />' +
+        '<button type="submit">' + (done ? '예약 URL 다시 저장' : '예약 완료 저장') + '</button>' +
+        (done ? '<button type="button" class="btn btn-quiet" data-blog-revert="1">대기로 되돌리기</button>' : '') +
+        '<span class="bg-msg" hidden></span>' +
+      '</form>' +
+    '</article>';
+  }
+
+  function blogRender() {
+    var listEl = $('#blogList');
+    if (!listEl) return;
+    var list = blogFiltered();
+    var badge = $('#tabBlogCount');
+    if (badge) badge.textContent = String((state.blog.drafts || []).filter(function (d) { return blogStatusOf(d) === '대기'; }).length);
+    var count = $('#blogCountLabel');
+    if (count) count.textContent = list.length + '건' + (list.length !== (state.blog.drafts || []).length ? ' / 전체 ' + (state.blog.drafts || []).length + '건' : '');
+    var empty = $('#blogEmpty');
+    listEl.innerHTML = list.map(blogCardHtml).join('');
+    if (empty) {
+      empty.hidden = list.length > 0;
+      if (!list.length) {
+        var strong = empty.querySelector('strong');
+        if (strong) strong.textContent = (state.blog.drafts || []).length ? '조건에 맞는 원고가 없습니다' : '아직 복붙함에 올라온 원고가 없습니다';
+      }
+    }
+  }
+
+  function blogLoad(force) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      blogNote('연동 설정이 없어 원고를 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 웹 앱 주소와 연동 키를 저장해 주세요.', 'err');
+      blogRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.blog.busy && state.blog.pending) return state.blog.pending;
+    state.blog.busy = true;
+    blogNote('비공개 Drive에서 블로그 원고를 확인하는 중…');
+    var p = cardGet('getBlogDrafts', '').then(function (r) {
+      state.blog.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        state.blog.drafts = Array.isArray(d.drafts) ? d.drafts : [];
+        state.blog.updated = r.updated || d.updated_at || '';
+        state.blog.loaded = true;
+        blogRender();
+        blogNote((state.blog.drafts.length || 0) + '건 · 비공개 Drive ' + BLOG_FILE_LABEL +
+          (state.blog.updated ? ' (' + kst(state.blog.updated, true) + ' 기준)' : ' (아직 원고 없음)'));
+        blogLoadImages();
+      } else {
+        var why = (r && r.reason) || 'error';
+        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+          : why === 'no-secret' ? '연동 키가 저장되지 않았습니다. [알림 설정 → 물건카드 연동]에 키를 넣어 주세요.'
+          : why === 'unknown_action' ? 'Apps Script에 블로그 복붙함 기능(새 버전)이 아직 배포되지 않았습니다.'
+          : why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.'
+          : '블로그 원고를 받지 못했습니다 (' + why + ').';
+        blogNote(msg, 'err');
+        blogRender();
+      }
+      return r;
+    });
+    state.blog.pending = p;
+    return p;
+  }
+
+  function blogLoadImages() {
+    var jobs = [];
+    (state.blog.drafts || []).forEach(function (d) {
+      (d.images || []).forEach(function (img) {
+        var name = img && img.name;
+        if (!name) return;
+        if (state.blog.imgs[name] || state.blog.imgBusy[name]) return;
+        state.blog.imgBusy[name] = true;
+        jobs.push(cardGet('getBlogImage', 'name=' + encodeURIComponent(name)).then(function (r) {
+          state.blog.imgBusy[name] = false;
+          if (r && r.ok && r.b64) state.blog.imgs[name] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64;
+          else state.blog.imgs[name] = 'err';
+        }));
+      });
+    });
+    if (!jobs.length) return Promise.resolve();
+    return Promise.all(jobs).then(function () { blogRender(); });
+  }
+
+  function blogCopyText(text, label) {
+    text = String(text == null ? '' : text);
+    if (!text || !text.trim()) { toast(label + ': 복사할 내용이 없습니다.'); return; }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? label + ' 복사했습니다.' : label + ' 복사가 막혔습니다. 본문 미리보기에서 직접 선택해 복사해 주세요.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(label + ' 복사했습니다.'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* 본문 — 네이버 스마트에디터 ONE이 서식을 살리도록 text/html + text/plain 두 가지를 함께 담습니다. */
+  function blogCopyRich(html, text, label) {
+    if (!html) { blogCopyText(text, label); return; }
+    function legacy(okCb, failCb) {
+      var box = document.createElement('div');
+      box.setAttribute('contenteditable', 'true');
+      box.style.cssText = 'position:fixed;left:-9999px;top:0;width:640px;opacity:0;';
+      box.innerHTML = html;
+      document.body.appendChild(box);
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      sel.removeAllRanges();
+      document.body.removeChild(box);
+      if (ok) okCb(); else failCb();
+    }
+    var done = function () { toast(label + '를 복사했습니다. 네이버 스마트에디터 본문에 붙여넣기(Ctrl+V) 하세요.'); };
+    var fail = function () { blogCopyText(text, label); };
+    if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+      try {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        });
+        navigator.clipboard.write([item]).then(done, function () { legacy(done, fail); });
+        return;
+      } catch (e) { /* 아래 폴백 */ }
+    }
+    legacy(done, fail);
+  }
+
+  function blogDownload(name) {
+    var src = state.blog.imgs[name];
+    if (!src || src === 'err') return false;
+    var a = document.createElement('a');
+    a.href = src;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    return true;
+  }
+
+  function blogPost(payload) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    payload.key = cfg.secret;
+    return fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = safeParse(t);
+        if (j && typeof j === 'object') return j;
+        return { ok: false, reason: 'HTTP ' + res.status };
+      });
+    }).catch(function (err) {
+      return { ok: false, reason: 'network', message: String((err && err.message) || err) };
+    });
+  }
+
+  function blogSaveDraft(draft, msgEl, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    return blogPost({ action: 'saveBlogDraft', draft: draft }).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = '예약 완료 저장'; }
+      var why = (r && r.reason) || 'error';
+      var text = (r && r.ok)
+        ? '비공개 Drive에 저장했습니다. 상태가 예약완료로 바뀝니다.'
+        : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+        : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
+        : why === 'unknown_action' ? 'Apps Script에 블로그 복붙함 기능(새 버전)이 아직 배포되지 않았습니다.'
+        : why === 'no-secret' ? '연동 키가 없습니다. [알림 설정 → 물건카드 연동]에 키를 저장해 주세요.'
+        : '저장하지 못했습니다 (' + why + ').';
+      if (msgEl) { msgEl.textContent = text; msgEl.className = 'bg-msg' + (r && r.ok ? '' : ' err'); msgEl.hidden = false; }
+      if (r && r.ok) {
+        toast(text);
+        return blogLoad(true);
+      }
+      return r;
+    });
+  }
+
+  function initBlog() {
+    var sync = $('#btnBlogSync');
+    if (sync) sync.addEventListener('click', function () { blogLoad(true); });
+    var search = $('#blogSearch');
+    if (search) search.addEventListener('input', function () { state.blog.q = search.value; blogRender(); });
+    var fb = $('#blogFilterBlog');
+    if (fb) fb.addEventListener('change', function () { state.blog.blogNo = fb.value; blogRender(); });
+    var fs = $('#blogFilterStatus');
+    if (fs) fs.addEventListener('change', function () { state.blog.status = fs.value; blogRender(); });
+
+    var list = $('#blogList');
+    if (!list) return;
+
+    list.addEventListener('click', function (e) {
+      var card = e.target.closest('.bg-card');
+      if (!card) return;
+      var d = blogById(card.getAttribute('data-id'));
+      if (!d) return;
+
+      var copyBtn = e.target.closest('[data-blog-copy]');
+      if (copyBtn) {
+        var kind = copyBtn.getAttribute('data-blog-copy');
+        if (kind === 'title') blogCopyText(d.title || '', '제목을');
+        else if (kind === 'tags') blogCopyText(d.tags || '', '태그를');
+        else if (kind === 'body') blogCopyRich(d.body_html || '', d.body_text || '', '본문');
+        return;
+      }
+
+      var retry = e.target.closest('[data-blog-img-retry]');
+      if (retry) {
+        e.preventDefault();
+        var nm = retry.getAttribute('data-blog-img-retry');
+        if (nm) { delete state.blog.imgs[nm]; delete state.blog.imgBusy[nm]; blogRender(); blogLoadImages(); }
+        return;
+      }
+
+      var dl = e.target.closest('[download]');
+      if (dl) { e.preventDefault(); blogDownload(dl.getAttribute('download')); return; }
+
+      if (e.target.closest('.bg-dlall')) {
+        var names = (d.images || []).map(function (i) { return i && i.name; }).filter(Boolean);
+        if (!names.length) return;
+        var missing = names.filter(function (n) { return !state.blog.imgs[n] || state.blog.imgs[n] === 'err'; });
+        if (missing.length) { toast('사진을 아직 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+        names.forEach(function (n, i) { setTimeout(function () { blogDownload(n); }, i * 350); });
+        toast('사진 ' + names.length + '장을 내려받습니다. 브라우저가 여러 파일 저장을 물어보면 허용해 주세요.');
+        return;
+      }
+
+      if (e.target.closest('[data-blog-revert]')) {
+        blogSaveDraft({ id: d.id, status: '대기', reserved_url: '' }, null, null).then(function (r) {
+          if (r && r.ok) toast('대기로 되돌렸습니다.');
+        });
+      }
+    });
+
+    list.addEventListener('submit', function (e) {
+      var form = e.target.closest('.bg-publish');
+      if (!form) return;
+      e.preventDefault();
+      var id = form.getAttribute('data-id');
+      var d = blogById(id);
+      if (!d) return;
+      var input = form.querySelector('input[type="url"]');
+      var msg = form.querySelector('.bg-msg');
+      var btn = form.querySelector('button[type="submit"]');
+      var url = String((input && input.value) || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        if (msg) { msg.textContent = '예약 URL은 https:// 로 시작하는 주소를 넣어 주세요.'; msg.className = 'bg-msg err'; msg.hidden = false; }
+        if (input) input.focus();
+        return;
+      }
+      blogSaveDraft({ id: id, status: '예약완료', reserved_url: url }, msg, btn);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -5497,6 +5869,7 @@
     initFormCard();
     initCardSettings();
     initOwner();
+    initBlog();
     initAccess();
     initPwModal();
     initAccountsPanel();

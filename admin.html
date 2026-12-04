@@ -76,6 +76,56 @@
     .access-table td::before { content: attr(data-label); flex: 0 0 auto; color: #8a94a6; font-size: 12px; white-space: nowrap; }
     .access-table td > b, .access-ip { word-break: break-all; }
   }
+  /* 📝 블로그 복붙함 (비공개 Drive) */
+  .bg-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bg-filters .filter-search { flex: 1 1 260px; min-width: 0; }
+  .bg-filters select { padding: 9px 12px; border: 1px solid #dbe1ea; border-radius: 10px; background: #fff; font-size: 13px; color: #2a3446; }
+  .bg-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #0F1F38; white-space: nowrap; }
+  .bg-list { display: grid; gap: 12px; margin-top: 12px; }
+  .bg-card { padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
+  .bg-card.is-done { border-color: #cfe6d8; background: #fbfdfb; }
+  .bg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .bg-no { padding: 3px 9px; border-radius: 999px; background: #0F1F38; color: #fff; font-size: 11.5px; font-weight: 800; }
+  .bg-cat { padding: 3px 9px; border-radius: 999px; background: #f1f4f9; color: #46536b; font-size: 11.5px; font-weight: 700; }
+  .bg-code { padding: 3px 9px; border: 1px solid #dbe1ea; border-radius: 999px; color: #0F1F38; font-size: 11.5px; font-weight: 800; background: #fffdf7; }
+  .bg-when { font-size: 12.5px; color: #6b7688; font-weight: 600; }
+  .bg-status { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+  .bg-status.wait { background: #fff4e5; color: #9a5b00; }
+  .bg-status.done { background: #eaf6ee; color: #1c7a3d; }
+  .bg-title { margin: 10px 0 4px; font-size: 16px; line-height: 1.5; color: #0F1F38; letter-spacing: -.01em; }
+  .bg-sub { margin: 0 0 12px; font-size: 12.5px; color: #6b7688; }
+  .bg-copy { display: flex; flex-wrap: wrap; gap: 7px; }
+  .bg-copy button { padding: 9px 13px; border: 1px solid #dbe1ea; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 700; color: #2a3446; cursor: pointer; }
+  .bg-copy button:hover { border-color: #C8A45D; background: #fffdf7; }
+  .bg-copy button.primary { background: #0F1F38; border-color: #0F1F38; color: #fff; }
+  .bg-copy button.primary:hover { background: #1b3358; }
+  .bg-photos { margin-top: 13px; padding-top: 13px; border-top: 1px dashed #e3e7ee; }
+  .bg-photos-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bg-photos-head b { font-size: 12.5px; color: #0F1F38; }
+  .bg-photos-head .bg-dlall { margin-left: auto; padding: 7px 12px; border: 1px solid #C8A45D; border-radius: 10px; background: #fffdf7; font-size: 12.5px; font-weight: 800; color: #7a5c14; cursor: pointer; }
+  .bg-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .bg-thumb { margin: 0; border: 1px solid #e8edf4; border-radius: 12px; overflow: hidden; background: #f7f9fc; }
+  .bg-thumb .bg-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef1f6; }
+  .bg-thumb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 11.5px; color: #46536b; }
+  .bg-thumb figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-thumb figcaption a { flex: 0 0 auto; color: #1b4d8a; text-decoration: underline; font-weight: 700; }
+  .bg-thumb .bg-loading { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; font-size: 11.5px; color: #8a94a6; }
+  .bg-body { margin-top: 12px; }
+  .bg-body summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #1b4d8a; }
+  .bg-body-view { margin-top: 8px; padding: 14px 16px; border: 1px solid #e8edf4; border-radius: 12px; background: #fff; max-height: 340px; overflow: auto; }
+  .bg-body-view p:last-child { margin-bottom: 0; }
+  .bg-publish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; padding-top: 13px; border-top: 1px dashed #e3e7ee; }
+  .bg-publish input { flex: 1 1 320px; min-width: 0; padding: 10px 12px; border: 1px solid #dbe1ea; border-radius: 10px; font-size: 13px; }
+  .bg-publish button { padding: 10px 14px; border: 0; border-radius: 10px; background: #C8A45D; color: #1a1200; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .bg-publish button[disabled] { opacity: .55; cursor: default; }
+  .bg-publish .bg-msg { flex: 1 1 100%; font-size: 12.5px; color: #1c7a3d; }
+  .bg-publish .bg-msg.err { color: #b4232b; }
+  .bg-published { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: #1c7a3d; font-weight: 700; }
+  .bg-published a { color: #1b4d8a; font-weight: 700; text-decoration: underline; word-break: break-all; }
+  @media (max-width: 720px) {
+    .bg-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bg-status { margin-left: 0; }
+  }
   /* 📞 점주 연락처 DB (비공개 Drive) */
   .oc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .oc-filters .filter-search { flex: 1 1 320px; min-width: 0; }
@@ -233,6 +283,9 @@
         </button>
         <button class="admin-tab" type="button" role="tab" id="tabOwner" aria-controls="panelOwner" aria-selected="false">
           📞 점주 연락처 DB <span id="tabOwnerCount">0</span>
+        </button>
+        <button class="admin-tab" type="button" role="tab" id="tabBlog" aria-controls="panelBlog" aria-selected="false">
+          📝 블로그 복붙함 <span id="tabBlogCount">0</span>
         </button>
         <button class="admin-tab" type="button" role="tab" id="tabLeads" aria-controls="panelLeads" aria-selected="false">
           손님 DB <span id="tabLeadCount">0</span>
@@ -596,6 +649,47 @@
           <p><b>+ 점주 연락처 추가</b>로 첫 연락처를 저장하면 비공개 Drive에 바로 기록됩니다.</p>
         </div>
         <p class="oc-foot-note">같은 매장에 번호를 다시 저장하면 <b>1차 → 2차 → 3차</b>로 이력이 쌓이고, 가장 최근 번호가 대표 번호가 됩니다. 이 화면은 연락처를 브라우저에 남기지 않고 열 때마다 비공개 Drive에서 새로 받습니다.</p>
+      </section>
+
+      <!-- ---------- 📝 블로그 복붙함 ---------- -->
+      <section id="panelBlog" role="tabpanel" aria-labelledby="tabBlog" hidden>
+        <div class="admin-panel-head">
+          <div>
+            <h2>📝 블로그 복붙함</h2>
+            <p>예약 발행할 네이버 블로그 원고·태그·사진을 여기서 한 번에 복사합니다. 원고와 사진은 공개 사이트(저장소)에 올리지 않고 <b>비공개 Google Drive</b>(<code>ap-blog-drafts.json</code> + 사진 파일)에만 두며, 관리자 로그인과 연동 키를 통과한 이 화면에서만 보입니다.</p>
+          </div>
+          <div class="admin-head-actions">
+            <button class="btn btn-quiet" type="button" id="btnBlogSync">Drive에서 새로고침</button>
+          </div>
+        </div>
+
+        <p class="admin-notice" id="blogNote">비공개 Drive 연결을 확인하는 중…</p>
+
+        <div class="admin-filters bg-filters">
+          <label class="filter-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="blogSearch" type="search" placeholder="매물코드 · 제목 · 블로그명으로 찾기" autocomplete="off" />
+          </label>
+          <select id="blogFilterBlog" aria-label="블로그 번호">
+            <option value="">블로그 전체</option>
+            <option value="1">1번 블로그</option>
+            <option value="2">2번 블로그</option>
+            <option value="3">3번 블로그</option>
+          </select>
+          <select id="blogFilterStatus" aria-label="상태">
+            <option value="">상태 전체</option>
+            <option value="대기">대기</option>
+            <option value="예약완료">예약완료</option>
+          </select>
+          <span class="bg-count" id="blogCountLabel">0건</span>
+        </div>
+
+        <div class="bg-list" id="blogList"></div>
+        <div class="admin-empty" id="blogEmpty" hidden>
+          <strong>아직 복붙함에 올라온 원고가 없습니다</strong>
+          <p>새 원고를 비공개 Drive(<code>ap-blog-drafts.json</code>)에 넣고 <b>Drive에서 새로고침</b>을 누르면 여기에 나타납니다.</p>
+        </div>
+        <p class="oc-foot-note">본문 복사는 <b>서식(HTML)과 일반 텍스트를 함께</b> 담아, 네이버 스마트에디터 ONE에 붙여넣으면 소제목 볼드·문단 간격·구분선·<code>apchangup.com</code> 링크가 그대로 살아납니다. 사진은 <b>사진 1~4</b>를 내려받아 본문의 📷 자리에 끼워 넣고, 발행이 끝나면 <b>예약 URL</b>을 넣고 상태를 바꿔 두세요.</p>
       </section>
 
       <!-- ---------- 손님 DB ---------- -->
@@ -1028,6 +1122,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120401"></script>
+<script src="admin.js?v=2026120402"></script>
 </body>
 </html>
