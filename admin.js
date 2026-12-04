@@ -732,6 +732,8 @@
     syncAdminBranches().then(function (res) {
       if (res && res.ok) {
         renderStores();
+        /* 지점명이 늦게 도착해도 블로그 검수 배지가 '대조 전'으로 남지 않게 다시 그립니다. */
+        if (state.blog.loaded) blogRender();
         if (note) {
           note.hidden = false;
           note.textContent = branchSyncLabel() + ' (파일 ' + (res.updated ? kst(res.updated, true) : '-') + ' 기준)';
@@ -5510,6 +5512,57 @@
 
   function blogStatusOf(d) { return (d && d.status) === '예약완료' ? '예약완료' : '대기'; }
 
+  /* ---------------- 검수 배지 (금지어 · 비공개 지점명) ----------------
+     원고를 눈으로 다 읽기 전에 카드에서 바로 걸러 내도록, 제목·본문·태그를
+     금지어 목록과 비공개 지점명(로그인 뒤 받은 apAdminBranches)으로 검사합니다. */
+  var BLOG_FORBIDDEN_WORDS = ['부동산', '투자', '권리금', '보증금', '바닥권', '임대', '월세', '매매'];
+
+  function blogDraftText(d) {
+    return [d && d.title, d && d.body_text, d && d.body_html, d && d.tags]
+      .map(function (x) { return String(x == null ? '' : x); }).join('\n');
+  }
+
+  function blogForbiddenHits(d) {
+    var text = blogDraftText(d);
+    return BLOG_FORBIDDEN_WORDS.filter(function (w) { return text.indexOf(w) !== -1; });
+  }
+
+  /* 지점명은 공백을 지우고 비교합니다('○○대점'과 '○○대 점'을 같은 이름으로).
+     지점명이 아직 동기화되지 않은 브라우저에서는 빈 배열이 아니라 null 을 돌려
+     '통과'로 잘못 표시하지 않습니다. */
+  function blogBranchHits(d) {
+    var map = readBranches();
+    var codes = Object.keys(map || {});
+    if (!codes.length) return null;
+    var text = normBranch(blogDraftText(d));
+    if (!text) return [];
+    var hits = [];
+    codes.forEach(function (code) {
+      var branch = String(map[code] || '').trim();
+      var key = normBranch(branch);
+      if (key.length < 3) return;
+      if (text.indexOf(key) !== -1 && hits.indexOf(branch) === -1) hits.push(branch);
+    });
+    return hits;
+  }
+
+  function blogCheckBadges(d) {
+    var bad = blogForbiddenHits(d);
+    var branches = blogBranchHits(d);
+    var out = '<div class="bg-checks">';
+    out += bad.length
+      ? '<span class="bg-check warn" title="대체 표현: 권리금→시설·영업권, 보증금→점포 예치금, 월세→점포 사용료">⚠️ 금지어 ' + bad.length + '건 · ' + esc(bad.join('·')) + '</span>'
+      : '<span class="bg-check ok">✅ 금지어 0건</span>';
+    if (branches === null) {
+      out += '<span class="bg-check muted" title="관리자 로그인 직후 비공개 지점명을 받아옵니다.">💤 지점명 대조 전</span>';
+    } else if (branches.length) {
+      out += '<span class="bg-check warn" title="지점명을 지역·상권 수준으로 바꿔 주세요.">⚠️ 지점명 노출 ' + branches.length + '건 · ' + esc(branches.join('·')) + '</span>';
+    } else {
+      out += '<span class="bg-check ok">✅ 지점명 비공개 통과</span>';
+    }
+    return out + '</div>';
+  }
+
   function blogFiltered() {
     var q = String(state.blog.q || '').trim().toLowerCase();
     var out = (state.blog.drafts || []).filter(function (d) {
@@ -5580,7 +5633,7 @@
           '</div>'
         : '') +
       '<details class="bg-body"><summary>본문 미리보기 (붙여넣을 모양)</summary>' +
-        '<div class="bg-body-view">' + (d.body_html ? blogCleanHtml(d.body_html) : '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
+        '<div class="bg-body-view">' + (d.body_html ? blogPasteHtml(d.body_html) : '<p style="color:#8a94a6;">본문이 없습니다.</p>') + '</div>' +
       '</details>' +
       published +
       '<form class="bg-publish" data-id="' + esc(d.id) + '">' +
@@ -5720,6 +5773,239 @@
     }
   }
 
+  /* ---------------- 붙여넣기용 시맨틱 HTML ----------------
+     원고 HTML은 스마트에디터가 만든 인라인 스타일(margin·font-size·color)이
+     문단마다 붙어 있어, 그대로 붙이면 네이버 글의 기본 글꼴·여백을 덮어씁니다.
+     복사할 때는 문단(p)·굵게(strong)·구분선(hr)·링크(a)만 남기고 스타일은 버려
+     에디터의 글 설정을 그대로 따르게 합니다. */
+  function blogSafeHref(href) {
+    var h = String(href == null ? '' : href).trim();
+    if (/^(https?:|tel:|mailto:)/i.test(h)) return h;
+    if (h.charAt(0) === '/' && h.charAt(1) !== '/') return 'https://apchangup.com' + h;
+    return '';
+  }
+
+  function blogStyleFlag(el, prop) {
+    var st = (el && el.getAttribute && el.getAttribute('style')) || '';
+    var m = st.match(new RegExp('(?:^|;)\\s*' + prop + '\\s*:\\s*([^;}]+)', 'i'));
+    return m ? String(m[1]).trim().toLowerCase() : '';
+  }
+
+  function blogIsBold(el) {
+    if (!el || !el.tagName) return false;
+    if (el.tagName === 'STRONG' || el.tagName === 'B') return true;
+    var v = blogStyleFlag(el, 'font-weight');
+    if (!v) {
+      var cls = String(el.getAttribute('class') || '');
+      return /(?:^|\s)(?:bold|fw-?b)\b/i.test(cls);
+    }
+    if (v === 'bold' || v === 'bolder') return true;
+    var n = parseInt(v, 10);
+    return !isNaN(n) && n >= 600;
+  }
+
+  function blogCleanHtml(html) {
+    html = String(html == null ? '' : html);
+    if (!html.trim() || typeof DOMParser === 'undefined') return html;
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString('<div id="bgCleanRoot">' + html + '</div>', 'text/html');
+    } catch (e) { return html; }
+    var root = doc.getElementById('bgCleanRoot');
+    if (!root) return html;
+
+    function textOf(node) {
+      return String(node.nodeValue || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\u00a0/g, '&nbsp;');
+    }
+
+    function walk(node) {
+      var out = '';
+      var kids = node.childNodes || [];
+      for (var i = 0; i < kids.length; i++) out += one(kids[i]);
+      return out;
+    }
+
+    function one(node) {
+      if (node.nodeType === 3) return textOf(node);
+      if (node.nodeType !== 1) return '';
+      var tag = String(node.tagName || '').toUpperCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'IFRAME') return '';
+      if (tag === 'BR') return '<br>';
+      if (tag === 'HR') return '<hr>';
+      if (tag === 'IMG') {
+        var src = String(node.getAttribute('src') || '');
+        if (!/^https?:/i.test(src)) return '';
+        return '<img src="' + esc(src) + '" alt="' + esc(node.getAttribute('alt') || '') + '">';
+      }
+      var inner = walk(node);
+      if (tag === 'A') {
+        var href = blogSafeHref(node.getAttribute('href'));
+        var innerText = (node.textContent || '').trim();
+        if (!href) return inner;
+        return '<a href="' + esc(href) + '">' + (inner || esc(innerText || href)) + '</a>';
+      }
+      if (tag === 'STRONG' || tag === 'B') return inner.trim() ? '<strong>' + inner + '</strong>' : '';
+      if (tag === 'EM' || tag === 'I') return inner.trim() ? '<em>' + inner + '</em>' : '';
+      if (tag === 'UL' || tag === 'OL' || tag === 'LI' || tag === 'BLOCKQUOTE') {
+        var t = tag.toLowerCase();
+        return inner.trim() ? '<' + t + '>' + inner + '</' + t + '>' : '';
+      }
+      if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4') {
+        var ht = tag === 'H1' ? 'h2' : tag.toLowerCase();
+        return inner.trim() ? '<' + ht + '>' + inner + '</' + ht + '>' : '';
+      }
+      if (tag === 'P' || tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
+        if (!inner.trim()) return '';
+        return '<p>' + (blogIsBold(node) ? '<strong>' + inner + '</strong>' : inner) + '</p>';
+      }
+      /* span·font 같은 인라인 껍데기는 벗기고, 굵게만 strong 으로 살립니다. */
+      if (blogIsBold(node) && inner.trim()) return '<strong>' + inner + '</strong>';
+      return inner;
+    }
+
+    var out = walk(root);
+    return out
+      .replace(/<p>(?:\s|&nbsp;|<br>)*<\/p>/g, '')
+      .replace(/(?:<br>\s*){3,}/g, '<br><br>')
+      .replace(/^(?:\s|<br>)+|(?:\s|<br>)+$/g, '')
+      .trim();
+  }
+
+  /* 정리가 비어 버리는 비정상 원고는 원본을 그대로 써서 복사를 막지 않습니다. */
+  function blogPasteHtml(html) {
+    html = String(html == null ? '' : html);
+    var clean = blogCleanHtml(html);
+    return clean || html;
+  }
+
+  /* ---------------- 사진 ZIP (무압축 Store) ----------------
+     JPEG은 이미 압축돼 있어 다시 압축해도 줄지 않습니다. 외부 CDN·라이브러리
+     없이 브라우저에서 4장을 ZIP 한 파일로 묶어 다운로드 팝업 차단을 피합니다. */
+  var blogCrcTable = null;
+
+  function blogCrc32(bytes) {
+    if (!blogCrcTable) {
+      blogCrcTable = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        blogCrcTable[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = blogCrcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function blogUtf8(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    return new Uint8Array(utf8Bytes(str));
+  }
+
+  function blogDataUrlBytes(src) {
+    var m = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(String(src || ''));
+    if (!m) return null;
+    var bin;
+    try { bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); } catch (e) { return null; }
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 0xFF;
+    return out;
+  }
+
+  function blogZipEntryName(name, used) {
+    var base = String(name || 'image.jpg').replace(/[\\/:*?"<>|\x00-\x1F]/g, '_').replace(/^\.+/, '').trim() || 'image.jpg';
+    var out = base;
+    var n = 2;
+    while (used[out.toLowerCase()]) {
+      out = base.replace(/(\.[^.]+)?$/, function (ext) { return '-' + n + (ext || ''); });
+      n++;
+    }
+    used[out.toLowerCase()] = true;
+    return out;
+  }
+
+  function blogZipBlob(files) {
+    var now = new Date();
+    var year = Math.max(1980, now.getFullYear());
+    var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    var dosDate = (((year - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    var chunks = [];
+    var central = [];
+    var offset = 0;
+
+    function u16(v) { return [v & 0xFF, (v >>> 8) & 0xFF]; }
+    function u32(v) { return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+    function head(bytes) {
+      var h = new Uint8Array(bytes.length);
+      h.set(bytes, 0);
+      return h;
+    }
+
+    files.forEach(function (f) {
+      var nameBytes = blogUtf8(f.name);
+      var data = f.bytes;
+      var crc = blogCrc32(data);
+      var local = u32(0x04034B50).concat(u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(nameBytes.length), u16(0));
+      var localHead = head(local.concat(Array.prototype.slice.call(nameBytes)));
+      chunks.push(localHead, data);
+      central.push({ nameBytes: nameBytes, crc: crc, size: data.length, offset: offset });
+      offset += localHead.length + data.length;
+    });
+
+    var cdStart = offset;
+    var cdSize = 0;
+    central.forEach(function (c) {
+      var cd = u32(0x02014B50).concat(u16(20), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(c.crc), u32(c.size), u32(c.size), u16(c.nameBytes.length), u16(0), u16(0), u16(0), u16(0),
+        u32(0), u32(c.offset));
+      var entry = head(cd.concat(Array.prototype.slice.call(c.nameBytes)));
+      chunks.push(entry);
+      cdSize += entry.length;
+    });
+
+    var eocd = u32(0x06054B50).concat(u16(0), u16(0), u16(central.length), u16(central.length),
+      u32(cdSize), u32(cdStart), u16(0));
+    chunks.push(head(eocd));
+    return new Blob(chunks, { type: 'application/zip' });
+  }
+
+  function blogBytesLabel(n) {
+    var size = Number(n) || 0;
+    return size >= 1048576 ? (size / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(size / 1024)) + 'KB';
+  }
+
+  function blogDownloadZip(d) {
+    var imgs = (d.images || []).filter(function (x) { return x && x.name; });
+    if (!imgs.length) { toast('내려받을 사진이 없습니다.'); return; }
+    var used = {};
+    var files = [];
+    var missing = [];
+    imgs.forEach(function (img) {
+      var bytes = blogDataUrlBytes(state.blog.imgs[img.name]);
+      if (!bytes || !bytes.length) { missing.push(img.name); return; }
+      files.push({ name: blogZipEntryName(img.name, used), bytes: bytes });
+    });
+    if (missing.length) {
+      toast('사진 ' + missing.length + '장을 아직 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+      return;
+    }
+    if (!files.length) { toast('내려받을 사진이 없습니다.'); return; }
+    var zipName = (d.code || 'AP') + '-blog' + (d.blog_no || '') + '-images.zip';
+    var blob = blogZipBlob(files);
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = zipName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { /* 무시 */ } }, 15000);
+    toast('사진 ' + files.length + '장을 ' + zipName + ' 한 파일로 내려받습니다 (' + blogBytesLabel(blob.size) + ').');
+  }
+
   /* 본문 — 네이버 스마트에디터 ONE이 서식을 살리도록 text/html + text/plain 두 가지를 함께 담습니다. */
   function blogCopyRich(html, text, label) {
     if (!html) { blogCopyText(text, label); return; }
@@ -5832,7 +6118,7 @@
         var kind = copyBtn.getAttribute('data-blog-copy');
         if (kind === 'title') blogCopyText(d.title || '', '제목을');
         else if (kind === 'tags') blogCopyText(d.tags || '', '태그를');
-        else if (kind === 'body') blogCopyRich(d.body_html || '', d.body_text || '', '본문');
+        else if (kind === 'body') blogCopyRich(blogPasteHtml(d.body_html || ''), d.body_text || '', '본문');
         return;
       }
 
@@ -5847,15 +6133,7 @@
       var dl = e.target.closest('[download]');
       if (dl) { e.preventDefault(); blogDownload(dl.getAttribute('download')); return; }
 
-      if (e.target.closest('.bg-dlall')) {
-        var names = (d.images || []).map(function (i) { return i && i.name; }).filter(Boolean);
-        if (!names.length) return;
-        var missing = names.filter(function (n) { return !state.blog.imgs[n] || state.blog.imgs[n] === 'err'; });
-        if (missing.length) { toast('사진을 아직 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
-        names.forEach(function (n, i) { setTimeout(function () { blogDownload(n); }, i * 350); });
-        toast('사진 ' + names.length + '장을 내려받습니다. 브라우저가 여러 파일 저장을 물어보면 허용해 주세요.');
-        return;
-      }
+      if (e.target.closest('.bg-dlall')) { blogDownloadZip(d); return; }
 
       if (e.target.closest('[data-blog-revert]')) {
         blogSaveDraft({ id: d.id, status: '대기', reserved_url: '' }, null, null).then(function (r) {
