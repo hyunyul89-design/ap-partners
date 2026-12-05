@@ -87,7 +87,8 @@
     /* 📝 블로그 복붙함 — 원고·사진도 비공개 Drive에서만 받아 화면 메모리에만 둡니다 */
     blog: {
       drafts: [], updated: '', loaded: false, busy: false, pending: null,
-      q: '', blogNo: '', status: '', imgs: {}, imgBusy: {},
+      /* view: wait(복붙 대기·기본) | done(예약·발행 완료) | all(전체) */
+      q: '', blogNo: '', view: 'wait', imgs: {}, imgBusy: {},
       /* 원고별 복사 옵션 — photo: 이미지 자리 표시 포함, color: 핵심 숫자 강조색 유지 */
       opts: {}
     }
@@ -5565,17 +5566,39 @@
     return out + '</div>';
   }
 
+  /* 보기(탭) — 처음 열면 '복붙 대기'만 보여 주고, 예약을 마친 원고는
+     '예약·발행 완료'로 옮겨 대기 목록이 곧바로 짧아지게 합니다. */
+  function blogView() {
+    var v = state.blog.view;
+    return (v === 'done' || v === 'all') ? v : 'wait';
+  }
+
+  function blogCountOf(view) {
+    var list = state.blog.drafts || [];
+    if (view === 'wait') return list.filter(function (d) { return d && blogStatusOf(d) === '대기'; }).length;
+    if (view === 'done') return list.filter(function (d) { return d && blogStatusOf(d) === '예약완료'; }).length;
+    return list.filter(Boolean).length;
+  }
+
   function blogFiltered() {
     var q = String(state.blog.q || '').trim().toLowerCase();
+    var view = blogView();
     var out = (state.blog.drafts || []).filter(function (d) {
       if (!d) return false;
       if (state.blog.blogNo && String(d.blog_no) !== state.blog.blogNo) return false;
-      if (state.blog.status && blogStatusOf(d) !== state.blog.status) return false;
+      if (view === 'wait' && blogStatusOf(d) !== '대기') return false;
+      if (view === 'done' && blogStatusOf(d) !== '예약완료') return false;
       if (!q) return true;
       var hay = [d.code, d.title, d.blog_name, d.category, d.reserve_label].join(' ').toLowerCase();
       return hay.indexOf(q) !== -1;
     });
     out.sort(function (a, b) {
+      /* 완료 목록은 최근에 체크한 원고가 위로, 나머지는 예약이 빠른 순서로. */
+      if (view === 'done') {
+        var u = String(a.reserved_at || '');
+        var v = String(b.reserved_at || '');
+        if (u !== v) return u < v ? 1 : -1;
+      }
       var x = String(a.reserve_at || a.reserve_label || '');
       var y = String(b.reserve_at || b.reserve_label || '');
       if (x !== y) return x < y ? -1 : 1;
@@ -5616,8 +5639,17 @@
     var imgs = (d.images || []).filter(function (x) { return x && x.name; });
     var opts = blogCopyOpts(d);
     var published = d.reserved_url
-      ? '<div class="bg-published">✅ 예약 완료 · <a href="' + esc(d.reserved_url) + '" target="_blank" rel="noopener">' + esc(d.reserved_url) + '</a></div>'
+      ? '<div class="bg-published">✅ 예약 글 주소 · <a href="' + esc(d.reserved_url) + '" target="_blank" rel="noopener">' + esc(d.reserved_url) + '</a></div>'
       : '';
+    var doneBar = done
+      ? '<div class="bg-done-bar is-done">' +
+          '<span class="bg-done-when">✅ 예약·발행 완료' + (d.reserved_at ? ' · ' + esc(kst(d.reserved_at, true)) + ' 체크' : '') + '</span>' +
+          '<button type="button" class="bg-revert" data-blog-revert="1">↩️ 대기로 되돌리기</button>' +
+        '</div>'
+      : '<div class="bg-done-bar">' +
+          '<span class="bg-done-hint">네이버에 <b>예약 발행</b>까지 마쳤으면 눌러 주세요. 이 카드는 <b>예약·발행 완료</b>로 넘어갑니다.</span>' +
+          '<button type="button" class="bg-donebtn" data-blog-done="1">✅ 예약 완료 체크</button>' +
+        '</div>';
     return '<article class="bg-card' + (done ? ' is-done' : '') + '" data-id="' + esc(d.id) + '">' +
       '<div class="bg-top">' +
         '<span class="bg-no">' + esc(d.blog_no) + '번 블로그 · ' + esc(d.blog_name || '') + '</span>' +
@@ -5654,12 +5686,14 @@
         '<div class="bg-body-view">' + blogBodyPreviewHtml(d) + '</div>' +
       '</details>' +
       published +
+      doneBar +
+      '<details class="bg-publish-wrap"><summary>예약 URL 적어 두기 (선택)</summary>' +
       '<form class="bg-publish" data-id="' + esc(d.id) + '">' +
         '<input type="url" placeholder="예약 URL (예: https://blog.naver.com/…/223456789012)" aria-label="예약 URL" value="' + esc(d.reserved_url || '') + '" />' +
-        '<button type="submit">' + (done ? '예약 URL 다시 저장' : '예약 완료 저장') + '</button>' +
-        (done ? '<button type="button" class="btn btn-quiet" data-blog-revert="1">대기로 되돌리기</button>' : '') +
+        '<button type="submit">' + (done ? '예약 URL 다시 저장' : '예약 URL 저장') + '</button>' +
         '<span class="bg-msg" hidden></span>' +
       '</form>' +
+      '</details>' +
     '</article>';
   }
 
@@ -5667,17 +5701,42 @@
     var listEl = $('#blogList');
     if (!listEl) return;
     var list = blogFiltered();
+    var view = blogView();
     var badge = $('#tabBlogCount');
-    if (badge) badge.textContent = String((state.blog.drafts || []).filter(function (d) { return blogStatusOf(d) === '대기'; }).length);
+    if (badge) badge.textContent = String(blogCountOf('wait'));
+    /* 상단 알약 — 복붙 대기 (N) / 예약·발행 완료 (M) / 전체 */
+    var counts = { wait: blogCountOf('wait'), done: blogCountOf('done'), all: blogCountOf('all') };
+    $all('[data-blog-view]').forEach(function (btn) {
+      var v = btn.getAttribute('data-blog-view');
+      var num = btn.querySelector('[data-blog-view-count]');
+      if (num) num.textContent = String(counts[v] === undefined ? 0 : counts[v]);
+      var on = v === view;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     var count = $('#blogCountLabel');
-    if (count) count.textContent = list.length + '건' + (list.length !== (state.blog.drafts || []).length ? ' / 전체 ' + (state.blog.drafts || []).length + '건' : '');
+    var all = (state.blog.drafts || []).filter(Boolean).length;
+    if (count) count.textContent = list.length + '건' + ((view === 'all' || list.length !== all) ? ' / 전체 ' + all + '건' : '');
     var empty = $('#blogEmpty');
     listEl.innerHTML = list.map(blogCardHtml).join('');
     if (empty) {
       empty.hidden = list.length > 0;
+      var strong = empty.querySelector('strong');
+      var p = empty.querySelector('p');
       if (!list.length) {
-        var strong = empty.querySelector('strong');
-        if (strong) strong.textContent = (state.blog.drafts || []).length ? '조건에 맞는 원고가 없습니다' : '아직 복붙함에 올라온 원고가 없습니다';
+        if (!all) {
+          if (strong) strong.textContent = '아직 복붙함에 올라온 원고가 없습니다';
+          if (p) p.innerHTML = '새 원고를 비공개 Drive(<code>ap-blog-drafts.json</code>)에 넣고 <b>Drive에서 새로고침</b>을 누르면 여기에 나타납니다.';
+        } else if (view === 'wait') {
+          if (strong) strong.textContent = '복붙 대기 원고가 없습니다';
+          if (p) p.innerHTML = '지금 올려야 할 원고는 모두 <b>예약·발행 완료</b>로 넘어갔습니다. 잘못 체크한 원고는 그 탭에서 <b>↩️ 대기로 되돌리기</b>로 돌릴 수 있습니다.';
+        } else if (view === 'done') {
+          if (strong) strong.textContent = '아직 예약·발행 완료로 체크한 원고가 없습니다';
+          if (p) p.innerHTML = '복붙 대기 카드에서 <b>✅ 예약 완료 체크</b>를 누르면 여기로 옮겨집니다.';
+        } else {
+          if (strong) strong.textContent = '조건에 맞는 원고가 없습니다';
+          if (p) p.innerHTML = '검색어·블로그 번호를 바꿔 보세요.';
+        }
       }
     }
   }
@@ -6331,10 +6390,41 @@
     });
   }
 
-  function blogSaveDraft(draft, msgEl, btn) {
+  /* 원클릭 '예약 완료 체크' — URL을 넣지 않아도 상태만 예약완료로 바꿉니다.
+     누르는 순간 카드를 대기 목록에서 빼고(화면 먼저), 비공개 Drive 저장이 실패하면
+     원래 상태로 되돌립니다. */
+  function blogKstIso() {
+    var t = new Date(Date.now() + 9 * 3600 * 1000);
+    return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate()) + 'T' +
+      pad2(t.getUTCHours()) + ':' + pad2(t.getUTCMinutes()) + ':' + pad2(t.getUTCSeconds()) + '+09:00';
+  }
+
+  function blogMarkDone(d, btn) {
+    var id = d && d.id;
+    if (!id) return Promise.resolve({ ok: false, reason: 'bad_draft' });
+    var prev = { status: d.status, reserved_at: d.reserved_at };
+    var stamp = blogKstIso();
+    var i = (state.blog.drafts || []).indexOf(d);
+    if (i >= 0) state.blog.drafts[i] = Object.assign({}, d, { status: '예약완료', reserved_at: stamp });
+    blogRender();
+    toast('예약 완료로 체크했습니다. [예약·발행 완료]로 옮겼습니다.');
+    return blogPost({ action: 'saveBlogDraft', draft: { id: id, status: '예약완료', reserved_at: stamp } }).then(function (r) {
+      if (r && r.ok) return r;
+      if (i >= 0) state.blog.drafts[i] = Object.assign({}, state.blog.drafts[i], prev);
+      blogRender();
+      var why = (r && r.reason) || 'error';
+      toast(why === 'unauthorized'
+        ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+        : '비공개 Drive에 저장하지 못해 되돌렸습니다 (' + why + '). 잠시 뒤 다시 눌러 주세요.');
+      return r;
+    });
+  }
+
+  function blogSaveDraft(draft, msgEl, btn, label) {
+    var baseLabel = label || '예약 URL 저장';
     if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
     return blogPost({ action: 'saveBlogDraft', draft: draft }).then(function (r) {
-      if (btn) { btn.disabled = false; btn.textContent = '예약 완료 저장'; }
+      if (btn) { btn.disabled = false; btn.textContent = baseLabel; }
       var why = (r && r.reason) || 'error';
       var text = (r && r.ok)
         ? '비공개 Drive에 저장했습니다. 상태가 예약완료로 바뀝니다.'
@@ -6359,8 +6449,13 @@
     if (search) search.addEventListener('input', function () { state.blog.q = search.value; blogRender(); });
     var fb = $('#blogFilterBlog');
     if (fb) fb.addEventListener('change', function () { state.blog.blogNo = fb.value; blogRender(); });
-    var fs = $('#blogFilterStatus');
-    if (fs) fs.addEventListener('change', function () { state.blog.status = fs.value; blogRender(); });
+    /* 상단 알약 — 복붙 대기 / 예약·발행 완료 / 전체 */
+    $all('[data-blog-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.blog.view = btn.getAttribute('data-blog-view') || 'wait';
+        blogRender();
+      });
+    });
 
     var list = $('#blogList');
     if (!list) return;
@@ -6403,9 +6498,22 @@
 
       if (e.target.closest('.bg-dlall')) { blogDownloadZip(d); return; }
 
+      if (e.target.closest('[data-blog-done]')) {
+        var doneBtn = e.target.closest('[data-blog-done]');
+        doneBtn.disabled = true;
+        blogMarkDone(d, doneBtn).then(function (r) {
+          if (r && r.ok) return;
+          if (doneBtn.isConnected) { doneBtn.disabled = false; }
+        });
+        return;
+      }
+
       if (e.target.closest('[data-blog-revert]')) {
-        blogSaveDraft({ id: d.id, status: '대기', reserved_url: '' }, null, null).then(function (r) {
+        var rvBtn = e.target.closest('[data-blog-revert]');
+        rvBtn.disabled = true;
+        blogSaveDraft({ id: d.id, status: '대기', reserved_url: '', reserved_at: '' }, null, null).then(function (r) {
           if (r && r.ok) toast('대기로 되돌렸습니다.');
+          else if (rvBtn.isConnected) rvBtn.disabled = false;
         });
       }
     });
@@ -6445,7 +6553,8 @@
         if (input) input.focus();
         return;
       }
-      blogSaveDraft({ id: id, status: '예약완료', reserved_url: url }, msg, btn);
+      blogSaveDraft({ id: id, status: '예약완료', reserved_url: url, reserved_at: d.reserved_at || blogKstIso() }, msg, btn,
+        blogStatusOf(d) === '예약완료' ? '예약 URL 다시 저장' : '예약 URL 저장');
     });
   }
 

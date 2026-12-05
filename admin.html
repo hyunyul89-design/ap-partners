@@ -78,6 +78,29 @@
   }
   /* 📝 블로그 복붙함 (비공개 Drive) */
   .bg-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* 상단 알약 — 복붙 대기 / 예약·발행 완료 / 전체 (처음 열면 복붙 대기) */
+  .bg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 11px; }
+  .bg-tab { display: inline-flex; align-items: center; gap: 5px; padding: 9px 15px; border: 1px solid #dbe1ea; border-radius: 999px; background: #fff; font-family: inherit; font-size: 13px; font-weight: 700; color: #46536b; cursor: pointer; }
+  .bg-tab b { font-weight: 800; color: #8a94a6; }
+  .bg-tab:hover { border-color: #C8A45D; background: #fffdf7; }
+  .bg-tab.is-on { background: #0F1F38; border-color: #0F1F38; color: #fff; box-shadow: 0 2px 8px rgba(15,31,56,.16); }
+  .bg-tab.is-on b { color: #F2D48A; }
+  /* 카드 하단 — 원클릭 예약 완료 체크 / 되돌리기 */
+  .bg-done-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 13px; padding: 11px 13px; border: 1px solid #cfe6d8; border-radius: 12px; background: #f4fbf6; }
+  .bg-done-bar.is-done { border-color: #e3e7ee; background: #f7f9fc; }
+  .bg-done-hint { flex: 1 1 260px; font-size: 12.5px; line-height: 1.55; color: #2a3446; }
+  .bg-done-hint b { color: #0F1F38; }
+  .bg-donebtn { padding: 10px 16px; border: 0; border-radius: 10px; background: #1c7a3d; color: #fff; font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+  .bg-donebtn:hover { background: #16652f; }
+  .bg-donebtn[disabled] { opacity: .6; cursor: default; }
+  .bg-done-when { flex: 1 1 auto; font-size: 12.5px; font-weight: 700; color: #1c7a3d; }
+  .bg-revert { padding: 8px 13px; border: 1px solid #dbe1ea; border-radius: 10px; background: #fff; font-family: inherit; font-size: 12.5px; font-weight: 700; color: #46536b; cursor: pointer; }
+  .bg-revert:hover { border-color: #C8A45D; background: #fffdf7; }
+  .bg-revert[disabled] { opacity: .6; cursor: default; }
+  .bg-publish-wrap { margin-top: 10px; padding: 0 11px; border: 1px dashed #e3e7ee; border-radius: 10px; background: #fbfcfe; }
+  .bg-publish-wrap > summary { padding: 9px 0; font-size: 12px; font-weight: 700; color: #6b7688; cursor: pointer; }
+  .bg-publish-wrap[open] > summary { border-bottom: 1px dashed #e3e7ee; margin-bottom: 2px; }
+  .bg-publish-wrap .bg-publish { margin-top: 0; padding-top: 11px; padding-bottom: 11px; border-top: 0; }
   .bg-filters .filter-search { flex: 1 1 260px; min-width: 0; }
   .bg-filters select { padding: 9px 12px; border: 1px solid #dbe1ea; border-radius: 10px; background: #fff; font-size: 13px; color: #2a3446; }
   .bg-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #0F1F38; white-space: nowrap; }
@@ -687,6 +710,12 @@
 
         <p class="admin-notice" id="blogNote">비공개 Drive 연결을 확인하는 중…</p>
 
+        <div class="bg-tabs" role="group" aria-label="복붙 상태 보기">
+          <button type="button" class="bg-tab is-on" data-blog-view="wait" aria-pressed="true">복붙 대기 (<b data-blog-view-count>0</b>)</button>
+          <button type="button" class="bg-tab" data-blog-view="done" aria-pressed="false">예약·발행 완료 (<b data-blog-view-count>0</b>)</button>
+          <button type="button" class="bg-tab" data-blog-view="all" aria-pressed="false">전체 (<b data-blog-view-count>0</b>)</button>
+        </div>
+
         <div class="admin-filters bg-filters">
           <label class="filter-search">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -698,11 +727,6 @@
             <option value="2">2번 블로그</option>
             <option value="3">3번 블로그</option>
           </select>
-          <select id="blogFilterStatus" aria-label="상태">
-            <option value="">상태 전체</option>
-            <option value="대기">대기</option>
-            <option value="예약완료">예약완료</option>
-          </select>
           <span class="bg-count" id="blogCountLabel">0건</span>
         </div>
 
@@ -711,7 +735,7 @@
           <strong>아직 복붙함에 올라온 원고가 없습니다</strong>
           <p>새 원고를 비공개 Drive(<code>ap-blog-drafts.json</code>)에 넣고 <b>Drive에서 새로고침</b>을 누르면 여기에 나타납니다.</p>
         </div>
-        <p class="oc-foot-note">본문 복사는 인라인 글자 크기·색·여백을 걷어 낸 <b>깔끔한 HTML(문단·굵게·구분선·링크·인용구·표)과 일반 텍스트를 함께</b> 담아, 네이버 스마트에디터 ONE에 붙여넣으면 에디터의 글 설정을 그대로 따릅니다. 복사 버튼 아래 체크박스 두 개로 <b>이미지 자리 표시</b>(기본은 빈 줄 — 사진 자리에 글자 없이 바로 <b>Ctrl+V</b>)와 <b>핵심 숫자 강조색</b>(기본 유지)을 카드마다 바꿀 수 있습니다. 카드 위 배지는 제목·본문·태그를 <b>금지어</b>와 <b>비공개 지점명</b>으로 자동 검사한 결과입니다. 사진은 카드의 <b>사진 ZIP으로 받기</b> 버튼으로 한 파일에 받아 본문의 사진 자리에 끼워 넣고, 발행이 끝나면 <b>예약 URL</b>을 넣고 상태를 바꿔 두세요.</p>
+        <p class="oc-foot-note">처음 열면 <b>복붙 대기</b>만 보입니다. 예약 발행까지 마친 원고는 카드의 <b>✅ 예약 완료 체크</b> 한 번으로 <b>예약·발행 완료</b> 탭으로 넘어가 대기 목록에서 빠지고, 잘못 눌렀으면 그 탭의 <b>↩️ 대기로 되돌리기</b>로 되돌립니다. 예약 글 주소는 <b>예약 URL 적어 두기(선택)</b>에 남길 수 있습니다. 본문 복사는 인라인 글자 크기·색·여백을 걷어 낸 <b>깔끔한 HTML(문단·굵게·구분선·링크·인용구·표)과 일반 텍스트를 함께</b> 담아, 네이버 스마트에디터 ONE에 붙여넣으면 에디터의 글 설정을 그대로 따릅니다. 복사 버튼 아래 체크박스 두 개로 <b>이미지 자리 표시</b>(기본은 빈 줄 — 사진 자리에 글자 없이 바로 <b>Ctrl+V</b>)와 <b>핵심 숫자 강조색</b>(기본 유지)을 카드마다 바꿀 수 있습니다. 카드 위 배지는 제목·본문·태그를 <b>금지어</b>와 <b>비공개 지점명</b>으로 자동 검사한 결과이고, 사진은 <b>사진 ZIP으로 받기</b>로 한 파일에 받아 본문의 사진 자리에 끼워 넣습니다.</p>
       </section>
 
       <!-- ---------- 손님 DB ---------- -->
@@ -1144,6 +1168,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120420"></script>
+<script src="admin.js?v=2026120510"></script>
 </body>
 </html>
