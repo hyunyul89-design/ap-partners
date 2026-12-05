@@ -6427,7 +6427,9 @@
       if (btn) { btn.disabled = false; btn.textContent = baseLabel; }
       var why = (r && r.reason) || 'error';
       var text = (r && r.ok)
-        ? '비공개 Drive에 저장했습니다. 상태가 예약완료로 바뀝니다.'
+        ? ((draft && draft.status === '대기')
+            ? '비공개 Drive에 저장했습니다. 대기로 되돌렸습니다.'
+            : (draft && draft.reserved_url ? '비공개 Drive에 저장했습니다. 예약 URL까지 함께 남겼습니다.' : '비공개 Drive에 저장했습니다. 상태가 예약완료로 바뀝니다.'))
         : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
         : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
         : why === 'unknown_action' ? 'Apps Script에 블로그 복붙함 기능(새 버전)이 아직 배포되지 않았습니다.'
