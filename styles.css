@@ -3277,3 +3277,11 @@ body.compare-on .toast { bottom: 100px; }
   .section-listings { padding-top: 22px; }
   .section-head { margin-bottom: 14px; }
 }
+
+/* 모달 제목은 단어 중간에서 끊기지 않게, 모바일 필터 셀렉트는 글자가 잘리지 않게. */
+.modal-hero h3 { word-break: keep-all; }
+@media (max-width: 560px) {
+  .select-wrap select { font-size: 12px; padding: 9px 18px 9px 7px; }
+  .select-wrap::after { right: 7px; }
+  #filterReset { padding: 9px 8px; font-size: 12px; }
+}
