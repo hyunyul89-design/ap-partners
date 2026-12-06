@@ -480,3 +480,35 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-hub-table tbody td { text-align: right; }
   .sx-hub-table tbody td::before { content: attr(data-label); color: var(--muted); font-weight: 500; }
 }
+
+/* ==========================================================================
+   2026-12-06 — 정적 페이지도 같은 톤: 연한 쿨그레이 바탕 + 흰 콘텐츠 박스,
+   제목·숫자는 #0F172A, 금색 장식은 차분한 네이비로.
+   ========================================================================== */
+.sx-hero {
+  background: transparent;
+  border-bottom: 1px solid #E3E8F0;
+  margin-top: 0;
+  padding: 30px 0 34px;
+}
+.sx-hero .eyebrow { color: #5C6779; }
+.sx-hero h1 { color: #0F172A; }
+.sx-hero h1 em { color: #0F172A; }
+.sx-lead { color: #475569; }
+.sx-fact b, .sx-fact b.gold { color: #0F172A; }
+.sx-fact span { color: #5C6779; }
+.sx-count, .sx-more { color: #0F172A; }
+.sx-sise { background: transparent; border-bottom: 1px solid #E3E8F0; }
+.sx-sise-eyebrow, .sx-card-eyebrow { color: #5C6779; }
+.sx-sise-fact dd, .sx-sise h2, .sx-sise-sub { color: #0F172A; }
+.sx-sise-lead, .sx-store-card p, .sx-brand-card p { color: #475569; }
+.sx-store-card dd.is-cost, .sx-store-card dd, .sx-brand-card dd { color: #0F172A; }
+.sx-store-code, .sx-store-more { color: #5C6779; }
+.sx-calc-band { background: transparent; border-bottom: 1px solid #E3E8F0; }
+.sx-calc { background: #fff; }
+.sx-trust { color: #5C6779; }
+.sx-trust b { color: #334155; }
+.sx-trust a { color: #334155; }
+.sx-trust span + span::before { background: #B6BFCC; }
+.sx-store-card, .sx-brand-card, .sx-faq-item, .sx-card, .sx-lock { background: #fff; }
+.sx-store-card, .sx-brand-card { border-color: #E3E8F0; }
