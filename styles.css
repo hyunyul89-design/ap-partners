@@ -1734,6 +1734,11 @@ body.gate-open { overflow: hidden; }
 .lead-owner-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #EEF3FB; color: #1E3A5F; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .lead-owner-filter { height: 32px; padding: 0 10px; border: 1px solid #D6DCE6; border-radius: 8px; background: #fff; color: #2A3342; font-size: 12.5px; }
 .lead-owner-filter[hidden] { display: none; }
+/* 담당자 원클릭 칩 — 상태 칩과 같은 모양, 담당자 이름 + 건수 */
+.owner-chips { margin-top: -6px; }
+.owner-chips .chip { border-color: #D6DCE6; }
+.owner-chips .chip[aria-pressed="true"] { background: #1E3A5F; color: #fff; border-color: #1E3A5F; }
+.owner-chips .chip[aria-pressed="true"] b { color: #fff; }
 
 @media (max-width: 1080px) {
   .admin-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }

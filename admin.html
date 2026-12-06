@@ -8,15 +8,15 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0F1F38" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120636" />
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120636" />
-<link rel="icon" href="favicon.ico?v=2026120636" sizes="any" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120637" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120637" />
+<link rel="icon" href="favicon.ico?v=2026120637" sizes="any" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="AP파트너 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP파트너 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120636" />
+<link rel="stylesheet" href="styles.css?v=2026120637" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -273,7 +273,7 @@
 <header class="admin-header">
   <div class="wrap admin-header-inner">
     <span class="brand">
-      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120636" alt="" width="38" height="38" />
+      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120637" alt="" width="38" height="38" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
@@ -818,10 +818,9 @@
           <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 <b>0</b></button>
           <button class="chip" type="button" data-filter="new" aria-pressed="false">신규 <b>0</b></button>
           <button class="chip" type="button" data-filter="done" aria-pressed="false">상담완료 <b>0</b></button>
-          <select id="leadOwnerFilter" class="lead-owner-filter" aria-label="담당자 필터" hidden>
-            <option value="">담당자 전체</option>
-          </select>
         </div>
+
+        <div class="lead-filters owner-chips" role="group" aria-label="담당자 필터" id="leadOwnerChips" hidden></div>
 
         <div class="admin-table-wrap" id="leadTableWrap">
           <table class="admin-table leads" id="leadTable">
@@ -888,9 +887,7 @@
         <div class="wl-layout">
           <div class="wl-col wl-col-list">
             <div class="lead-filters" id="wlFilters" role="group" aria-label="대기 손님 상태 필터">
-              <select id="wlOwnerFilter" class="lead-owner-filter" aria-label="담당자 필터" hidden>
-                <option value="">담당자 전체</option>
-              </select>
+              <span class="lead-filters owner-chips" role="group" aria-label="담당자 필터" id="wlOwnerChips" hidden></span>
               <button class="chip" type="button" data-wl-filter="all" aria-pressed="true">전체 <b>0</b></button>
               <button class="chip" type="button" data-wl-filter="대기중" aria-pressed="false">대기중 <b>0</b></button>
               <button class="chip" type="button" data-wl-filter="상담중" aria-pressed="false">상담중 <b>0</b></button>
@@ -1246,6 +1243,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120636"></script>
+<script src="admin.js?v=2026120637"></script>
 </body>
 </html>

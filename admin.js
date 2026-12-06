@@ -3466,6 +3466,41 @@
     return String((L && (L.owner_id || L.consultant_id)) || DEFAULT_CONSULTANT_ID).toLowerCase();
   }
 
+  /* 담당자 이름만 — 담당자 칩에 표시 */
+  function ownerName(rec) {
+    var id = ownerOfLead(rec);
+    var list = readAccounts();
+    for (var i = 0; i < list.length; i++) { if (String(list[i].id).toLowerCase() === id) return list[i].name; }
+    return String((rec && rec.owner_name) || (id === DEFAULT_CONSULTANT_ID ? '김현율' : id));
+  }
+
+  /* 담당자 칩(전체 / 이름 …) 그리기 — 최종관리자만 */
+  function renderOwnerChips(box, records, current, onPick) {
+    if (!box) return;
+    if (!isMaster()) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var counts = {};
+    (records || []).forEach(function (r) {
+      var id = ownerOfLead(r);
+      counts[id] = (counts[id] || 0) + 1;
+    });
+    var ids = Object.keys(counts).sort();
+    if (current && ids.indexOf(current) === -1) current = '';
+    var items = [{ id: '', label: '전체', n: (records || []).length }].concat(ids.map(function (id) {
+      var rec = (records || []).filter(function (r) { return ownerOfLead(r) === id; })[0];
+      return { id: id, label: ownerName(rec), n: counts[id] };
+    }));
+    box.innerHTML = items.map(function (it) {
+      return '<button class="chip" type="button" data-owner-chip="' + esc(it.id) + '" aria-pressed="' + (current === it.id ? 'true' : 'false') + '">' +
+        esc(it.label) + ' <b>' + it.n + '</b></button>';
+    }).join('');
+    $all('[data-owner-chip]', box).forEach(function (b) {
+      if (b.dataset.bound) return;
+      b.dataset.bound = '1';
+      b.addEventListener('click', function () { onPick(b.getAttribute('data-owner-chip')); });
+    });
+  }
+
   /* 담당자 표시 — '김현율 (hyunyul89)' */
   function ownerBadge(L) {
     var id = ownerOfLead(L);
@@ -3562,20 +3597,11 @@
       if (b) b.textContent = String(counts[key] || 0);
     });
 
-    /* 담당자별 필터 — 최종관리자가 전체 문의를 담당자별로 나눠 볼 때 사용합니다. */
-    var ownSel = $('#leadOwnerFilter');
-    if (ownSel) {
-      var own = {};
-      state.leads.forEach(function (L) { own[ownerOfLead(L)] = ownerBadge(L); });
-      var ids = Object.keys(own).sort();
-      var cur = state.leadOwner || '';
-      if (ids.indexOf(cur) === -1) cur = '';
-      ownSel.innerHTML = '<option value="">담당자 전체</option>' + ids.map(function (id) {
-        return '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(own[id]) + '</option>';
-      }).join('');
-      ownSel.value = cur;
-      ownSel.hidden = !isMaster();
-    }
+    /* 담당자별 원클릭 칩 — 최종관리자가 전체 문의를 담당자별로 나눠 볼 때 사용합니다. */
+    renderOwnerChips($('#leadOwnerChips'), state.leads, state.leadOwner || '', function (id) {
+      state.leadOwner = id || '';
+      renderLeads();
+    });
 
     var list = state.leads.filter(function (L) {
       if (state.leadFilter !== 'all' && leadStatusOf(L) !== state.leadFilter) return false;
@@ -3709,11 +3735,7 @@
         renderLeads();
       });
     });
-    var ownSel = $('#leadOwnerFilter');
-    if (ownSel) ownSel.addEventListener('change', function () {
-      state.leadOwner = ownSel.value || '';
-      renderLeads();
-    });
+
     var csv = $('#btnCsv');
     if (csv) csv.addEventListener('click', downloadCsv);
   }
@@ -5244,20 +5266,11 @@
       var b = chip.querySelector('b');
       if (b) b.textContent = String(counts[key] || 0);
     });
-    /* 담당자별 필터 — 최종관리자가 컨설턴트별 대기 손님을 나눠 볼 때 사용합니다. */
-    var ownSel = $('#wlOwnerFilter');
-    if (ownSel) {
-      var own = {};
-      state.wl.customers.forEach(function (c) { own[ownerOfLead(c)] = ownerBadge(c); });
-      var ids = Object.keys(own).sort();
-      var curOwn = state.wl.owner || '';
-      if (ids.indexOf(curOwn) === -1) curOwn = '';
-      ownSel.innerHTML = '<option value="">담당자 전체</option>' + ids.map(function (id) {
-        return '<option value="' + esc(id) + '"' + (curOwn === id ? ' selected' : '') + '>' + esc(own[id]) + '</option>';
-      }).join('');
-      ownSel.value = curOwn;
-      ownSel.hidden = !isMaster();
-    }
+    /* 담당자별 원클릭 칩 — 최종관리자가 컨설턴트별 대기 손님을 나눠 볼 때 사용합니다. */
+    renderOwnerChips($('#wlOwnerChips'), state.wl.customers, state.wl.owner || '', function (id) {
+      state.wl.owner = id || '';
+      wlRender();
+    });
     var meWl = String((currentAccount() || {}).id || '').toLowerCase();
     var list = state.wl.customers.filter(function (c) {
       if (!isMaster() && ownerOfLead(c) !== meWl) return false;
@@ -5546,11 +5559,7 @@
   }
 
   function initWaitlist() {
-    var wlOwn = $('#wlOwnerFilter');
-    if (wlOwn) wlOwn.addEventListener('change', function () {
-      state.wl.owner = wlOwn.value || '';
-      wlRender();
-    });
+
     var btnSync = $('#btnWlSync');
     if (btnSync) btnSync.addEventListener('click', function () {
       btnSync.disabled = true;
