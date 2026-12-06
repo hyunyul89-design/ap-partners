@@ -228,8 +228,8 @@
       "code": "AP-002",
       "status": "live",
       "region": "경기",
-      "district": "성남시 위례",
-      "area": "경기 성남시 위례신도시",
+      "district": "성남시",
+      "area": "경기 성남시 주거 상권",
       "area_note": "신도시 아파트 배후 상권 · 주차 가능 · 매일 07:30~24:00",
       "category": "카페",
       "brand": "백억커피",
@@ -3053,7 +3053,7 @@
           if (L.monthly_sales && L.monthly_sales.label) parts.push('월매출 ' + String(L.monthly_sales.label).replace('월 평균 ', ''));
           if (L.profit && L.profit.label) parts.push('순수익 ' + String(L.profit.label).replace(/^월\s*/, ''));
           html += '<button type="button" class="hero-sr-item" data-id="' + esc(L.id) + '">' +
-            '<div class="hero-sr-title"><span class="hero-sr-code">' + esc(codeOf(L)) + '</span><span>' + esc(L.title) + '</span></div>' +
+            '<div class="hero-sr-title"><span class="hero-sr-code">' + esc(codeOf(L)) + '</span><span>' + esc(L.brand) + (L.area ? ' · ' + esc(L.area) : '') + '</span></div>' +
             (parts.length ? '<div class="hero-sr-meta">' + esc(parts.join(' · ')) + '</div>' : '') +
             '</button>';
         }

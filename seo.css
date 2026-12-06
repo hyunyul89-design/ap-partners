@@ -18,44 +18,49 @@
 
 /* ---------- hero ---------- */
 .sx-hero {
-  background: linear-gradient(160deg, var(--navy-deep) 0%, var(--navy) 58%, #172C4C 100%);
-  color: #fff; padding: 44px 0 46px; margin-top: 16px;
+  background:
+    radial-gradient(760px 360px at 88% -28%, rgba(200, 164, 93, .15), transparent 62%),
+    linear-gradient(180deg, #FFFFFF 0%, #FBF9F5 60%, #F7F3EC 100%);
+  color: var(--navy); padding: 42px 0 44px; margin-top: 16px;
+  border-bottom: 1px solid #EDE7DC;
 }
-.sx-hero .eyebrow { color: var(--gold-soft); }
+.sx-hero .eyebrow { color: var(--gold-deep); }
 .sx-hero h1 {
   font-size: clamp(24px, 3.3vw, 36px); line-height: 1.32; font-weight: 700;
   letter-spacing: -0.035em; margin-top: 14px;
 }
-.sx-hero h1 em { font-style: normal; color: var(--gold-soft); }
+.sx-hero h1 em { font-style: normal; color: var(--gold-deep); }
 .sx-lead {
   margin-top: 16px; max-width: 62em; font-size: 14.5px; line-height: 1.75;
-  color: rgba(255, 255, 255, .72); word-break: keep-all;
+  color: var(--ink-2); word-break: keep-all;
 }
 .sx-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .sx-tags span {
   font-size: 11.5px; letter-spacing: .02em; padding: 5px 12px; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .82);
+  border: 1px solid rgba(15, 30, 54, .14); color: var(--ink-2); background: #fff;
 }
 
 .sx-facts {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px; margin-top: 28px; border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, .14);
+  gap: 1px; margin-top: 28px; border: 1px solid #E7E1D6;
+  border-radius: 10px; overflow: hidden; background: #E7E1D6;
+  box-shadow: 0 10px 26px -22px rgba(15, 30, 54, .35);
 }
-.sx-fact { background: #122444; padding: 16px 18px; }
-.sx-fact span { display: block; font-size: 11px; letter-spacing: .06em; color: rgba(255, 255, 255, .5); }
-.sx-fact b { display: block; margin-top: 6px; font-size: 16.5px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
-.sx-fact b.gold { color: var(--gold-soft); }
+.sx-fact { background: #fff; padding: 16px 18px; }
+.sx-fact span { display: block; font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+.sx-fact b { display: block; margin-top: 6px; font-size: 16.5px; font-weight: 700; color: var(--navy); letter-spacing: -0.02em; }
+.sx-fact b.gold { color: var(--gold-deep); }
 
 /* 유튜브 쇼츠 바로가기 — 실제 쇼츠를 올린 매물만 (2026-12-06) */
 .sx-shorts {
   display: inline-flex; align-items: center; gap: 9px; margin-top: 20px;
   padding: 11px 20px; border-radius: 999px;
-  background: var(--gold-soft); color: var(--navy);
+  background: linear-gradient(180deg, #D3B271 0%, var(--gold) 100%); color: #172033;
+  border: 1px solid #B99A55;
   font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none;
   transition: background .16s ease;
 }
-.sx-shorts:hover { background: #F2E6CC; }
+.sx-shorts:hover { background: linear-gradient(180deg, #DABE83 0%, #CBAA65 100%); }
 .sx-shorts span {
   font-size: 10px; font-weight: 700; letter-spacing: .09em;
   color: rgba(15, 30, 54, .55); text-transform: uppercase;
@@ -299,15 +304,15 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 .sx-trust {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0;
   margin-top: 22px; font-size: 12px; line-height: 1.5;
-  color: rgba(255, 255, 255, .56);
+  color: var(--muted);
 }
 .sx-trust span { display: inline-flex; align-items: center; white-space: nowrap; }
 .sx-trust span + span::before {
   content: ""; display: inline-block; width: 3px; height: 3px; border-radius: 50%;
-  background: rgba(200, 164, 93, .7); margin: 0 10px;
+  background: rgba(176, 143, 69, .75); margin: 0 10px;
 }
-.sx-trust b { color: rgba(255, 255, 255, .88); font-weight: 600; }
-.sx-trust a { color: var(--gold-soft); }
+.sx-trust b { color: var(--navy); font-weight: 600; }
+.sx-trust a { color: var(--gold-deep); }
 .sx-trust a:hover { text-decoration: underline; }
 
 /* ---------- 시세 요약 (브랜드 페이지 상단) ---------- */

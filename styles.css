@@ -176,18 +176,19 @@ li { list-style: none; }
 .hero {
   position: relative; overflow: hidden;
   background:
-    radial-gradient(900px 520px at 82% -12%, rgba(200,164,93,.20), transparent 62%),
-    linear-gradient(160deg, #16294A 0%, var(--navy) 46%, var(--navy-deep) 100%);
-  color: #fff;
+    radial-gradient(900px 520px at 82% -12%, rgba(200,164,93,.16), transparent 62%),
+    linear-gradient(180deg, #FFFFFF 0%, #FBF9F5 56%, #F7F3EC 100%);
+  color: var(--navy);
   padding: 46px 0 0;
+  border-bottom: 1px solid #EDE7DC;
 }
 .hero::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(200,164,93,.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(200,164,93,.5), transparent);
 }
 .hero-glow {
   position: absolute; width: 620px; height: 620px; right: -160px; top: -260px;
-  background: radial-gradient(circle, rgba(200,164,93,.14), transparent 65%);
+  background: radial-gradient(circle, rgba(200,164,93,.12), transparent 65%);
   pointer-events: none;
 }
 .hero-inner {
@@ -204,15 +205,16 @@ li { list-style: none; }
 .eyebrow.light { color: var(--gold-soft); }
 .eyebrow-line { display: inline-block; width: 26px; height: 1px; background: currentColor; opacity: .7; }
 
+.hero .eyebrow { color: var(--gold-deep); }
 .hero h1 {
   font-size: clamp(30px, 3.3vw, 44px);
   line-height: 1.26; font-weight: 700; letter-spacing: -0.035em;
   word-break: keep-all;
 }
-.hero h1 em { font-style: normal; color: var(--gold-soft); }
+.hero h1 em { font-style: normal; color: var(--gold-deep); }
 .hero-lead {
   margin-top: 14px; max-width: 34em;
-  color: rgba(255,255,255,.74); font-size: 16px; line-height: 1.68;
+  color: var(--ink-2); font-size: 16px; line-height: 1.68;
   word-break: keep-all;
 }
 .hero-search-wrap {
@@ -221,14 +223,14 @@ li { list-style: none; }
 .hero-search {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 5px 5px 14px;
-  background: #fff; border: 1.5px solid rgba(200,164,93,.65);
+  background: #fff; border: 1.5px solid rgba(200,164,93,.62);
   border-radius: 12px;
-  box-shadow: 0 14px 32px -18px rgba(0,0,0,.55);
+  box-shadow: 0 16px 34px -22px rgba(15,30,54,.35), 0 1px 2px rgba(15,30,54,.04);
 }
 .hero-search-results {
   margin-top: 8px; background: #fff; color: var(--ink);
   border: 1px solid rgba(200,164,93,.5); border-radius: 12px;
-  box-shadow: 0 18px 42px -16px rgba(8,18,36,.6);
+  box-shadow: 0 20px 44px -22px rgba(15,30,54,.32), 0 2px 6px rgba(15,30,54,.05);
   overflow: hidden; text-align: left;
 }
 .hero-sr-head {
@@ -266,8 +268,8 @@ li { list-style: none; }
   padding: 18px 14px; font-size: 13px; color: var(--muted); text-align: center;
 }
 .hero-search:focus-within {
-  border-color: var(--gold-soft);
-  box-shadow: 0 0 0 3px rgba(200,164,93,.24), 0 14px 32px -18px rgba(0,0,0,.55);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(200,164,93,.22), 0 16px 34px -22px rgba(15,30,54,.35);
 }
 .hero-search .ico { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .hero-search input {
@@ -281,20 +283,24 @@ li { list-style: none; }
   font-size: 14px; font-weight: 700; white-space: nowrap;
 }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.hero-cta .btn-ghost { border-color: #D6D9E0; background: #fff; }
+.hero-cta .btn-ghost:hover { border-color: var(--navy); background: #fff; }
+.hero-cta .btn-ai { background: #fff; }
+.hero-cta .btn-ai:hover { background: #FFFDF8; }
 
 /* 신뢰 신호 — 공개 점포 수·실사 기준·등록번호·담당·상담·갱신일 */
 .hero-trust {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0;
   margin-top: 22px; font-size: 12px; line-height: 1.5;
-  color: rgba(255,255,255,.56);
+  color: var(--muted);
 }
 .hero-trust span { display: inline-flex; align-items: center; white-space: nowrap; }
 .hero-trust span + span::before {
   content: ""; display: inline-block; width: 3px; height: 3px; border-radius: 50%;
-  background: rgba(200,164,93,.7); margin: 0 10px;
+  background: rgba(176,143,69,.75); margin: 0 10px;
 }
-.hero-trust b { color: rgba(255,255,255,.88); font-weight: 600; }
-.hero-trust a { color: var(--gold-soft); text-decoration: none; }
+.hero-trust b { color: var(--navy); font-weight: 600; }
+.hero-trust a { color: var(--gold-deep); text-decoration: none; }
 .hero-trust a:hover { text-decoration: underline; }
 
 /* 내 조건 매장 찾기 바로가기 — 히어로 버튼 */
@@ -1101,7 +1107,12 @@ body.pwa-on .toast { bottom: 98px; }
   .header-actions .btn-ghost { display: none; }
   .header-actions .btn-navy span { display: none; }
   .header-actions .btn-navy { padding: 10px; }
-  .hero-cta .btn { flex: 1 1 auto; }
+  .hero-search input { text-overflow: ellipsis; }
+  .hero-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hero-cta .btn { width: 100%; padding: 12px 8px; font-size: 13.5px; gap: 6px; }
+  .hero-cta .btn .ico { width: 15px; height: 15px; }
+  .hero-trust { gap: 4px 12px; }
+  .hero-trust span + span::before { display: none; }
   .section h2 { font-size: 23px; }
   .section-lead { font-size: 13.5px; margin-top: 10px; }
   .chat-log { padding: 16px 14px 4px; max-height: 360px; }
