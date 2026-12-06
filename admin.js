@@ -6057,9 +6057,11 @@
     renderOwnerFilters(q);
     var filtered = !!(q || region || brand);
     var countEl = $('#ownerCountLabel');
-    if (countEl) countEl.textContent = (filtered ? '조회 ' + list.length + ' / 전체 ' + all.length : all.length) + '곳';
+    if (countEl) countEl.textContent = (filtered
+      ? '조회 ' + ownerNum(list.length) + ' / 전체 ' + ownerNum(all.length)
+      : ownerNum(all.length)) + '곳';
     var tabEl = $('#tabOwnerCount');
-    if (tabEl) tabEl.textContent = String(all.length);
+    if (tabEl) tabEl.textContent = ownerNum(all.length);
     var empty = $('#ownerEmpty');
     if (empty) {
       empty.hidden = !!list.length;
@@ -6098,7 +6100,7 @@
         state.owner.fileId = r.fileId || '';
         state.owner.loaded = true;
         ownerRender();
-        ownerNote(ownerList().length + '곳 · 비공개 Drive ' + OWNER_FILE_LABEL +
+        ownerNote(ownerNum(ownerList().length) + '곳 · 비공개 Drive ' + OWNER_FILE_LABEL +
           (state.owner.updated ? ' (' + kst(state.owner.updated, true) + ' 기준)' : ' (파일 없음 — 저장하면 만들어집니다)'));
       } else {
         var why = (r && r.reason) || 'error';
