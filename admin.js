@@ -4739,6 +4739,8 @@
     loaded: false,
     busy: false,
     filter: 'all',
+    /* 담당자 필터 — '' 전체 | 계정 아이디 (최종관리자) */
+    owner: '',
     selected: '',
     editing: '',
     fromLead: '',
@@ -5243,7 +5245,24 @@
       var b = chip.querySelector('b');
       if (b) b.textContent = String(counts[key] || 0);
     });
+    /* 담당자별 필터 — 최종관리자가 컨설턴트별 대기 손님을 나눠 볼 때 사용합니다. */
+    var ownSel = $('#wlOwnerFilter');
+    if (ownSel) {
+      var own = {};
+      state.wl.customers.forEach(function (c) { own[ownerOfLead(c)] = ownerBadge(c); });
+      var ids = Object.keys(own).sort();
+      var curOwn = state.wl.owner || '';
+      if (ids.indexOf(curOwn) === -1) curOwn = '';
+      ownSel.innerHTML = '<option value="">담당자 전체</option>' + ids.map(function (id) {
+        return '<option value="' + esc(id) + '"' + (curOwn === id ? ' selected' : '') + '>' + esc(own[id]) + '</option>';
+      }).join('');
+      ownSel.value = curOwn;
+      ownSel.hidden = !isMaster();
+    }
+    var meWl = String((currentAccount() || {}).id || '').toLowerCase();
     var list = state.wl.customers.filter(function (c) {
+      if (!isMaster() && ownerOfLead(c) !== meWl) return false;
+      if (state.wl.owner && ownerOfLead(c) !== state.wl.owner) return false;
       if (state.wl.filter === 'all') return true;
       return (WL_STATUSES.indexOf(c.status) !== -1 ? c.status : '대기중') === state.wl.filter;
     });
@@ -5275,6 +5294,7 @@
       '<article class="wl-card' + (state.wl.selected === c.id ? ' is-on' : '') + '" data-wl-select="' + esc(c.id) + '" tabindex="0">' +
         '<div class="wl-card-head"><b>' + esc(c.name || '이름 미정') + '</b>' +
           '<span class="wl-status is-' + wlStatusClass(st) + '">' + esc(st) + '</span></div>' +
+        '<div class="wl-card-owner"><span class="lead-owner-badge">담당 ' + esc(ownerBadge(c)) + '</span></div>' +
         '<div class="wl-card-phone">' + esc(c.phone || '연락처 미입력') + '</div>' +
         '<div class="wl-card-conds">' + esc(conds.join(' · ') || '조건 미입력') + '</div>' +
         (money.length ? '<div class="wl-card-money">' + esc(money.join(' · ')) + '</div>' : '') +
@@ -5387,6 +5407,7 @@
             '<span>' + esc(kst(L.submitted_at, true)) + '</span>' +
             (done ? '<span class="wl-from">대기 손님으로 등록됨</span>' : '<span class="wl-new">신규</span>') +
           '</div>' +
+          '<div class="wl-lead-owner"><span class="lead-owner-badge">담당 ' + esc(ownerBadge(L)) + '</span></div>' +
           '<div class="wl-lead-mid">' +
             '<span>' + esc([(L.category_list || []).join(' · '), L.brand_text].filter(Boolean).join(' · ') || '업종 미기재') + '</span>' +
             '<span>' + esc((L.region_list || []).join(' · ') || L.region || '지역 미기재') + '</span>' +
@@ -5526,6 +5547,11 @@
   }
 
   function initWaitlist() {
+    var wlOwn = $('#wlOwnerFilter');
+    if (wlOwn) wlOwn.addEventListener('change', function () {
+      state.wl.owner = wlOwn.value || '';
+      wlRender();
+    });
     var btnSync = $('#btnWlSync');
     if (btnSync) btnSync.addEventListener('click', function () {
       btnSync.disabled = true;
