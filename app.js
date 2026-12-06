@@ -1576,7 +1576,7 @@
     var first = n.split(/\s+·\s+/)[0].trim();
     /* 지역 줄에 이미 들어 있는 말이면 같은 내용을 두 번 쓰지 않습니다. */
     if (String((L && L.area) || '').indexOf(first) !== -1) return '';
-    return first.length > 14 ? first.slice(0, 13) + '…' : first;
+    return first.length > 40 ? first.slice(0, 39) + '…' : first;
   }
   /* 매장 특징 문장에 섞인 '1층 13평 (42.98㎡)' 표기를 공개 화면에서 규모 구분으로 바꿉니다. */
   function publicPointText(text) {
