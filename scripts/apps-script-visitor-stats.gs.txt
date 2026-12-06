@@ -4,7 +4,7 @@
  *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats.gs)
  *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
  *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
- *  작성: 2026-11-29 · 수정: 2026-12-02 (관리자 IP 자동 제외)
+ *  작성: 2026-11-29 · 수정: 2026-12-06 (7·30일 합계·14일 추이·refs30d · 관리자 IP 자동 제외)
  * ============================================================================
  *
  *  [무엇을 하나]
