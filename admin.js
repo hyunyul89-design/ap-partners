@@ -52,6 +52,9 @@
      공개 저장소(site/)에는 이미지를 올리지 않습니다. */
   var CARD_CONFIG_KEY = 'apPropertyCardConfig';
   var CARD_ENDPOINT_DEFAULT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
+  /* 2026-12-06 — 공개 listings.json 에서 뺀 보증금·평수·층수·지출을 관리자 화면에서도
+     보려면 이 비공개 API(연동 키 필요)에서 받아 state.listings 에 채웁니다. */
+  var DETAIL_ENDPOINT_DEFAULT = 'https://script.google.com/macros/s/AKfycbyqZbmYIUCWzwL6apvT-KmOeoCtNcYi-oHstbpTWFGRkUP1_hYMLlLmvVn6xKsr-GDY-w/exec';
   var CARD_SECRET_DEFAULT = '';   /* 공개 소스에 키를 두지 않습니다. 관리자 화면에서 1회 입력해 이 브라우저에만 저장합니다. */
   var CARD_FOLDER_LABEL = 'AP파트너_물건카드_비공개';
   var CARD_MAX_SIDE = 1600;
@@ -715,7 +718,11 @@
     initAlertBand();
     selectTab(0);
     renderAccounts();
+    /* 비공개 상세(보증금·평수·지출)를 먼저 받아 둔 뒤 목록을 그립니다.
+       그래야 수정 화면을 바로 열어도 빈 칸으로 덮어쓰지 않습니다. */
     loadData().then(function () {
+      return hydrateListingDetails();
+    }).then(function () {
       loadTelegram();
       renderStats();
       syncVisitorStats();
@@ -1900,6 +1907,22 @@
     var deposit = num('#fDeposit');
     var premium = num('#fPremium');
     var pMin = num('#fProfit');
+    /* 수정 중에 비공개 상세가 늦게 도착했거나 칸을 비워 둔 경우,
+       기존에 저장돼 있던 보증금·권리금·평수·지출을 덮어쓰지 않습니다. */
+    if (existing) {
+      var exDep = 0, exPrem = 0;
+      ((existing.initial_cost && existing.initial_cost.items) || []).forEach(function (it) {
+        var lb = String((it && it.label) || '');
+        var rg = amountRange(it && it.value);
+        var v = rg ? Math.round(rg[0]) : 0;
+        if (lb.indexOf('예치금') >= 0 || lb.indexOf('보증금') >= 0) exDep = v;
+        else if (lb.indexOf('권리금') >= 0 || lb.indexOf('시설') >= 0) exPrem = v;
+      });
+      if (!val('#fDeposit') && !deposit && exDep) deposit = exDep;
+      if (!val('#fPremium') && !premium && exPrem) premium = exPrem;
+      if (!floor && existing.store_floor) floor = normalizeFloor(existing.store_floor);
+      if (!pyeong && existing.store_pyeong) pyeong = normalizePyeong(existing.store_pyeong);
+    }
     var err = $('#storeError');
 
     var problem = '';
@@ -1908,6 +1931,9 @@
     else if (!sales) problem = '월 평균 매출을 입력해 주세요.';
     else if (!deposit && !premium) problem = '점포 예치금이나 권리금 중 하나는 입력해 주세요.';
     else if (!pMin) problem = '예상 월 수익을 입력해 주세요.';
+    else if (existing && !existing.store_spec && !cardConfig().secret) {
+      problem = '이 기기에는 비공개 상세 연동 키가 없어 보증금·평수·층수를 불러오지 못했습니다. 저장하면 기존 상세가 지워질 수 있으니, [알림 설정 → 물건카드 연동]에서 연동 키를 먼저 저장해 주세요.';
+    }
     if (problem) {
       if (err) { err.textContent = problem; err.hidden = false; }
       return;
@@ -1915,6 +1941,7 @@
     if (err) err.hidden = true;
 
     var total = deposit + premium;
+    if (!storeSpec && existing && existing.store_spec) storeSpec = existing.store_spec;
     var expDefs = [
       ['재료비', num('#fMat'), 'pct'],
       ['인건비', num('#fLabor'), 'manwon'],
@@ -1940,6 +1967,7 @@
         share: sales ? '매출의 ' + pctRange(v / sales * 100) + '%' : ''
       };
     });
+    if (!expenses.length && existing && (existing.expenses || []).length) expenses = existing.expenses;
 
     var points = val('#fPoints').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
 
@@ -3016,6 +3044,50 @@
           '</div>' +
         '</div>' +
       '</article>';
+  }
+
+  /* 공개 JSON 에 없는 보증금·실평수·층수·지출을 비공개 API 에서 받아
+     아직 비어 있는 칸만 채웁니다. 기기에 저장해 둔 값은 덮어쓰지 않습니다. */
+  function hydrateListingDetails() {
+    var cfg = cardConfig();
+    if (!cfg.secret || state._detailsHydrated) return Promise.resolve(false);
+    return fetch(DETAIL_ENDPOINT_DEFAULT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getListingDetails', all: 1, key: cfg.secret })
+    }).then(function (res) { return res.text(); }).then(function (t) {
+      var j = safeParse(t);
+      if (!j || !j.ok || !j.details) return false;
+      var filled = 0;
+      (state.listings || []).forEach(function (L) {
+        var d = j.details[String(L.code || '').toUpperCase()];
+        if (!d) return;
+        if (!L.store_spec && d.store_spec) L.store_spec = d.store_spec;
+        if (!L.store_floor && d.store_floor) L.store_floor = d.store_floor;
+        if ((L.store_pyeong === undefined || L.store_pyeong === null || L.store_pyeong === '') && d.store_pyeong != null) {
+          L.store_pyeong = d.store_pyeong;
+        }
+        var items = (L.initial_cost && L.initial_cost.items) || [];
+        var hasDeposit = items.some(function (it) {
+          var lb = String((it && it.label) || '');
+          return lb.indexOf('보증금') >= 0 || lb.indexOf('예치금') >= 0;
+        });
+        if (!hasDeposit && d.initial_cost_full && (d.initial_cost_full.items || []).length) {
+          L.initial_cost = {
+            total_manwon: d.initial_cost_full.total_manwon,
+            label: d.initial_cost_full.label,
+            items: d.initial_cost_full.items
+          };
+        }
+        if ((!L.expenses || !L.expenses.length) && d.expenses && d.expenses.length) {
+          L.expenses = d.expenses;
+        }
+        filled += 1;
+      });
+      state._detailsHydrated = true;
+      if (filled) renderStores();
+      return true;
+    }).catch(function () { return false; });
   }
 
   function renderStores() {

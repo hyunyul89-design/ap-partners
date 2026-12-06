@@ -108,6 +108,10 @@
        LEAD_ENDPOINT 를 채우면 그대로 전송(구글 시트 · 이메일 · 웹훅)됩니다.
      --------------------------------------------------------------------- */
   var LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
+  /* 2026-12-06 — 보증금·월세·실평수·층수·상세 지출은 공개 JSON 에서 빼고,
+     연락처를 남긴 손님(또는 관리자 키)에게만 이 비공개 API 로 내려줍니다. */
+  var DETAIL_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyqZbmYIUCWzwL6apvT-KmOeoCtNcYi-oHstbpTWFGRkUP1_hYMLlLmvVn6xKsr-GDY-w/exec';
+  var DETAIL_CACHE_KEY = 'apPartnerDetailCache';
   var LEAD_STORAGE_KEY = 'apPartnerLead';
   var LEAD_SESSION_KEY = 'apPartnerLeadSession';
   var LEAD_QUEUE_KEY = 'apPartnerLeadQueue';
@@ -139,17 +143,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 13평",
-      "store_floor": "1층",
-      "store_pyeong": 13,
       "initial_cost": {
-        "total_manwon": 23000,
-        "label": "2억 3,000만 원",
+        "total_manwon": 22000,
+        "label": "2억 2,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "1,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 2,000만 원"
@@ -165,48 +162,6 @@
         "avg_manwon": 1242,
         "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ],
-          "range": "1,099만 원",
-          "share": "매출의 35%"
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            500,
-            500
-          ],
-          "range": "500만 원",
-          "share": "매출의 15.9%"
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            95,
-            95
-          ],
-          "range": "95만 원",
-          "share": "매출의 3%"
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            205,
-            205
-          ],
-          "range": "205만 원",
-          "share": "매출의 6.5%"
-        }
-      ],
       "points": [
         "키오스크 1대, 2인 테이블 4개 구성 · 평일은 점주가 07:30~15:00 근무",
         "학기 중 인건비 월 520만 원, 방학에는 140~220만 원으로 줄어듭니다",
@@ -222,7 +177,10 @@
         "테이크아웃",
         "주말"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "소형",
+      "store_size": "소형 매장(테이크아웃형)",
+      "premium_manwon": 22000
     },
     {
       "id": "ap-002",
@@ -235,17 +193,10 @@
       "category": "카페",
       "brand": "백억커피",
       "brand_note": "커피 프랜차이즈",
-      "store_spec": "1층 · 14평",
-      "store_floor": "1층",
-      "store_pyeong": 14,
       "initial_cost": {
-        "total_manwon": 5000,
-        "label": "5,000만 원",
+        "total_manwon": 2000,
+        "label": "2,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "3,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2,000만 원"
@@ -261,48 +212,6 @@
         "avg_manwon": 747,
         "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ],
-          "range": "1,215만 원",
-          "share": "매출의 35%"
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            600,
-            600
-          ],
-          "range": "600만 원",
-          "share": "매출의 17.3%"
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            270,
-            270
-          ],
-          "range": "270만 원",
-          "share": "매출의 7.8%"
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            640,
-            640
-          ],
-          "range": "640만 원",
-          "share": "매출의 18.4%"
-        }
-      ],
       "points": [
         "오픈·미들·마감 각 1명으로 돌아가는 최소 인력 구조입니다",
         "점주는 발주와 관리만 보고, 현장은 인력이 운영합니다",
@@ -318,7 +227,10 @@
         "신도시",
         "키오스크"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "소형",
+      "store_size": "소형 매장",
+      "premium_manwon": 2000
     },
     {
       "id": "ap-003",
@@ -331,17 +243,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 11평",
-      "store_floor": "1층",
-      "store_pyeong": 11,
       "initial_cost": {
-        "total_manwon": 26000,
-        "label": "2억 6,000만 원",
+        "total_manwon": 23000,
+        "label": "2억 3,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "3,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 3,000만 원"
@@ -357,48 +262,6 @@
         "avg_manwon": 1898,
         "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            38.0,
-            38.0
-          ],
-          "range": "2,945만 원",
-          "share": "매출의 38%"
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            950,
-            950
-          ],
-          "range": "950만 원",
-          "share": "매출의 12.3%"
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            190,
-            190
-          ],
-          "range": "190만 원",
-          "share": "매출의 2.5%"
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            1767,
-            1767
-          ],
-          "range": "1,767만 원",
-          "share": "매출의 22.8%"
-        }
-      ],
       "points": [
         "매니저 1명이 오픈부터 16시까지 근무하고, 점주는 바쁠 때만 잠깐 출근해 관리합니다",
         "배달 비중 62% · 배달지출은 배달 매출의 30% 이내",
@@ -413,7 +276,10 @@
         "아파트",
         "고매출"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "소형",
+      "store_size": "소형 매장",
+      "premium_manwon": 23000
     },
     {
       "id": "ap-004",
@@ -426,17 +292,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 15평 (49.59㎡) · 좌석 26석",
-      "store_floor": "1층",
-      "store_pyeong": 15,
       "initial_cost": {
-        "total_manwon": 18000,
-        "label": "1억 8,000만 원",
+        "total_manwon": 15000,
+        "label": "1억 5,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "3,000만 원"
-          },
           {
             "label": "권리금",
             "value": "1억 5,000만 원"
@@ -450,49 +309,15 @@
       "profit": {
         "label": "월 약 800만 원",
         "avg_manwon": 800,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.44%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            760,
-            760
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            207,
-            207
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            100,
-            100
-          ]
-        }
-      ],
       "points": [
         "매니저 1명이 평일 07:30~18:30, 주말 07:30~12:00 근무하고 점주는 현장 운영에서 빠지는 구조입니다",
         "매니저 보수는 시급 11,000원에 주휴수당 별도, 매출 수익의 10% 인센티브를 함께 주는 조건입니다",
         "알바 4명은 12~15시 피크타임에만 집중 배치합니다(주말 12:00~17:00, 금요일은 14:30까지)",
         "배달은 하지 않고 홀·테이크아웃으로 돌아가며, 행사 건만 픽업으로 받습니다",
-        "2023년 6월 신규 개업, 시설 인테리어 AAA 등급 · 1층 15평에 좌석 26석입니다",
-        "매장 고정비 207만 원은 점포 사용료 200만 원과 관리 7만 원, 계약 기간 3년 기준입니다",
+        "2023년 6월 신규 개업, 시설 인테리어 AAA 등급 · 중형 매장에 좌석 26석입니다",
+        "매장 고정비 207만 원에 점포 사용료와 관리비가 포함되어 있고, 계약 기간 3년 기준입니다",
         "기타잡비 100만 원은 제세공과금 65만 원(보안·방역·통신·보험·세무 포함)과 홍보·기타잡비 35만 원입니다"
       ],
       "check_note": "2026년 10월은 4일 휴무와 2일 조기마감이 반영된 2,480만 원입니다. 매니저 인계 조건(매출 수익 10% 인센티브 포함)과 12~15시 피크타임 인력 집중 구조를 실사에서 확인하세요.",
@@ -500,10 +325,13 @@
         "매니저",
         "테이크아웃",
         "주거",
-        "1층",
         "강서"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "중형",
+      "store_size": "중형 매장",
+      "seats": 26,
+      "premium_manwon": 15000
     },
     {
       "id": "ap-005",
@@ -516,17 +344,10 @@
       "category": "카페",
       "brand": "우지커피",
       "brand_note": "커피 프랜차이즈",
-      "store_spec": "1층 · 14평 (46.28㎡)",
-      "store_floor": "1층",
-      "store_pyeong": 14,
       "initial_cost": {
-        "total_manwon": 28000,
-        "label": "2억 8,000만 원",
+        "total_manwon": 22500,
+        "label": "2억 2,500만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "5,500만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 2,500만 원"
@@ -540,60 +361,10 @@
       "profit": {
         "label": "월 약 1,326만 원",
         "avg_manwon": 1326,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.74%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            1000,
-            1000
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            380,
-            380
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            138,
-            138
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            490,
-            490
-          ]
-        },
-        {
-          "label": "홍보·기타잡비",
-          "unit": "manwon",
-          "amount": [
-            30,
-            30
-          ]
-        }
-      ],
       "points": [
-        "대단지 아파트 단지 안 상가 1층, 2면 코너에 자리한 항아리 상권입니다",
+        "대단지 아파트 단지 안 상가 , 2면 코너에 자리한 항아리 상권입니다",
         "2025년 12월 24일 개업한 지 1년 된 매장으로 시설 인테리어는 AAAA 등급입니다",
         "에버시스 e4s 전자동 머신을 비롯한 고급 장비가 갖춰져 있어 추가 설비 부담이 적습니다",
         "직원 1명과 알바 10명 체제로 돌아가고 점주는 발주·관리만 보는 운영 구조입니다",
@@ -608,10 +379,12 @@
         "항아리상권",
         "2면 코너",
         "배달",
-        "서초",
-        "1층"
+        "서초"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "소형",
+      "store_size": "소형 매장",
+      "premium_manwon": 22500
     },
     {
       "id": "ap-006",
@@ -624,17 +397,10 @@
       "category": "카페",
       "brand": "컴포즈커피",
       "brand_note": "가성비 커피 프랜차이즈",
-      "store_spec": "1층 · 14.7평 (48.6㎡) · 좌석 18석",
-      "store_floor": "1층",
-      "store_pyeong": 14.7,
       "initial_cost": {
-        "total_manwon": 18000,
-        "label": "1억 8,000만 원",
+        "total_manwon": 11000,
+        "label": "1억 1,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "7,000만 원"
-          },
           {
             "label": "권리금",
             "value": "1억 1,000만 원"
@@ -648,60 +414,10 @@
       "profit": {
         "label": "월 약 765만 원",
         "avg_manwon": 765,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.25%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            700,
-            700
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            400,
-            400
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            100,
-            100
-          ]
-        },
-        {
-          "label": "로열티",
-          "unit": "manwon",
-          "amount": [
-            20,
-            20
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            30,
-            30
-          ]
-        }
-      ],
       "points": [
-        "역세권·학원가와 인근 주거 수요를 함께 끼고 있는 1층 매장입니다",
+        "역세권·학원가와 인근 주거 수요를 함께 끼고 있는 매장입니다",
         "2023년 7월 신규 오픈한 매장으로 시설 등급은 AAA입니다",
         "배달 없이 홀 중심으로 운영해 배달 수수료가 발생하지 않습니다",
         "키오스크 1대, 디카페인 머신 1대, 와플기계 1대, 아이스크림기 1대를 갖췄습니다",
@@ -718,10 +434,13 @@
         "홀",
         "신규오픈",
         "반오토",
-        "강동",
-        "1층"
+        "강동"
       ],
-      "visible": true
+      "visible": true,
+      "size_band": "소형",
+      "store_size": "소형 매장",
+      "seats": 18,
+      "premium_manwon": 11000
     },
     {
       "id": "ap-007",
@@ -734,17 +453,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 15평 (50㎡) · 좌석 22석 (7테이블)",
-      "store_floor": "1층",
-      "store_pyeong": 15,
       "initial_cost": {
-        "total_manwon": 25000,
-        "label": "2억 5,000만 원",
+        "total_manwon": 20000,
+        "label": "2억 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "5,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 원"
@@ -758,58 +470,8 @@
       "profit": {
         "label": "월 약 1,107만 원",
         "avg_manwon": 1107,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.43%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            700,
-            700
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            348,
-            348
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            80,
-            80
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            285,
-            285
-          ]
-        },
-        {
-          "label": "홍보·기타잡비",
-          "unit": "manwon",
-          "amount": [
-            25,
-            25
-          ]
-        }
-      ],
       "points": [
         "2023년 3월 신규 오픈한 매장으로 시설 인테리어 등급은 AAA입니다",
         "평일은 매니저 07:30~17:00, 미들 12:00~17:00, 마감 19:00~22:30 1명으로 돌아가고 마감 17:00~22:30은 점주가 서는 반오토 운영입니다",
@@ -820,7 +482,7 @@
         "양도 사유는 투잡입니다",
         "상세 지출 내역과 실제 위치는 상담에서 안내합니다"
       ],
-      "check_note": "점주 제시 총경비 2,809만 원은 재료비 35%(약 1,371만 원)·인건비 700만 원·매장 고정비 348만 원(점포 사용료 328+관리 20)·제세공과금 80만 원·배달 수수료 285만 원·홍보·기타잡비 25만 원을 합한 금액입니다. 점주가 마감에 일부 참여하는 반오토 구조이므로, 점주 참여 시간과 배달 비중 17%의 최근 추이를 실사에서 확인하세요.",
+      "check_note": "점주 제시 총경비 2,809만 원은 재료비 35%(약 1,371만 원)·인건비 700만 원·매장 고정비 348만 원·제세공과금 80만 원·배달 수수료 285만 원·홍보·기타잡비 25만 원을 합한 금액입니다. 점주가 마감에 일부 참여하는 반오토 구조이므로, 점주 참여 시간과 배달 비중 17%의 최근 추이를 실사에서 확인하세요.",
       "keywords": [
         "인천",
         "미추홀",
@@ -828,11 +490,14 @@
         "반오토",
         "배달",
         "키오스크",
-        "신규오픈",
-        "1층"
+        "신규오픈"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/TRBBietlQb8"
+      "shorts_url": "https://www.youtube.com/shorts/TRBBietlQb8",
+      "size_band": "중형",
+      "store_size": "중형 매장",
+      "seats": 22,
+      "premium_manwon": 20000
     },
     {
       "id": "ap-008",
@@ -845,17 +510,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 15평 (49.59㎡) · 좌석 18석",
-      "store_floor": "1층",
-      "store_pyeong": 15,
       "initial_cost": {
-        "total_manwon": 29000,
-        "label": "2억 9,000만 원",
+        "total_manwon": 23000,
+        "label": "2억 3,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "6,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 3,000만 원"
@@ -869,58 +527,8 @@
       "profit": {
         "label": "월 약 1,030만 원",
         "avg_manwon": 1030,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 3.55%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            1100,
-            1100
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            290,
-            290
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            100,
-            100
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            30,
-            30
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            50,
-            50
-          ]
-        }
-      ],
       "points": [
         "2019년 9월 신규 오픈한 매장으로 시설 인테리어 등급은 AAA이고 머신기는 교체 예정입니다",
         "역세권 상권으로 경쟁업체 입점이 마무리된 자리입니다",
@@ -942,7 +550,11 @@
         "매니저"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/qAI-j7clUyA"
+      "shorts_url": "https://www.youtube.com/shorts/qAI-j7clUyA",
+      "size_band": "중형",
+      "store_size": "중형 매장",
+      "seats": 18,
+      "premium_manwon": 23000
     },
     {
       "id": "ap-009",
@@ -955,17 +567,10 @@
       "category": "패스트푸드",
       "brand": "맘스터치&피자",
       "brand_note": "버거·피자 프랜차이즈",
-      "store_spec": "1층 · 50평 (165.29㎡) · 좌석 약 25석",
-      "store_floor": "1층",
-      "store_pyeong": 50,
       "initial_cost": {
-        "total_manwon": 35000,
-        "label": "3억 5,000만 원",
+        "total_manwon": 30000,
+        "label": "3억 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "5,000만 원"
-          },
           {
             "label": "권리금",
             "value": "3억 원"
@@ -979,70 +584,20 @@
       "profit": {
         "label": "월 약 1,447만 원",
         "avg_manwon": 1447,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.13%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            50.0,
-            50.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            2300,
-            2300
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            600,
-            600
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            350,
-            350
-          ]
-        },
-        {
-          "label": "배달·기타잡비",
-          "unit": "manwon",
-          "amount": [
-            2900,
-            2900
-          ]
-        },
-        {
-          "label": "홍보·기타잡비",
-          "unit": "manwon",
-          "amount": [
-            50,
-            50
-          ]
-        }
-      ],
       "points": [
         "2024년 5월 신규 오픈한 2년차 매장으로 시설 인테리어 등급은 AAA입니다",
         "점주는 발주만 챙기는 운영 방식으로, 매니저 3~4명과 파트타임 7~8명이 오픈 2~3명·미들 3~4명·마감 3~4명으로 돌아갑니다",
         "배달 비중 65%로 배달 매출의 약 30%가 배달 비용으로 나갑니다",
-        "1층 50평에 좌석 약 25석이며 주차는 불가합니다",
-        "매장 고정비 600만 원은 점포 사용료이고, 관리비 250만 원(전기·수도·관리)은 점주 제시 총경비에 포함되지 않은 별도 비용입니다",
+        "대형 매장에 좌석 약 25석이며 주차는 불가합니다",
+        "매장 고정비는 점포 사용료이고 관리비 250만 원(전기·수도·관리)은 점주 제시 총경비에 포함되지 않은 별도 비용입니다",
         "계약 기간은 2년으로 점포 사용료 변동은 없습니다",
         "가맹비 250만 원과 로열티(본사 매입가액의 2%)는 초기 인수 비용과 별도입니다",
         "양도 사유는 본업 집중입니다",
         "상세 지출 내역과 실제 위치는 상담에서 안내합니다"
       ],
-      "check_note": "점주 제시 총경비 13,848만 원은 재료비 50%(약 7,648만 원)·인건비 2,300만 원·매장 고정비 600만 원·제세공과금 350만 원·배달·기타잡비 2,900만 원·홍보·기타잡비 50만 원을 합한 금액이고, 관리비 250만 원은 여기에 포함되지 않은 별도 비용입니다. 매출의 절반 이상이 배달에서 나오는 구조이므로, 배달 채널 수수료율과 최근 월별 배달 매출 추이를 실사에서 확인하세요.",
+      "check_note": "점주 제시 총경비 13,848만 원은 재료비 50%(약 7,648만 원)·인건비 2,300만 원·매장 고정비 600만 원·제세공과금 350만 원·배달·기타잡비 2,900만 원·홍보·기타잡비 50만 원을 합한 금액이고 관리비 250만 원은 여기에 포함되지 않은 별도 비용입니다. 매출의 절반 이상이 배달에서 나오는 구조이므로, 배달 채널 수수료율과 최근 월별 배달 매출 추이를 실사에서 확인하세요.",
       "keywords": [
         "대전",
         "서구",
@@ -1052,7 +607,11 @@
         "대형평수"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/xV8MG_V7jss"
+      "shorts_url": "https://www.youtube.com/shorts/xV8MG_V7jss",
+      "size_band": "대형",
+      "store_size": "대형 매장",
+      "seats": 25,
+      "premium_manwon": 30000
     },
     {
       "id": "ap-010",
@@ -1065,17 +624,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 10평 (33.06㎡) · 좌석 16석",
-      "store_floor": "1층",
-      "store_pyeong": 10,
       "initial_cost": {
-        "total_manwon": 24000,
-        "label": "2억 4,000만 원",
+        "total_manwon": 19000,
+        "label": "1억 9,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "5,000만 원"
-          },
           {
             "label": "권리금",
             "value": "1억 9,000만 원"
@@ -1089,60 +641,10 @@
       "profit": {
         "label": "월 약 952만 원",
         "avg_manwon": 952,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 3.97%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            550,
-            550
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            300,
-            300
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            100,
-            100
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            30,
-            30
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            50,
-            50
-          ]
-        }
-      ],
       "points": [
-        "역세권 상권의 1층 10평 매장으로, 주변 경쟁업체 입점이 완료된 자리입니다",
+        "역세권 상권의 소형 매장으로, 주변 경쟁업체 입점이 완료된 자리입니다",
         "2020년 신규 오픈 후 2022년 1월 양수·2024년 4월 인수한 매장이며 시설 인테리어 등급은 A입니다",
         "배달 비중이 5% 미만으로, 쿠팡이츠만 운영하고 최소 주문 금액은 12,000원입니다",
         "키오스크 1대를 운영하고 있으며 머신기·제빙기는 교체 예정입니다",
@@ -1161,11 +663,14 @@
         "카페",
         "메가커피",
         "홀",
-        "키오스크",
-        "1층"
+        "키오스크"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/omeKAmP3ohk"
+      "shorts_url": "https://www.youtube.com/shorts/omeKAmP3ohk",
+      "size_band": "소형",
+      "store_size": "소형 매장",
+      "seats": 16,
+      "premium_manwon": 19000
     },
     {
       "id": "ap-011",
@@ -1178,17 +683,10 @@
       "category": "치킨",
       "brand": "교촌치킨",
       "brand_note": "치킨 프랜차이즈",
-      "store_spec": "1층 · 30평 (99.17㎡) · 4인 테이블 5개 (20석)",
-      "store_floor": "1층",
-      "store_pyeong": 30,
       "initial_cost": {
-        "total_manwon": 27000,
-        "label": "2억 7,000만 원",
+        "total_manwon": 25000,
+        "label": "2억 5,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "2,000만 원"
-          },
           {
             "label": "권리금",
             "value": "2억 5,000만 원"
@@ -1202,60 +700,10 @@
       "profit": {
         "label": "월 약 2,050만 원",
         "avg_manwon": 2050,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 7.59%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            50.0,
-            50.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            1200,
-            1200
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            110,
-            110
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            130,
-            130
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            500,
-            500
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            1000,
-            1000
-          ]
-        }
-      ],
       "points": [
-        "핵심 상권 1층 30평 매장으로 150수 이상 판매되는 매장입니다",
+        "핵심 상권 대형 매장으로 150수 이상 판매되는 매장입니다",
         "2018년 신규 오픈 후 2020년 6월 확장 이전, 2024년 10월 8일 인수한 매장이며 시설 인테리어 등급은 AAA입니다",
         "홀 비중 10%로 주류를 찾는 손님이 많고, 배달 비중은 90%입니다",
         "매니저 1명(주 5일 근무·월·화 휴무)과 주방·홀 인력이 근무하고, 점주는 월·화 풀근무와 금·토·일 밤 마감을 맡습니다",
@@ -1277,7 +725,10 @@
         "심야"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/_I63SK2r1iA"
+      "shorts_url": "https://www.youtube.com/shorts/_I63SK2r1iA",
+      "size_band": "대형",
+      "store_size": "대형 매장",
+      "premium_manwon": 25000
     },
     {
       "id": "ap-012",
@@ -1290,17 +741,10 @@
       "category": "카페",
       "brand": "메가커피",
       "brand_note": "저가 커피 프랜차이즈",
-      "store_spec": "1층 · 25평 (82.65㎡) · 18테이블 (4인 12~14 / 2인 3~5)",
-      "store_floor": "1층",
-      "store_pyeong": 25,
       "initial_cost": {
-        "total_manwon": 23000,
-        "label": "2억 3,000만 원",
+        "total_manwon": 18000,
+        "label": "1억 8,000만 원",
         "items": [
-          {
-            "label": "보증금",
-            "value": "5,000만 원"
-          },
           {
             "label": "권리금",
             "value": "1억 8,000만 원"
@@ -1314,63 +758,13 @@
       "profit": {
         "label": "월 약 1,071만 원",
         "avg_manwon": 1071,
-        "note": "점주 제시 자료 기준 · 초기 인수 비용 대비 월 4.66%"
+        "note": "점주 제시 자료 기준"
       },
-      "expenses": [
-        {
-          "label": "재료비",
-          "unit": "pct",
-          "pct": [
-            35.0,
-            35.0
-          ]
-        },
-        {
-          "label": "인건비",
-          "unit": "manwon",
-          "amount": [
-            600,
-            600
-          ]
-        },
-        {
-          "label": "매장 고정비",
-          "unit": "manwon",
-          "amount": [
-            241,
-            241
-          ]
-        },
-        {
-          "label": "제세공과금·관리",
-          "unit": "manwon",
-          "amount": [
-            85,
-            85
-          ]
-        },
-        {
-          "label": "기타잡비",
-          "unit": "manwon",
-          "amount": [
-            30,
-            30
-          ]
-        },
-        {
-          "label": "배달 수수료",
-          "unit": "manwon",
-          "amount": [
-            60,
-            60
-          ]
-        }
-      ],
       "points": [
-        "학군·주거 수요가 있는 1층 25평 매장으로, 넓은 평수에서 홀 중심으로 운영됩니다",
+        "학군·주거 수요가 있는 중형 매장으로, 넓은 평수에서 홀 중심으로 운영됩니다",
         "2021년 10월 신규 오픈 후 2025년 6월 인수한 매장이며 시설 인테리어 등급은 AAAA입니다",
         "테이블은 18개(4인 12~14·2인 3~5)이고 영업시간은 매일 08:30~21:00입니다",
-        "배달 비중은 2025년 기준 약 10%이고, 배달관리비로 월 60만 원이 나갑니다",
+        "배달 비중은 2025년 기준 약 10%이고 배달관리비로 월 60만 원이 나갑니다",
         "점주는 평일 2.5시간·토요일 4시간 참여하고, 인력은 오픈 1명·마감 1명·기타 1명에 인건비 월 600만 원입니다 (일요일 휴무 표기)",
         "머신기 등 시설 상태가 좋고 매출·운영 관리가 편한 구조입니다",
         "계약 기간은 2년이며 점포 사용료 변동은 없습니다",
@@ -1386,11 +780,13 @@
         "카페",
         "메가커피",
         "홀",
-        "대형평수",
-        "1층"
+        "대형평수"
       ],
       "visible": true,
-      "shorts_url": "https://www.youtube.com/shorts/Fi4VRSwPVV4"
+      "shorts_url": "https://www.youtube.com/shorts/Fi4VRSwPVV4",
+      "size_band": "중형",
+      "store_size": "중형 매장",
+      "premium_manwon": 18000
     }
   ];
 
@@ -1410,7 +806,8 @@
     lastCriteria: null,
     lastMatches: null,
     compare: [],
-    compareStores: []
+    compareStores: [],
+    details: {}
   };
 
   /* ---------------- utils ---------------- */
@@ -1547,24 +944,17 @@
      원본 store_spec('1층 · 13평 (42.98㎡) · 좌석 26석')은 데이터·관리자 화면과
      잠금을 해제한 상세 내역에서만 씁니다.
      ---------------------------------------------------------------------- */
-  function storePyeong(L) {
-    var m = String((L && L.store_spec) || '').match(/(\d+(?:\.\d+)?)\s*평/);
-    if (m) return parseFloat(m[1]);
-    var n = Number(L && L.store_pyeong);
-    return n > 0 ? n : null;
-  }
+  /* 공개 data/listings.json 은 size_band(소형·중형·대형)·store_size·seats 만 싣습니다.
+     구체적인 평수·면적·층수는 비공개 상세(store_spec)에만 있습니다. */
   function storeSeatText(L) {
-    var m = String((L && L.store_spec) || '').match(/좌석\s*약?\s*(\d+)\s*석/);
-    return m ? '좌석 ' + m[1] + '석' : '';
+    var n = Number((L && L.seats) || 0);
+    return n > 0 ? '좌석 ' + n + '석' : '';
   }
   function storeSizeLabel(L) {
-    var p = storePyeong(L);
-    if (p === null) return '';
-    if (p < 15) {
-      var hint = String((L && L.area_note) || '') + ' ' + String((L && L.keywords) || '');
-      return /테이크아웃/.test(hint) ? '소형 매장(테이크아웃형)' : '소형 매장';
-    }
-    return p < 30 ? '중형 매장' : '대형 매장';
+    var label = String((L && L.store_size) || '').trim();
+    if (label) return label;
+    var band = String((L && L.size_band) || '').trim();
+    return band ? band + ' 매장' : '';
   }
   function storeSpecText(L) {
     return [storeSizeLabel(L), storeSeatText(L)].filter(Boolean).join(' · ');
@@ -1593,9 +983,10 @@
     return t.replace(/\s{2,}/g, ' ').trim();
   }
 
-  /* 잠금 해제 후 상세 내역에서만 보이는 원본 표기 */
+  /* 잠금 해제 후 상세 내역에서만 보이는 원본 표기 (비공개 API 값) */
   function storeSpecRaw(L) {
-    var s = String((L && L.store_spec) || '').trim();
+    var d = detailOf(L);
+    var s = String((d && d.store_spec) || (L && L.store_spec) || '').trim();
     return (s && s !== '상담 시 안내') ? s : '';
   }
   function storeNoteText(L) {
@@ -1709,6 +1100,7 @@
     state.lead = null;
     try { localStorage.removeItem(LEAD_STORAGE_KEY); } catch (e) { /* 무시 */ }
     try { sessionStorage.removeItem(LEAD_SESSION_KEY); } catch (e2) { /* 무시 */ }
+    clearDetailCache();
     updateLeadStatus();
     refreshOpenModal();
   }
@@ -2411,6 +1803,7 @@
 
   function compareHTML(stores) {
     var unlocked = hasLead();
+    if (unlocked) ensureDetails(stores.map(function (L) { return L.id; }));
     var minCost = Math.min.apply(null, stores.map(function (L) { return costPartsOf(L).premiumManwon; }));
     var maxProfit = Math.max.apply(null, stores.map(function (L) { return L.profit.avg_manwon || 0; }));
 
@@ -2423,8 +1816,10 @@
     function row(label, cells) { return '<tr><th scope="row">' + label + '</th>' + cells + '</tr>'; }
 
     var cost = stores.map(function (L) {
-      return '<td><b>' + esc(L.initial_cost.label) + '</b>' +
-        '<span class="cmp-sub">' + esc(bandLabel(budgetBand(L.initial_cost.total_manwon))) + ' 구간</span></td>';
+      var d = detailOf(L);
+      var total = d && d.initial_cost_full ? d.initial_cost_full.label : (d ? '' : '확인 중');
+      return '<td><b>' + esc(total || '-') + '</b>' +
+        '<span class="cmp-sub">' + esc(bandLabel(budgetBand(costPartsOf(L).premiumManwon))) + ' 구간</span></td>';
     }).join('');
 
     var premium = stores.map(function (L) {
@@ -2437,7 +1832,8 @@
 
     var deposit = stores.map(function (L) {
       var c = costPartsOf(L);
-      return '<td><b>' + esc(c.depositLabel) + '</b><span class="cmp-sub">권리금과 별도</span></td>';
+      var d = detailOf(L);
+      return '<td><b>' + esc(d ? c.depositLabel : '확인 중') + '</b><span class="cmp-sub">권리금과 별도</span></td>';
     }).join('');
 
     var sales = stores.map(function (L) {
@@ -2576,6 +1972,17 @@
     cm.hidden = true;
     $('#compareBody').innerHTML = '';
     if (modal && modal.hidden && (!gateEl || gateEl.hidden)) document.body.classList.remove('modal-open');
+  }
+
+  /* 비공개 상세가 도착하면 열려 있는 비교표만 다시 그립니다. */
+  function refreshCompareIfOpen() {
+    var cm = $('#compareModal');
+    if (!cm || cm.hidden || !state.compareStores || !state.compareStores.length) return;
+    var scroller = modalScroller(cm);
+    var keep = scroller ? scroller.scrollTop : 0;
+    $('#compareBody').innerHTML = compareHTML(state.compareStores);
+    if (scroller) scroller.scrollTop = keep;
+    bindCompareBody();
   }
 
   function initCompare() {
@@ -2784,7 +2191,7 @@
     return [
       code, code.toLowerCase(), 'ap-' + digits, 'ap' + digits, 'ap' + bare,
       'no.' + digits, 'no' + bare, digits,
-      L.area, L.area_note, L.category, L.brand, L.brand_note, L.store_spec,
+      L.area, L.area_note, L.category, L.brand, L.brand_note, storeSizeLabel(L),
       (L.keywords || []).join(' '), L.district
     ].join(' ').toLowerCase();
   }
@@ -2871,8 +2278,91 @@
     return Math.round(total);
   }
 
-  /* listings.json 의 initial_cost.items 에서 보증금·권리금을 뽑아
-     금액·표기 문자열을 함께 돌려줍니다. 항목이 비어 있으면 합계에서 역산합니다. */
+  /* ---- 비공개 상세(보증금·월세·평수·층수·지출) ------------------------------
+     2026-12-06 — 공개 listings.json 에서 뺐기 때문에, 잠금을 해제한 손님과
+     관리자만 Apps Script 비공개 API(DETAIL_ENDPOINT)에서 받아 옵니다.
+     받아 온 값은 이 기기 sessionStorage 에 잠시 두고, 잠금을 풀면 지웁니다. */
+  function detailCacheRead() {
+    try {
+      var c = safeParse(sessionStorage.getItem(DETAIL_CACHE_KEY));
+      return c && typeof c === 'object' ? c : {};
+    } catch (e) { return {}; }
+  }
+
+  function detailCacheWrite(map) {
+    try { sessionStorage.setItem(DETAIL_CACHE_KEY, JSON.stringify(map)); } catch (e) { /* 무시 */ }
+  }
+
+  function detailOf(L) {
+    if (!L) return null;
+    var id = String(L.id || '');
+    if (state.details[id]) return state.details[id];
+    var cache = detailCacheRead();
+    var d = cache[id] || cache[String(L.code || '').toUpperCase()] || null;
+    if (d) state.details[id] = d;
+    return d;
+  }
+
+  function detailsLoaded(ids) {
+    return (ids || []).every(function (id) { return !!state.details[String(id)]; });
+  }
+
+  /* 상세를 한 번에 받아 옵니다. 응답이 오면 열린 모달을 다시 그립니다. */
+  function ensureDetails(ids, attempt) {
+    attempt = attempt || 0;
+    ids = (ids || []).map(function (x) { return String(x || ''); }).filter(Boolean);
+    if (!ids.length || !DETAIL_ENDPOINT) return Promise.resolve(false);
+    var need = ids.filter(function (id) { return !state.details[id]; });
+    if (!need.length) return Promise.resolve(true);
+    var lead = hasLead() ? readLead() : null;
+    var phone = lead && lead.contact ? String(lead.contact.phone_digits || lead.contact.phone || '').replace(/[^0-9]/g, '') : '';
+    if (!phone) return Promise.resolve(false);
+    var body = JSON.stringify({ action: 'getListingDetails', ids: need, phone: phone });
+    return fetch(DETAIL_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then(function (res) { return res.text(); }).then(function (t) {
+      var j = safeParse(t);
+      if (!j || !j.ok || !j.details) {
+        /* 내역서 요청 직후에는 접수 저장이 끝나기 전일 수 있어 잠시 뒤 다시 시도합니다. */
+        if (j && j.reason === 'no_lead' && attempt < 5) {
+          return new Promise(function (resolve) { setTimeout(resolve, 1200); })
+            .then(function () { return ensureDetails(ids, attempt + 1); });
+        }
+        return false;
+      }
+      var cache = detailCacheRead();
+      Object.keys(j.details).forEach(function (code) {
+        var d = j.details[code];
+        var lid = String((d && d.id) || '').toLowerCase();
+        var L = (state.listings || []).filter(function (x) { return String(x.id) === lid; })[0];
+        if (d && L && d.expenses) {
+          d.expenses = d.expenses.map(function (ex) { return normalizeExpense(L, ex); });
+        }
+        if (lid) { state.details[lid] = d; cache[lid] = d; }
+        cache[String(code).toUpperCase()] = d;
+      });
+      detailCacheWrite(cache);
+      refreshOpenModal();
+      refreshCompareIfOpen();
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  function clearDetailCache() {
+    state.details = {};
+    try { sessionStorage.removeItem(DETAIL_CACHE_KEY); } catch (e) { /* 무시 */ }
+  }
+
+  function expensesOf(L) {
+    var d = detailOf(L);
+    return (d && d.expenses) || L.expenses || [];
+  }
+
+  /* listings.json 의 initial_cost.items 에서 권리금을 뽑고,
+     점포 예치금은 잠금 해제 후 받아 온 비공개 상세에서만 채웁니다.
+     (공개 합계는 권리금과 같으므로 예치금을 합계에서 역산하지 않습니다.) */
   function costPartsOf(L) {
     var deposit = null, premium = null;
     ((L.initial_cost && L.initial_cost.items) || []).forEach(function (it) {
@@ -2880,16 +2370,16 @@
       if (label.indexOf('예치금') >= 0 || label.indexOf('보증금') >= 0) deposit = it.value;
       else if (label.indexOf('권리금') >= 0 || (label.indexOf('시설') >= 0 && label.indexOf('영업권') >= 0)) premium = it.value;
     });
-    var total = Number((L.initial_cost && L.initial_cost.total_manwon) || 0);
+    var detail = detailOf(L);
+    if (deposit === null && detail && detail.deposit_label) deposit = detail.deposit_label;
+    var pMan = premium !== null ? manwonFromText(premium) : 0;
     var dMan = deposit !== null ? manwonFromText(deposit) : null;
-    var pMan = premium !== null ? manwonFromText(premium) : null;
-    if (pMan === null && dMan !== null) pMan = Math.max(0, total - dMan);
-    if (dMan === null && pMan !== null) dMan = Math.max(0, total - pMan);
     return {
       depositLabel: deposit !== null ? deposit : '-',
       premiumLabel: premium !== null ? premium : '-',
       depositManwon: dMan || 0,
-      premiumManwon: pMan || 0,
+      premiumManwon: pMan,
+      hasDeposit: dMan !== null,
       noPremium: pMan === 0
     };
   }
@@ -3406,10 +2896,21 @@
   }
 
   function detailSectionsHTML(L) {
-    var costItems = L.initial_cost.items.map(function (it) {
-      return '<div><span>' + esc(String(it.label).replace('보증금', '점포 예치금')) + '</span><b>' + esc(it.value) + '</b></div>';
-    }).join('');
-    var bars = L.expenses.map(function (ex) {
+    var detail = detailOf(L);
+    var cost = costPartsOf(L);
+    var costRows = [];
+    if (detail && detail.deposit_label) {
+      costRows.push('<div><span>점포 예치금</span><b>' + esc(detail.deposit_label) + '</b></div>');
+    }
+    costRows.push('<div><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b></div>');
+    var totalLabel = (detail && detail.initial_cost_full && detail.initial_cost_full.label)
+      ? detail.initial_cost_full.label
+      : (detail ? '' : '불러오는 중');
+    var costItems = costRows.join('');
+    var expenses = expensesOf(L);
+    var bars = !expenses.length
+      ? '<p class="section-mini">임대 조건과 세부 지출을 불러오는 중입니다. 잠시 후 다시 표시됩니다.</p>'
+      : expenses.map(function (ex) {
       var pct = expensePct(L, ex);
       var width = Math.min(100, (pct[1] || 0) / 40 * 100);
       var money = expenseAmountText(L, ex);
@@ -3442,7 +2943,7 @@
         '<h4>초기 인수 비용 구성</h4>' +
         '<p class="section-mini">권리금과 점포 예치금·점포 사용 조건을 나누어 안내합니다. 목록의 예산 필터와 정렬은 권리금 기준입니다.</p>' +
         '<div class="cost-list">' + costItems +
-          '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
+          (totalLabel ? '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(totalLabel) + '</b></div>' : '') +
         '</div>' +
       '</section>' +
       '<section class="modal-section">' +
@@ -3497,6 +2998,8 @@
     var unlocked = hasLead();
     var lead = unlocked ? readLead() : null;
     var leadLine = lead ? leadCriteriaText(lead.criteria) : '';
+    if (unlocked) ensureDetails([L.id]);
+    var detail = detailOf(L);
     /* 브랜드 공식 매장 사진 — 모달 상단 커버(없는 브랜드는 기존 네이비 히어로) */
     var photo = brandPhotoSrc(L.brand);
 
@@ -3521,8 +3024,10 @@
         '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
         '<div class="tile"><span>' + (unlocked ? '점포 예치금' : '임대 조건') + '</span><b>' +
-          (unlocked ? esc(cost.depositLabel) : '상담 안내') + '</b><small>' +
-          (unlocked ? '월 점포 사용료는 상담에서 안내' : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
+          (unlocked ? (detail ? esc(cost.depositLabel) : '확인 중') : '상담 안내') + '</b><small>' +
+          (unlocked
+            ? (detail && detail.rent_label ? esc(detail.rent_label) : '월 점포 사용료는 상담에서 안내')
+            : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
       '</div>' +
       (shortsURL(L)
         ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
@@ -4083,7 +3588,7 @@
      추정해 추천 사유만 만들어 준다. 점포 카드·비교표에는 운영 구분을 표시하지 않는다.
      --------------------------------------------------------------------- */
   function laborExpense(L) {
-    return (L.expenses || []).filter(function (e) { return e.label === '인건비'; })[0] || null;
+    return expensesOf(L).filter(function (e) { return e.label === '인건비'; })[0] || null;
   }
 
   /* 인건비 비중(%) = 인건비 월 금액 ÷ 월 평균 매출 */
@@ -4096,8 +3601,8 @@
 
   function storeHaystack(L) {
     return [
-      L.store_spec || '', L.area_note || '', (L.keywords || []).join(' '),
-      (L.points || []).join(' '), L.check_note || ''
+      storeSizeLabel(L) || '', L.area_note || '', (L.keywords || []).join(' '),
+      (L.points || []).join(' '), L.check_note || '', (detailOf(L) && detailOf(L).store_spec) || ''
     ].join(' ');
   }
 
@@ -4184,10 +3689,10 @@
         var want = criteria.budget === '1억 미만' ? 'under1'
           : criteria.budget === '1억대' ? '1'
           : criteria.budget === '2억대' ? '2' : 'over3';
-        if (lb === want) { score += 4; reasons.push('초기 인수 비용 ' + L.initial_cost.label + '으로 말씀하신 ' + criteria.budget + ' 조건에 맞습니다'); }
+        if (lb === want) { score += 4; reasons.push('권리금 ' + L.initial_cost.label + '으로 말씀하신 ' + criteria.budget + ' 조건에 맞습니다'); }
         else if (Math.abs(bandOrder[lb] - bandOrder[want]) === 1) {
           score += 2;
-          reasons.push('초기 인수 비용 ' + L.initial_cost.label + '로 예산보다 ' + (bandOrder[lb] > bandOrder[want] ? '조금 높은' : '조금 낮은') + ' 구간입니다');
+          reasons.push('권리금 ' + L.initial_cost.label + '로 예산보다 ' + (bandOrder[lb] > bandOrder[want] ? '조금 높은' : '조금 낮은') + ' 구간입니다');
         }
       }
 
@@ -4250,7 +3755,7 @@
           '<p class="mini-reason">' + esc(reason) + '</p>' +
           '<div class="mini-figures">' +
             fig('권리금', costPartsOf(L).premiumLabel) +
-            fig('점포 예치금', costPartsOf(L).depositLabel) +
+            fig('매장 규모', storeSizeLabel(L) || '상담 안내') +
             fig('월 매출', L.monthly_sales.label.replace('월 평균 ', '')) +
             fig('예상 순수익', L.profit.label.replace('월 ', '')) +
           '</div>' +

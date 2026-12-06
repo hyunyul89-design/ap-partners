@@ -1002,46 +1002,33 @@ def deposit_of(L: dict) -> int:
 
 # ---------------------------------------------------------------- 공개 규모 표기
 # 2026-12-06 — 공개 화면에서는 구체적인 매장 규모·면적·층수를 싣지 않고 규모 구분만 씁니다.
-# 원본 store_spec 은 data/listings.json 과 관리자 화면에 그대로 남깁니다.
+# public listings.json 은 size_band(소형·중형·대형)·store_size·seats 만 공개하고,
+# 원본 store_spec·층수·평수는 비공개 상세 API(ap-listing-details)에만 둡니다.
 SIZE_BANDS = ("소형", "중형", "대형")
-
-
-def store_pyeong(L: dict):
-    """매장 매장 규모(숫자) — store_pyeong 우선, 없으면 store_spec 에서 읽습니다."""
-    n = L.get("store_pyeong")
-    try:
-        if n:
-            return float(n)
-    except (TypeError, ValueError):
-        pass
-    m = re.search(r"(\d+(?:\.\d+)?)\s*평", str(L.get("store_spec", "")))
-    return float(m.group(1)) if m else None
 
 
 def store_size_base(L: dict) -> str:
     """소형(15평 미만) / 중형(15~30평) / 대형(30평 이상)."""
-    p = store_pyeong(L)
-    if p is None:
-        return ""
-    if p < 15:
-        return "소형"
-    return "중형" if p < 30 else "대형"
+    band = str(L.get("size_band") or "").strip()
+    if band in SIZE_BANDS:
+        return band
+    return ""
 
 
 def store_size_band(L: dict) -> str:
+    label = str(L.get("store_size") or "").strip()
+    if label:
+        return label
     base = store_size_base(L)
-    if not base:
-        return ""
-    if base == "소형":
-        hint = str(L.get("area_note", "")) + " " + " ".join(str(k) for k in L.get("keywords", []))
-        if "테이크아웃" in hint:
-            return "소형 매장(테이크아웃형)"
-    return f"{base} 매장"
+    return f"{base} 매장" if base else ""
 
 
 def store_seat_text(L: dict) -> str:
-    m = re.search(r"좌석\s*약?\s*(\d+)\s*석", str(L.get("store_spec", "")))
-    return f"좌석 {m.group(1)}석" if m else ""
+    try:
+        n = int(L.get("seats") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return f"좌석 {n}석" if n else ""
 
 
 def public_area_note(text: str) -> str:
