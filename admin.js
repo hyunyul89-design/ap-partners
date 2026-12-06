@@ -1145,7 +1145,8 @@
         return '' +
           '<tr data-account="' + esc(a.id) + '">' +
             '<td data-label="아이디" class="code-cell">' + esc(a.id) +
-              (isMe ? ' <span class="status-badge live">나</span>' : '') + '</td>' +
+              (isMe ? ' <span class="status-badge live">나</span>' : '') +
+              ' <span class="lead-detail-sub">' + esc(formatCode(codeStartOf(a.id))) + '~</span></td>' +
             '<td data-label="이름">' + esc(a.name) + (a.phone ? ' <span class="lead-detail-sub">' + esc(a.phone) + '</span>' : '') + '</td>' +
             '<td data-label="권한"><div class="role-cell">' +
               '<select class="role-select" data-role="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 계정 권한"' +
@@ -1159,6 +1160,7 @@
             '</div></td>' +
             '<td data-label="등록일">' + esc(a.created_at ? kst(a.created_at).slice(0, 10) : '-') + '</td>' +
             '<td data-label="관리"><div class="row-actions">' +
+              '<button type="button" data-cs-link="' + esc(a.id) + '">번호대 링크</button>' +
               '<button type="button" class="gold" data-reset="' + esc(a.id) + '">비밀번호 초기화</button>' +
               '<button type="button" class="danger" data-del-account="' + esc(a.id) + '">삭제</button>' +
             '</div></td>' +
@@ -1173,6 +1175,19 @@
       });
       $all('[data-role]', body).forEach(function (sel) {
         sel.addEventListener('change', function () { changeAccountRole(sel.getAttribute('data-role'), sel.value); });
+      });
+      /* 팀원 기기에 그 담당자의 번호대를 기억시키는 링크 — admin.html?cs=6001 */
+      $all('[data-cs-link]', body).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var id = b.getAttribute('data-cs-link');
+          var url = location.origin + location.pathname + '?cs=' + codeStartOf(id);
+          var done = function () { toast(formatCode(codeStartOf(id)) + '~ 번호대 링크를 복사했습니다. 팀원 기기에서 한 번만 열면 됩니다.'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done, function () { toast(url); });
+          } else {
+            toast(url);
+          }
+        });
       });
     }
 
