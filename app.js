@@ -4888,7 +4888,7 @@
       rows = [
         ['희망 업종', payload.criteria.industry || '전체'],
         ['희망 지역', payload.criteria.region || '전체'],
-        ['초기 인수 예산', payload.criteria.budget || '미지정'],
+        ['희망 예산 (권리금 기준)', payload.criteria.budget || '미지정'],
         ['연락처', payload.contact.phone]
       ];
     }
