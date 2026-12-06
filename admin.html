@@ -940,8 +940,14 @@
 
         <p class="admin-notice" id="sellSyncNote">
           <b>표시 범위 안내</b> · 접수 원본은 비공개 Google Drive(<code>ap-waitlist-sells.json</code>)에 저장되며, 이 화면은 Drive의 모든 접수를 보여 줍니다.
-          텔레그램 알림도 함께 도착합니다.
+          텔레그램 알림도 함께 도착합니다. <b>처리 완료</b>는 이 기기에 저장되고, Drive 기록의 <code>status: done</code>도 함께 읽습니다.
         </p>
+
+        <div class="bg-tabs" role="group" aria-label="양도 의뢰 처리 상태 보기">
+          <button type="button" class="bg-tab is-on" data-sell-view="open" aria-pressed="true">미처리 (<b data-sell-view-count>0</b>)</button>
+          <button type="button" class="bg-tab" data-sell-view="done" aria-pressed="false">완료 (<b data-sell-view-count>0</b>)</button>
+          <button type="button" class="bg-tab" data-sell-view="all" aria-pressed="false">전체 (<b data-sell-view-count>0</b>)</button>
+        </div>
 
         <div class="sell-list" id="sellList"></div>
 

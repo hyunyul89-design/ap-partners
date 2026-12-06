@@ -1855,7 +1855,7 @@
             gateChipsHTML(LEAD_AREA_CHIPS, 'area', true) +
           '</div>' +
           '<div class="gate-field">' +
-            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>보증금 포함 합계</em></div>' +
+            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>권리금 기준</em></div>' +
             gateChipsHTML(LEAD_BUDGET_CHIPS, 'budget', false) +
           '</div>' +
           '<div class="gate-field">' +
@@ -2351,7 +2351,8 @@
   }
 
   function compareHTML(stores) {
-    var minCost = Math.min.apply(null, stores.map(function (L) { return L.initial_cost.total_manwon; }));
+    var unlocked = hasLead();
+    var minCost = Math.min.apply(null, stores.map(function (L) { return costPartsOf(L).premiumManwon; }));
     var maxProfit = Math.max.apply(null, stores.map(function (L) { return L.profit.avg_manwon || 0; }));
 
     var head = '<tr><th scope="col"><span class="visually-hidden">비교 항목</span></th>' + stores.map(function (L) {
@@ -2363,16 +2364,16 @@
     function row(label, cells) { return '<tr><th scope="row">' + label + '</th>' + cells + '</tr>'; }
 
     var cost = stores.map(function (L) {
-      var best = L.initial_cost.total_manwon === minCost;
-      return '<td><b class="' + (best ? 'cmp-best' : '') + '">' + esc(L.initial_cost.label) + '</b>' +
-        (best ? '<span class="cmp-mark">비용 최저</span>' : '') +
+      return '<td><b>' + esc(L.initial_cost.label) + '</b>' +
         '<span class="cmp-sub">' + esc(bandLabel(budgetBand(L.initial_cost.total_manwon))) + ' 구간</span></td>';
     }).join('');
 
     var premium = stores.map(function (L) {
       var c = costPartsOf(L);
-      return '<td><b>' + esc(c.premiumLabel) + '</b>' +
-        (c.noPremium ? '<span class="cmp-sub">무권리</span>' : '') + '</td>';
+      var best = c.premiumManwon === minCost;
+      return '<td><b class="' + (best ? 'cmp-best' : '') + '">' + esc(c.premiumLabel) + '</b>' +
+        (c.noPremium ? '<span class="cmp-mark">무권리</span>' : '') +
+        (best && !c.noPremium ? '<span class="cmp-mark">권리금 최저</span>' : '') + '</td>';
     }).join('');
 
     var deposit = stores.map(function (L) {
@@ -2418,8 +2419,7 @@
           '<thead>' + head + '</thead>' +
           '<tbody>' +
             row('권리금', premium) +
-            row('보증금', deposit) +
-            row('초기 인수 비용 합계', cost) +
+            (unlocked ? row('보증금', deposit) + row('초기 인수 비용 합계', cost) : '') +
             row('월 평균 매출', sales) +
             row('예상 순수익', profit) +
             row('상권 · 위치', place) +
@@ -2748,7 +2748,7 @@
         if (L.visible === false || L.status === 'closed') return false;
         if (f.region && L.region !== f.region) return false;
         if (f.category && L.category !== f.category) return false;
-        if (f.budget && budgetBand(L.initial_cost.total_manwon) !== f.budget) return false;
+        if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return false;
         if (!matchesQuickFilters(L)) return false;
         return codeOf(L) === codeQ;
       });
@@ -2763,7 +2763,7 @@
       if (L.visible === false || L.status === 'closed') return false;
       if (f.region && L.region !== f.region) return false;
       if (f.category && L.category !== f.category) return false;
-      if (f.budget && budgetBand(L.initial_cost.total_manwon) !== f.budget) return false;
+      if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return false;
       if (!matchesQuickFilters(L)) return false;
       if (tokens.length) {
         var blob = searchBlob(L);
@@ -2784,11 +2784,11 @@
     return list;
   }
 
-  /* 정렬 기준: 월순수익·월매출은 높은 순, 초기비용은 낮은 순. 같은 값이면 고유번호 순. */
+  /* 정렬 기준: 월순수익·월매출은 높은 순, 권리금은 낮은 순. 같은 값이면 고유번호 순. */
   function sortComparator(key) {
     function valueOf(L) {
       if (key === 'profit') return Number((L.profit && L.profit.avg_manwon) || 0);
-      if (key === 'cost') return Number((L.initial_cost && L.initial_cost.total_manwon) || 0);
+      if (key === 'cost') return Number(costPartsOf(L).premiumManwon || 0);
       return Number((L.monthly_sales && L.monthly_sales.avg_manwon) || 0);
     }    var dir = key === 'cost' ? 1 : -1;
     return function (a, b) {
@@ -2842,20 +2842,17 @@
     return /^https:\/\/www\.youtube\.com\/shorts\/[A-Za-z0-9_-]+$/.test(u) ? u : '';
   }
 
-  /* 카드용 비용 블록 — 권리금(크게) + 보증금, 합계는 보조 한 줄 */
+  /* 카드용 비용 블록 — 공개 화면에는 권리금만 표시합니다(2026-12-06).
+     보증금·월 임대료 같은 임대 조건은 공개 광고에 싣지 않고, 연락처를 남기고 잠금을
+     해제한 손님에게 상세 모달의 '상세 내역'에서만 보여 줍니다. */
   function cardCostHTML(L) {
     var c = costPartsOf(L);
-    return '<div class="card-cost">' +
+    return '<div class="card-cost is-single">' +
       '<div class="cost-part is-main">' +
         '<span class="cost-label">권리금</span>' +
         '<div class="cost-line"><b class="cost-value">' + esc(c.premiumLabel) + '</b>' +
           (c.noPremium ? '<em class="cost-zero">무권리</em>' : '') + '</div>' +
       '</div>' +
-      '<div class="cost-part">' +
-        '<span class="cost-label">보증금</span>' +
-        '<div class="cost-line"><b class="cost-value">' + esc(c.depositLabel) + '</b></div>' +
-      '</div>' +
-      '<small class="cost-total">합계 ' + esc(L.initial_cost.label) + '</small>' +
     '</div>';
   }
 
@@ -3049,9 +3046,12 @@
         for (var i = 0; i < shown.length; i++) {
           var L = shown[i];
           var parts = [];
-          if (L.initial_cost && L.initial_cost.label) parts.push('총비용 ' + L.initial_cost.label);
-          if (L.monthly_sales && L.monthly_sales.label) parts.push('월매출 ' + L.monthly_sales.label);
-          if (L.profit && L.profit.label) parts.push('순수익 ' + L.profit.label);
+          if (L.initial_cost) {
+            var pc = costPartsOf(L);
+            parts.push(pc.noPremium ? '무권리' : '권리금 ' + pc.premiumLabel);
+          }
+          if (L.monthly_sales && L.monthly_sales.label) parts.push('월매출 ' + String(L.monthly_sales.label).replace('월 평균 ', ''));
+          if (L.profit && L.profit.label) parts.push('순수익 ' + String(L.profit.label).replace(/^월\s*/, ''));
           html += '<button type="button" class="hero-sr-item" data-id="' + esc(L.id) + '">' +
             '<div class="hero-sr-title"><span class="hero-sr-code">' + esc(codeOf(L)) + '</span><span>' + esc(L.title) + '</span></div>' +
             (parts.length ? '<div class="hero-sr-meta">' + esc(parts.join(' · ')) + '</div>' : '') +
@@ -3421,7 +3421,7 @@
     return '' +
       '<section class="modal-section">' +
         '<h4>초기 인수 비용 구성</h4>' +
-        '<p class="section-mini">보증금과 권리금을 나누어 표시합니다. 목록의 예산 필터와 정렬은 두 금액을 합한 합계 기준입니다.</p>' +
+        '<p class="section-mini">권리금과 보증금·임대 조건을 나누어 안내합니다. 목록의 예산 필터와 정렬은 권리금 기준입니다.</p>' +
         '<div class="cost-list">' + costItems +
           '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
         '</div>' +
@@ -3450,8 +3450,30 @@
       (deals ? '<section class="modal-section"><h4>상담 시 추가 안내</h4><div class="private-list">' + deals + '</div></section>' : '');
   }
 
+  /* 잠금 전 모달 본문 — 실제 금액·보증금·세부 지출은 그리지 않고,
+     어떤 내역이 열리는지만 보여 주는 미리보기입니다. */
+  function lockedSectionsHTML(L) {
+    var c = costPartsOf(L);
+    var skel = '<div class="lock-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
+    return '' +
+      '<section class="modal-section">' +
+        '<h4>권리금과 임대 조건</h4>' +
+        '<p class="section-mini">권리금 외 임대 조건과 세부 비용은 입력 후 열립니다.</p>' +
+        '<div class="cost-list">' +
+          '<div><span>권리금</span><b>' + esc(c.premiumLabel) + (c.noPremium ? ' (무권리)' : '') + '</b></div>' +
+          '<div><span>임대 조건</span><b>입력 후 공개</b></div>' +
+          '<div><span>세부 지출 항목</span><b>입력 후 공개</b></div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="modal-section">' +
+        '<h4>월 지출 요약</h4>' +
+        '<p class="section-mini">재료비·인건비·매장 고정비·기타잡비의 금액과 비율은 입력 후 열립니다.</p>' +
+        skel + skel + skel +
+      '</section>';
+  }
+
   function modalDetailHTML(L) {
-    var band = budgetBand(L.initial_cost.total_manwon);
+    var band = budgetBand(costPartsOf(L).premiumManwon);
     var cost = costPartsOf(L);
     var unlocked = hasLead();
     var lead = unlocked ? readLead() : null;
@@ -3478,10 +3500,12 @@
       '</div>',
       '<div class="summary-tiles">' +
         '<div class="tile accent"><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
-          (cost.noPremium ? '무권리 매장 · ' : '') + '초기 인수 비용 합계 ' + esc(L.initial_cost.label) + '</small></div>' +
-        '<div class="tile"><span>보증금</span><b>' + esc(cost.depositLabel) + '</b><small>권리금과 별도</small></div>' +
+          (cost.noPremium ? '무권리 매장' : '시설·영업 기반을 넘겨받는 값') + '</small></div>' +
         '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
+        '<div class="tile"><span>' + (unlocked ? '보증금' : '임대 조건') + '</span><b>' +
+          (unlocked ? esc(cost.depositLabel) : '상담 안내') + '</b><small>' +
+          (unlocked ? '월 임대료는 상담에서 안내' : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
       '</div>' +
       (shortsURL(L)
         ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
@@ -3491,11 +3515,11 @@
             (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
           detailSectionsHTML(L)
         : '<div class="detail-lock">' +
-            '<div class="detail-lock-blur" aria-hidden="true" inert>' + detailSectionsHTML(L) + '</div>' +
+            '<div class="detail-lock-blur" aria-hidden="true" inert>' + lockedSectionsHTML(L) + '</div>' +
             '<div class="detail-lock-overlay">' +
-              '<span class="lock-badge">' + lockIcon() + '상세 지출 잠금</span>' +
-              '<strong>상세 지출 구성은<br />4항목 입력 후 열립니다</strong>' +
-              '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 항목별 지출 금액과 비율, 인력 운영 포인트까지 바로 보실 수 있습니다.</p>' +
+              '<span class="lock-badge">' + lockIcon() + '상세 내역 잠금</span>' +
+              '<strong>임대 조건과 항목별 지출은<br />4항목 입력 후 열립니다</strong>' +
+              '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 임대 조건과 항목별 지출 금액·비율, 인력 운영 포인트까지 바로 보실 수 있습니다.</p>' +
               '<button class="btn btn-gold btn-lg" type="button" data-open-gate="detail">상세 지출 더 보기</button>' +
               '<span class="lock-foot">30초 이내 · 한 번 입력하면 다시 묻지 않습니다</span>' +
             '</div>' +
@@ -3509,47 +3533,63 @@
     );
   }
 
+  /* 내역서 요청 — 모바일에서 몇 번만 누르면 끝나도록 칩으로 받습니다(2026-12-06).
+     이름은 받지 않고 연락처·동의만 필수이며, 제출하면 이 기기의 잠금이 함께 풀려
+     바로 그 매물의 임대 조건·세부 지출까지 볼 수 있습니다. */
+  function reqChipsHTML(values, group, selected, single) {
+    return '<div class="chips req-chips" data-req-group="' + group + '" role="group" aria-label="' +
+      (group === 'category' ? '희망 업종' : group === 'area' ? '희망 지역' : '희망 예산') + '"' +
+      (single ? ' data-single="1"' : '') + '>' +
+      values.map(function (v) {
+        var on = single ? (v === selected) : (selected || []).indexOf(v) !== -1;
+        return '<button type="button" class="chip" data-value="' + esc(v) + '" aria-pressed="' +
+          (on ? 'true' : 'false') + '">' + esc(v) + '</button>';
+      }).join('') +
+      '</div>';
+  }
+
   function modalFormHTML(L) {
+    var c = costPartsOf(L);
+    var cats = LEAD_CATEGORY_CHIPS.indexOf(L.category) !== -1 ? [L.category] : ['기타'];
+    var areas = LEAD_AREA_CHIPS.indexOf(L.region) !== -1 ? [L.region] : [];
+    var budget = bandLabel(budgetBand(c.premiumManwon));
     return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST DETAILS</p>' +
         '<h3 id="modalTitle">내역서 요청</h3>' +
-        '<p>No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + ' · ' + esc(L.initial_cost.label) + '</p>' +
+        '<p>No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + ' · 권리금 ' + esc(c.premiumLabel) + '</p>' +
         '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(codeOf(L)) + '</span><span class="gold">현장 실사 완료</span><span>' + esc(L.category) + '</span></div>' +
       '</div>',
       '<div class="form-head">' +
-        '<h4>연락처를 남겨 주세요</h4>' +
-        '<p>이 점포의 매출·지출 원자료 요약과 상담 가능한 시간을 안내드립니다. 남겨 주신 정보는 상담 목적으로만 사용합니다.</p>' +
+        '<h4>연락처만 남기면 바로 열립니다</h4>' +
+        '<p>이 점포의 임대 조건과 매출·지출 원자료 요약을 바로 보실 수 있습니다. 남겨 주신 정보는 상담 목적으로만 사용합니다.</p>' +
       '</div>' +
       '<form id="requestForm" novalidate>' +
-        '<div class="field-row">' +
-          '<div class="field"><label for="reqName">이름 <span class="req">*</span></label>' +
-            '<input id="reqName" name="name" type="text" autocomplete="name" placeholder="홍길동" /></div>' +
-          '<div class="field"><label for="reqPhone">연락처 <span class="req">*</span></label>' +
-            '<input id="reqPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" /></div>' +
+        '<div class="req-field">' +
+          '<div class="req-legend"><b>연락처</b><em>휴대폰 번호 (필수)</em></div>' +
+          '<input class="gate-input" id="reqPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" />' +
+          '<label class="consent gate-consent"><input type="checkbox" id="reqConsent" />' +
+            '<span><b>(필수)</b> 내역서 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>' +
         '</div>' +
-        '<div class="field-row">' +
-          '<div class="field"><label for="reqBudget">희망 예산</label>' +
-            '<select id="reqBudget" name="budget">' +
-              '<option value="">선택 안 함</option>' +
-              '<option>1억 미만</option><option>1억대</option><option>2억대</option><option>3억 이상</option>' +
-            '</select></div>' +
-          '<div class="field"><label for="reqWhen">상담 희망 시간</label>' +
-            '<select id="reqWhen" name="when">' +
-              '<option value="">언제든 괜찮습니다</option>' +
-              '<option>평일 오전</option><option>평일 오후</option><option>평일 저녁</option><option>주말</option>' +
-            '</select></div>' +
+        '<div class="req-field">' +
+          '<div class="req-legend"><b>희망 업종 / 브랜드</b><em>복수 선택 가능</em></div>' +
+          reqChipsHTML(LEAD_CATEGORY_CHIPS, 'category', cats) +
+          '<input class="gate-input req-brand" id="reqBrand" type="text" autocomplete="off" maxlength="40" value="' + esc(L.brand) + '" placeholder="브랜드명 직접 입력 — 선택" />' +
         '</div>' +
-        '<div class="field"><label for="reqMsg">문의 내용</label>' +
-          '<textarea id="reqMsg" name="message" placeholder="예: 배달 비중을 줄일 수 있는지, 주말 방문 가능한지 궁금합니다"></textarea></div>' +
-        '<label class="consent"><input type="checkbox" id="reqConsent" />' +
-          '<span>상담을 위한 이름·연락처 수집 및 이용에 동의합니다. 입력하신 내용은 담당 컨설턴트에게 즉시 전달됩니다.</span></label>' +
+        '<div class="req-field">' +
+          '<div class="req-legend"><b>희망 지역</b><em>복수 선택 가능</em></div>' +
+          reqChipsHTML(LEAD_AREA_CHIPS, 'area', areas) +
+        '</div>' +
+        '<div class="req-field">' +
+          '<div class="req-legend"><b>희망 예산</b><em>권리금 기준</em></div>' +
+          reqChipsHTML(LEAD_BUDGET_CHIPS, 'budget', budget, true) +
+        '</div>' +
         '<p class="form-error" id="formError" hidden></p>' +
       '</form>',
       MODAL_HOURS +
       '<div class="form-actions">' +
         '<button type="button" class="btn btn-quiet" data-back="' + esc(L.id) + '">이전</button>' +
-        '<button type="submit" form="requestForm" class="btn btn-gold">상담 요청 보내기</button>' +
+        '<button type="submit" form="requestForm" class="btn btn-gold">내역서 받기</button>' +
       '</div>'
     );
   }
@@ -3711,7 +3751,7 @@
     var scroller = modalScroller(modal);
     if (scroller) scroller.scrollTop = 0;
     /* 포커스는 닫기 버튼(X) 대신 대화상자 자체로 옮깁니다( X 버튼에 포커스 테두리가 생기는 것 방지 ). */
-    var target = view === 'form' ? $('#reqName') : $('.modal-panel', modal);
+    var target = view === 'form' ? $('#reqPhone') : $('.modal-panel', modal);
     if (target) target.focus({ preventScroll: true });
     bindModalBody();
     if (state.modalView === 'detail' && !reopening) trackListingView(L);
@@ -3785,7 +3825,7 @@
             criteria: L ? {
               category: L.category,
               region: L.region,
-              budget: bandLabel(budgetBand(L.initial_cost.total_manwon))
+              budget: bandLabel(budgetBand(costPartsOf(L).premiumManwon))
             } : null
           }
         });
@@ -3822,25 +3862,47 @@
 
     var form = $('#requestForm', body);
     if (form) {
+      /* 칩 선택 — 한 번 더 누르면 해제, 예산은 하나만 */
+      form.addEventListener('click', function (e) {
+        var chip = e.target.closest('.req-chips .chip');
+        if (!chip) return;
+        var group = chip.parentNode;
+        if (group.getAttribute('data-single') === '1') {
+          var wasOn = chip.getAttribute('aria-pressed') === 'true';
+          $all('.chip', group).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+          if (!wasOn) chip.setAttribute('aria-pressed', 'true');
+        } else {
+          chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        }
+      });
+      var reqPhone = $('#reqPhone', body);
+      if (reqPhone) {
+        reqPhone.addEventListener('input', function () {
+          var atEnd = reqPhone.selectionStart === reqPhone.value.length;
+          reqPhone.value = formatPhone(reqPhone.value);
+          if (atEnd) { try { reqPhone.setSelectionRange(reqPhone.value.length, reqPhone.value.length); } catch (e2) { /* 무시 */ } }
+        });
+      }
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var L = state.currentListing;
         if (!L) return;
-        var name = ($('#reqName') || {}).value || '';
-        var phone = ($('#reqPhone') || {}).value || '';
-        var budget = ($('#reqBudget') || {}).value || '';
-        var when = ($('#reqWhen') || {}).value || '';
-        var message = ($('#reqMsg') || {}).value || '';
-        var consent = $('#reqConsent');
-        var err = $('#formError');
-
-        name = name.trim();
-        phone = phone.trim();
+        function pressed(group) {
+          return $all('.req-chips[data-req-group="' + group + '"] .chip[aria-pressed="true"]', body)
+            .map(function (el) { return el.getAttribute('data-value'); });
+        }
+        var cats = pressed('category');
+        var areas = pressed('area');
+        var budget = pressed('budget')[0] || '';
+        var brand = (($('#reqBrand', body) || {}).value || '').trim();
+        var phone = formatPhone(($('#reqPhone', body) || {}).value || '');
+        var consent = $('#reqConsent', body);
+        var err = $('#formError', body);
+        var digits = phone.replace(/[^0-9]/g, '');
 
         var problem = '';
-        if (name.length < 2) problem = '이름을 2자 이상 입력해 주세요.';
-        else if (phone.replace(/[^0-9]/g, '').length < 9) problem = '연락처를 정확히 입력해 주세요. (예: 010-0000-0000)';
-        else if (!consent || !consent.checked) problem = '상담을 위해 이름·연락처 수집에 동의해 주세요.';
+        if (!(digits.length >= 10 && /^01[016789]/.test(digits))) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+        else if (!consent || !consent.checked) problem = '번호 수집·이용에 동의해 주세요.';
 
         if (problem) {
           if (err) { err.textContent = problem; err.hidden = false; }
@@ -3850,47 +3912,54 @@
 
         var now = new Date();
         var storeName = storeLabel(L);
-        var data = { name: name, phone: phone, budget: budget, when: when, message: message, listing: L.id, at: now.toISOString() };
+        var data = {
+          name: '미입력', phone: phone, budget: budget, when: '', message: '',
+          category: cats, area: areas, brand: brand, listing: L.id, at: now.toISOString()
+        };
         try {
           var saved = JSON.parse(localStorage.getItem('apPartnerRequests') || '[]');
           saved.push(data);
-          localStorage.setItem('apPartnerRequests', JSON.stringify(saved));
-        } catch (e) { /* 저장 실패는 무시 */ }
+          localStorage.setItem('apPartnerRequests', JSON.stringify(saved.slice(-100)));
+        } catch (e2) { /* 저장 실패는 무시 */ }
 
         /* 상세 모달 상담 요청도 다른 접수 경로와 같은 웹훅(텔레그램)으로 보냅니다.
-           Apps Script 는 c = data.criteria || data 에서 industry · region · budget · phone · stores 를 읽습니다. */
+           Apps Script 는 c = data.criteria || data 에서 industry · region · budget · phone · stores 를 읽습니다.
+           이름 칸은 없어졌으므로 name 은 '미입력'으로 보내 기존 백엔드와 호환합니다. */
         var payload = {
           type: 'store_consult',
           source: 'store_detail',
-          form_version: 'store-consult-v1',
+          form_version: 'store-consult-v2',
           lead_id: leadId(),
           submitted_at: now.toISOString(),
           store: { id: L.id, code: codeOf(L), label: storeLabel(L), area: L.area, brand: L.brand, category: L.category, name: storeName, url: adminListingUrl(L) },
           stores: [storeAlertLabel(L)],
           store_codes: [codeOf(L)],
           store_links: [adminListingUrl(L)],
-          name: name,
+          name: '미입력',
           phone: phone,
-          when: when || '',
-          message: message || '',
-          brand: L.brand || '',
-          region: L.area || '',
+          when: '',
+          message: '',
+          brand: brand || L.brand || '',
+          region: areas.join('/') || L.area || '',
           criteria: {
-            industry: L.brand || '',
-            region: L.area || '',
-            budget: budget || (L.initial_cost && L.initial_cost.label) || '',
+            industry: cats.length ? cats.join('/') : (brand || L.brand || ''),
+            category: cats,
+            brand_text: brand,
+            region: areas.join('/') || L.area || '',
+            area: areas,
+            budget: budget || bandLabel(budgetBand(costPartsOf(L).premiumManwon)),
             phone: phone
           },
-          contact: { phone: phone, phone_digits: phone.replace(/[^0-9]/g, ''), consent: true, consent_at: now.toISOString() },
+          contact: { phone: phone, phone_digits: digits, consent: true, consent_at: now.toISOString() },
           page: location.href
         };
-        recordLeadEntry(payload);
+        /* 내역서 요청을 마치면 이 기기의 잠금도 함께 풀어, 바로 이 매물의
+           임대 조건(보증금)과 세부 지출을 볼 수 있게 합니다. */
+        saveLead(payload);
         sendLead(payload);
 
-        $('#modalBody').innerHTML = receiptHTML(L, data);
-        var recScroller = modalScroller(modal);
-        if (recScroller) recScroller.scrollTop = 0;
-        bindModalBody();
+        openModal(L, 'detail');
+        toast('내역서 요청이 접수되었습니다. 임대 조건과 상세 내역이 열렸습니다.');
       });
     }
   }
@@ -4091,7 +4160,7 @@
     var scored = pool.map(function (L) {
       var score = 0;
       var reasons = [];
-      var lb = budgetBand(L.initial_cost.total_manwon);
+      var lb = budgetBand(costPartsOf(L).premiumManwon);
 
       if (criteria.region && L.region === criteria.region) { score += 4; reasons.push(L.area + ' · ' + L.area_note); }
 

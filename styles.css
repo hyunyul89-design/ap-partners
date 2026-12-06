@@ -661,6 +661,8 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   padding: 11px 12px 10px; border-radius: 8px;
   border: 1px solid #ECE0C5; background: #FBF7EE;
 }
+/* 공개 카드는 권리금 한 칸만 — 오른쪽 빈 칸 없이 꽉 채웁니다(2026-12-06). */
+.card-figures > .card-cost.is-single { grid-template-columns: minmax(0, 1fr); }
 .card-cost .cost-part { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .card-cost .cost-label { display: block; font-size: 10px; color: var(--muted); letter-spacing: .01em; white-space: nowrap; }
 .card-cost .cost-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
@@ -1222,6 +1224,24 @@ body.gate-open { overflow: hidden; }
 .gate-input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15,30,54,.05); }
 .gate-consent { margin-top: 9px; }
 .gate-consent b { color: var(--gold-deep); font-weight: 700; }
+
+/* 내역서 요청 폼 — 칩으로 빠르게 고르는 슬림형(2026-12-06) */
+.req-field { margin-bottom: 15px; }
+.req-field:last-of-type { margin-bottom: 4px; }
+.req-legend { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.req-legend b { font-size: 13px; color: var(--navy); font-weight: 600; letter-spacing: -0.01em; }
+.req-legend em { font-style: normal; font-size: 11px; color: #9AA1AE; margin-left: auto; }
+.req-chips .chip { font-size: 12.5px; padding: 7px 13px; }
+@media (max-width: 520px) {
+  .req-chips .chip { font-size: 12px; padding: 6px 10px; }
+  .req-field { margin-bottom: 13px; }
+  .req-legend { margin-bottom: 6px; }
+}
+.req-brand { margin-top: 8px; }
+.lock-skel { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 6px; }
+.lock-skel span { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #EDF0F4, #F7F9FB 60%, #EDF0F4); }
+.lock-skel span:nth-child(2) { width: 82%; }
+.lock-skel span:nth-child(3) { width: 64%; }
 .gate-error { margin: 0 0 12px; padding: 9px 12px; border-radius: 6px; background: #FBECEA; color: #A33A31; font-size: 12px; line-height: 1.55; }
 .gate-actions { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
 .gate-actions .btn-gold, .gate-actions .btn-navy { flex: 1 1 200px; }
@@ -2626,6 +2646,8 @@ body.compare-on .toast { bottom: 100px; }
 .sell-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .sell-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .sell-card { border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 16px; background: #FCFCFD; }
+.sell-card.is-done { background: #FAFAFB; border-color: #E4E7EC; }
+.sell-tag.is-done { color: #5A6270; background: #EEF0F3; }
 .sell-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .sell-card-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .sell-card-title b { font-size: 15px; color: var(--navy); letter-spacing: -.01em; }

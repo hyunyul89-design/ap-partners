@@ -67,6 +67,8 @@
     leadFilter: 'all',
     sell: [],
     sellSyncedAt: '',
+    /* 양도 의뢰 보기 — open(미처리·기본) | done(완료) | all(전체) */
+    sellView: 'open',
     tg: null,
     editingId: null,
     bulk: null,
@@ -1187,7 +1189,7 @@
     $('#statSell').innerHTML = state.sell.length + '<small>건</small>';
     $('#tabStoreCount').textContent = String(state.listings.length);
     $('#tabLeadCount').textContent = String(state.leads.length);
-    $('#tabSellCount').textContent = String(state.sell.length);
+    $('#tabSellCount').textContent = String(sellCountOf('open'));
     var wlCount = $('#tabWaitlistCount');
     if (wlCount) wlCount.textContent = String(state.wl.customers.length);
     var note = $('#catalogNote');
@@ -1491,7 +1493,8 @@
     renderAlertBand();
   }
 
-  /* 확인할 건수 — 새 손님 접수(신규) + 이 기기에서 아직 안 연 양도 의뢰 */
+  /* 확인할 건수 — 새 손님 접수(신규) + 아직 처리하지 않은 양도 의뢰.
+     양도 의뢰는 미처리 탭과 같은 기준(status != done)으로 셉니다. */
   function alertCounts() {
     var known = {};
     var leads = 0;
@@ -1507,9 +1510,8 @@
       if (id && known[id]) return;
       leads += 1;
     });
-    var seen = sellSeenIds();
     var sells = state.sell.filter(function (x) {
-      return x && x.id && seen.indexOf(String(x.id)) === -1;
+      return x && sellStatusOf(x) !== 'done';
     }).length;
     return { leads: leads, sells: sells };
   }
@@ -1528,7 +1530,7 @@
       parts.push('<a class="ab-link" href="#panelLeads" data-alert-tab="#tabLeads">🔔 새 상담 신청 <b>' + c.leads + '건</b> 확인하기 <span class="ab-arrow">›</span></a>');
     }
     if (c.sells) {
-      parts.push('<a class="ab-link alt" href="#panelSell" data-alert-tab="#tabSell">📥 새 양도 의뢰 <b>' + c.sells + '건</b> 확인하기 <span class="ab-arrow">›</span></a>');
+      parts.push('<a class="ab-link alt" href="#panelSell" data-alert-tab="#tabSell">📥 미처리 양도 의뢰 <b>' + c.sells + '건</b> 확인하기 <span class="ab-arrow">›</span></a>');
     }
     band.innerHTML = '<span class="ab-live">확인할 새 문의</span>' + parts.join('') +
       '<button type="button" class="ab-close" title="이번 접속 동안 숨기기" aria-label="이번 접속 동안 숨기기">✕</button>';
@@ -1562,7 +1564,11 @@
       state.leadFilter = 'new';
       renderLeads();
     }
-    if (tabSel === '#tabSell') markSellsSeen();
+    if (tabSel === '#tabSell') {
+      state.sellView = 'open';
+      renderSell();
+      markSellsSeen();
+    }
     var idx = tabIndexOf(tabSel);
     if (idx >= 0) selectTab(idx);
     var panel = $(tabSel === '#tabLeads' ? '#panelLeads' : '#panelSell');
@@ -3379,7 +3385,8 @@
       reason: sellStr(R.sell_reason),
       when: sellStr(R.sell_when),
       note: sellStr(R.facility_note || R.memo),
-      detail_text: sellStr(R.detail_text)
+      detail_text: sellStr(R.detail_text),
+      status: sellStr(R.status || 'new') || 'new'
     };
     if (!rec.phone) return null;              // 연락처 없는 기록은 상담에 쓸 수 없어 건너뜁니다
     return rec;
@@ -3389,6 +3396,45 @@
     return list.sort(function (a, b) {
       return String(b.submitted_at || '').localeCompare(String(a.submitted_at || ''));
     });
+  }
+
+  /* 양도 의뢰 처리 상태 — Drive 기록의 status(done)와 이 기기에서 누른 '처리 완료'를 함께 봅니다.
+     Drive는 기기마다 같은 파일을 보므로, 현장에서 바로 완료로 넘길 수 있게 이 기기에도 남깁니다. */
+  var SELL_DONE_KEY = 'apSellDoneIds';
+
+  function sellDoneIds() {
+    var a = safeParse(readStore(SELL_DONE_KEY));
+    return (a instanceof Array) ? a.map(String) : [];
+  }
+
+  function sellStatusOf(R) {
+    if (!R || !R.id) return 'new';
+    if (sellDoneIds().indexOf(String(R.id)) !== -1) return 'done';
+    return R.status === 'done' ? 'done' : 'new';
+  }
+
+  function sellSetDone(id, done) {
+    id = String(id || '');
+    if (!id) return;
+    var ids = sellDoneIds().filter(function (x) { return x !== id; });
+    if (done) ids.push(id);
+    writeStore(SELL_DONE_KEY, JSON.stringify(ids.slice(-400)));
+    renderSell();
+    renderAlertBand();
+    toast(done ? '처리 완료로 옮겼습니다. 완료 탭에서 볼 수 있습니다.' : '미처리로 되돌렸습니다.');
+  }
+
+  function sellView() {
+    var v = state.sellView;
+    return (v === 'done' || v === 'all') ? v : 'open';
+  }
+
+  function sellCountOf(view) {
+    if (view === 'all') return state.sell.length;
+    return state.sell.filter(function (R) {
+      var done = sellStatusOf(R) === 'done';
+      return view === 'done' ? done : !done;
+    }).length;
   }
 
   /* 이 브라우저에 남은 사본(사이트 접수 원본 + 마지막 Drive 사본)부터 그리고, Drive로 갱신합니다. */
@@ -3474,14 +3520,16 @@
       ['희망 양도 시기', esc(R.when)]
     ].filter(function (f) { return f[1]; });
     var telHref = R.phone ? 'tel:' + String(R.phone).replace(/[^0-9+]/g, '') : '';
+    var done = sellStatusOf(R) === 'done';
     return '' +
-      '<article class="sell-card" data-sell-id="' + esc(R.id) + '">' +
+      '<article class="sell-card' + (done ? ' is-done' : '') + '" data-sell-id="' + esc(R.id) + '">' +
         '<div class="sell-card-head">' +
           '<div class="sell-card-title"><b>' + esc(R.brand || '브랜드 미기재') + '</b>' +
             '<span>' + esc(R.area || '지역 미기재') + '</span></div>' +
           '<div class="sell-card-meta">' +
             '<span class="sell-no" title="' + esc(R.id) + '">' + esc(displayReceiptNo(R.id)) + '</span>' +
             '<span>' + esc(kst(R.submitted_at, true)) + '</span>' +
+            '<span class="sell-tag' + (done ? ' is-done' : '') + '">' + (done ? '완료' : '미처리') + '</span>' +
             (R.source === 'sell' ? '<span class="sell-tag">사이트 접수</span>' : '<span class="sell-tag is-quiet">' + esc(R.source || '-') + '</span>') +
           '</div>' +
         '</div>' +
@@ -3497,6 +3545,8 @@
         }).join('') + '</dl>' : '') +
         (R.note ? '<p class="sell-note">' + esc(R.note).replace(/\n/g, '<br />') + '</p>' : '') +
         '<div class="sell-actions">' +
+          '<button class="btn btn-quiet btn-sm" type="button" data-sell-toggle="' + esc(R.id) + '" data-sell-done="' + (done ? '0' : '1') + '">' +
+            (done ? '↩︎ 미처리로' : '✅ 처리 완료') + '</button>' +
           (telHref ? '<a class="btn btn-quiet btn-sm" href="' + esc(telHref) + '">전화 걸기</a>' : '') +
           '<button class="btn btn-quiet btn-sm is-danger" type="button" data-sell-del="' + esc(R.id) + '">접수 삭제</button>' +
         '</div>' +
@@ -3507,15 +3557,49 @@
     var box = $('#sellList');
     var empty = $('#sellEmpty');
     if (!box) return;
-    if (!state.sell.length) {
-      box.innerHTML = '';
-      if (empty) empty.hidden = false;
-      return;
+    var view = sellView();
+    var counts = { open: sellCountOf('open'), done: sellCountOf('done'), all: state.sell.length };
+    $all('[data-sell-view]').forEach(function (btn) {
+      var v = btn.getAttribute('data-sell-view');
+      var num = btn.querySelector('[data-sell-view-count]');
+      if (num) num.textContent = String(counts[v] || 0);
+      var on = v === view;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var list = state.sell.filter(function (R) {
+      if (view === 'all') return true;
+      return view === 'done' ? sellStatusOf(R) === 'done' : sellStatusOf(R) !== 'done';
+    });
+    box.innerHTML = list.map(sellCardHTML).join('');
+    if (empty) {
+      empty.hidden = list.length !== 0;
+      var strong = empty.querySelector('strong');
+      var p = empty.querySelector('p');
+      if (!list.length) {
+        if (!state.sell.length) {
+          if (strong) strong.textContent = '아직 양도 의뢰가 없습니다';
+          if (p) p.innerHTML = '사이트 헤더나 상담 섹션의 <b>내 매장 양도 의뢰</b> 버튼으로 접수되면 이곳에 쌓입니다.<br />' +
+            '<a href="index.html" target="_blank" rel="noopener">사이트에서 의뢰 화면 보기 ↗</a>';
+        } else if (view === 'done') {
+          if (strong) strong.textContent = '아직 완료 처리한 양도 의뢰가 없습니다';
+          if (p) p.innerHTML = '미처리 카드에서 <b>✅ 처리 완료</b>를 누르면 이 탭으로 옮겨집니다.';
+        } else if (view === 'all') {
+          if (strong) strong.textContent = '조건에 맞는 양도 의뢰가 없습니다';
+          if (p) p.textContent = '검색어를 바꿔 보세요.';
+        } else {
+          if (strong) strong.textContent = '미처리 양도 의뢰가 없습니다';
+          if (p) p.innerHTML = '접수된 의뢰를 모두 처리했습니다. 완료한 의뢰는 <b>완료</b> 탭에서 볼 수 있습니다.';
+        }
+      }
     }
-    if (empty) empty.hidden = true;
-    box.innerHTML = state.sell.map(sellCardHTML).join('');
     $all('[data-sell-del]', box).forEach(function (btn) {
       btn.addEventListener('click', function () { sellDelete(btn.getAttribute('data-sell-del')); });
+    });
+    $all('[data-sell-toggle]', box).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sellSetDone(btn.getAttribute('data-sell-toggle'), btn.getAttribute('data-sell-done') === '1');
+      });
     });
   }
 
@@ -4160,6 +4244,13 @@
     if (reload) reload.addEventListener('click', function () {
       reload.disabled = true;
       sellLoad(true).then(function () { reload.disabled = false; });
+    });
+    /* 상단 알약 — 미처리(기본) / 완료 / 전체 */
+    $all('[data-sell-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.sellView = btn.getAttribute('data-sell-view') || 'open';
+        renderSell();
+      });
     });
     var btn = $('#btnSellCsv');
     if (btn) btn.addEventListener('click', function () {
