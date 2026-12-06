@@ -767,10 +767,9 @@
     if (who) { who.hidden = true; who.textContent = ''; }
     var pw = $('#adminPw');
     if (pw) pw.value = '';
-    /* 마지막에 로그인한 아이디와 '로그인 유지' 선택을 그대로 채워 둡니다. */
-    var lastId = readStore(LAST_ID_KEY);
+    /* 보안: 로그인 화면에는 아이디를 미리 채우지 않습니다(직전 아이디 노출 방지). */
     var idEl = $('#adminId');
-    if (idEl && lastId && !idEl.value) idEl.value = lastId;
+    if (idEl && !idEl.value) idEl.value = '';
     var remember = $('#loginRemember');
     if (remember) {
       var choice = readStore(REMEMBER_CHOICE_KEY);
