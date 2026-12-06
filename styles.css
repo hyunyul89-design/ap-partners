@@ -3255,3 +3255,17 @@ body.compare-on .toast { bottom: 100px; }
   .quick-chips::-webkit-scrollbar { display: none; }
   .quick-chip { flex: 0 0 auto; }
 }
+
+/* 2026-12-06 라이브 확인 보정 — 카드 수치 줄 정리, 헤더 로고 한 줄,
+   우측 컨설턴트 카드가 1280 화면의 목록을 가리지 않게 표시 폭을 늘립니다. */
+.brand-text strong, .brand-text em { white-space: nowrap; }
+.card-figures > .card-price {
+  display: flex; flex-direction: row; align-items: baseline; gap: 8px;
+}
+.card-figures > .card-metrics {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
+  margin-top: 8px;
+}
+.card-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1180px) { .consult-float { display: none; } }
+@media (min-width: 1440px) { .consult-float { display: block; } }
