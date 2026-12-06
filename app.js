@@ -4256,7 +4256,8 @@
   /* ---------------- 빠른 조건 칩 · 지역별 현황 ----------------
      2026-11-28 추가: 히어로 아래 빠른 조건 칩과 시·도별 점포 건수 보드.
      둘 다 같은 state.filters 를 고치므로 목록·지역 선택·예산 선택과 항상 같이 움직입니다. */
-  var REGION_ORDER = ['서울', '경기', '인천', '대전', '충남', '충북', '대구', '강원', '경북', '경남', '전북', '광주', '부산', '세종', '울산', '제주'];
+  var REGION_ORDER = ['서울', '경기', '인천', '대전', '충남', '충북', '대구', '강원', '경북', '경남', '전북', '광주', '부산', '세종', '울산', '전남', '제주'];
+  var METRO_REGIONS = ['서울', '경기', '인천'];
 
   function syncQuickChips() {
     var f = state.filters;
@@ -4275,10 +4276,35 @@
   }
 
   function syncRegionBoard() {
+    var active = state.filters.region || '';
+    var all = !state.filters.region && !state.filters.metro;
     $all('#regionGrid [data-region]').forEach(function (card) {
       var r = card.getAttribute('data-region') || '';
-      var on = r ? (state.filters.region === r) : (!state.filters.region && !state.filters.metro);
-      card.setAttribute('aria-pressed', on ? 'true' : 'false');
+      card.setAttribute('aria-pressed', (r ? r === active : all) ? 'true' : 'false');
+    });
+    $all('#regionBoard .map-region').forEach(function (group) {
+      var r = group.getAttribute('data-region') || '';
+      group.classList.toggle('is-active', r === active);
+      group.classList.toggle('is-metro', !!state.filters.metro && METRO_REGIONS.indexOf(r) !== -1);
+    });
+  }
+
+  /* 지도 라벨·음영·상단 합계 — 목록과 같은 집계를 씁니다. */
+  function updateRegionMap(counts, total) {
+    var metro = 0;
+    METRO_REGIONS.forEach(function (r) { metro += counts[r] || 0; });
+    var elTotal = $('#regionMapTotal');
+    if (elTotal) elTotal.textContent = total;
+    var elMetro = $('#regionMapMetro');
+    if (elMetro) elMetro.textContent = metro;
+    $all('#regionBoard .map-region').forEach(function (group) {
+      var r = group.getAttribute('data-region') || '';
+      var c = counts[r] || 0;
+      var num = group.querySelector('.mr-num');
+      if (num) num.textContent = c;
+      var lvl = c >= 30 ? 4 : (c >= 10 ? 3 : (c >= 3 ? 2 : (c >= 1 ? 1 : 0)));
+      group.classList.remove('lvl-0', 'lvl-1', 'lvl-2', 'lvl-3', 'lvl-4');
+      group.classList.add('lvl-' + lvl);
     });
   }
 
@@ -4293,18 +4319,41 @@
       counts[r] = (counts[r] || 0) + 1;
       total++;
     });
-    var keys = Object.keys(counts).sort(function (a, b) {
-      if (counts[b] !== counts[a]) return counts[b] - counts[a];
+    /* 시·도 17곳을 모두 같은 순서로 보여 줍니다(점포가 없는 지역은 0곳). */
+    var keys = REGION_ORDER.slice();
+    Object.keys(counts).forEach(function (r) {
+      if (keys.indexOf(r) === -1) keys.push(r);
+    });
+    keys.sort(function (a, b) {
+      if ((counts[b] || 0) !== (counts[a] || 0)) return (counts[b] || 0) - (counts[a] || 0);
       return REGION_ORDER.indexOf(a) - REGION_ORDER.indexOf(b);
     });
+    var max = 1;
+    keys.forEach(function (r) { if ((counts[r] || 0) > max) max = counts[r]; });
     var html = '<button class="region-card" type="button" data-region="" aria-pressed="false">' +
-      '<span class="rc-name">전체</span><span class="rc-count">' + total + '<em>곳</em></span></button>';
+      '<span class="rc-name">전체</span><span class="rc-bar" aria-hidden="true"></span>' +
+      '<span class="rc-count">' + total + '<em>곳</em></span></button>';
     html += keys.map(function (r) {
+      var c = counts[r] || 0;
+      var w = c ? Math.max(8, Math.round(Math.sqrt(c / max) * 100)) : 0;
       return '<button class="region-card" type="button" data-region="' + esc(r) + '" aria-pressed="false">' +
-        '<span class="rc-name">' + esc(r) + '</span><span class="rc-count">' + counts[r] + '<em>곳</em></span></button>';
+        '<span class="rc-name">' + esc(r) + '</span>' +
+        '<span class="rc-bar" aria-hidden="true"><span class="rc-bar-fill" style="width:' + w + '%"></span></span>' +
+        '<span class="rc-count">' + c + '<em>곳</em></span></button>';
     }).join('');
     grid.innerHTML = html;
+    updateRegionMap(counts, total);
     syncRegionBoard();
+  }
+
+  /* 지도·목록 어느 쪽을 눌러도 같은 필터가 걸리고 목록으로 이동합니다. */
+  function selectRegion(r) {
+    state.filters.region = r;
+    state.filters.metro = false;
+    state.limit = LIST_PAGE;
+    renderListings();
+    var list = $('#listingGrid');
+    if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function initQuickChips() {
@@ -4328,18 +4377,12 @@
   }
 
   function initRegionBoard() {
-    var grid = $('#regionGrid');
-    if (!grid) return;
-    grid.addEventListener('click', function (e) {
-      var card = e.target.closest('[data-region]');
-      if (!card) return;
-      var r = card.getAttribute('data-region') || '';
-      state.filters.region = r;
-      if (r) state.filters.metro = false;
-      state.limit = LIST_PAGE;
-      renderListings();
-      var list = $('#listingGrid');
-      if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var board = $('#regionBoard');
+    if (!board) return;
+    board.addEventListener('click', function (e) {
+      var target = e.target.closest('[data-region]');
+      if (!target) return;
+      selectRegion(target.getAttribute('data-region') || '');
     });
   }
 
