@@ -1,3 +1,48 @@
+/**
+ * ============================================================================
+ *  AP파트너 · 사이트 방문자·인기 점포 카운터 — Google Apps Script
+ *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats.gs)
+ *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
+ *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
+ *  작성: 2026-11-29 · 수정: 2026-12-02 (관리자 IP 자동 제외)
+ * ============================================================================
+ *
+ *  [무엇을 하나]
+ *   1) 공개 페이지(index.html · brands/ · stores/ …)의 track.js 가 페이지 접속 1회와
+ *      점포 상세 열기 1회를 가볍게 보내면, 날짜별 방문자(순 방문자·페이지뷰)와
+ *      점포별 조회수, 날짜별 유입 경로(utm_source · referrer)를 비공개 Drive 에 쌓습니다.
+ *      봇(User-Agent)은 서버에서도 걸러냅니다.
+ *   2) 관리자 페이지(admin.html) 로그인 뒤 getStats 로 오늘·어제·누적 방문자,
+ *      인기 점포 TOP 5, 최근 7일 유입 경로 합계(sources7d)를 읽어 갑니다.
+ *      (키 필요 — 기존 CARD_SECRET_KEY 그대로)
+ *   3) 관리자 IP 자동 제외 — 같은 비공개 폴더의 ap-admin-access-logs.json 에 남은
+ *      성공 접속 IP(최근 7일 + 가장 최근 성공 1건)와 방문 IP 가 같으면 그 방문은
+ *      방문자·유입 경로·인기 점포 어디에도 세지 않습니다. 카톡·인스타·스레드·네이버 앱
+ *      처럼 브라우저 저장소가 비어 'apExcludeTrack' 표시가 없는 인앱 브라우저까지 막습니다.
+ *      IPv6 는 앞 64비트(통신사·회선 단위), IPv4 는 정확히 일치할 때만 제외합니다.
+ *      접속 기록 파일을 못 읽거나 깨졌으면 일반 방문으로 셉니다(fail-open).
+ *
+ *  [어디에 저장하나]
+ *   비공개 Drive 폴더 AP파트너_물건카드_비공개 (CARD_DRIVE_FOLDER_ID)
+ *     · ap-visitor-stats.json — 기존 대기 손님·양도 의뢰·지점명 파일과 완전히 별도
+ *   공개 저장소에는 방문 기록·IP 를 두지 않습니다. 방문 IP 는 비교에만 쓰고 저장하지 않습니다.
+ *
+ *  [적용 방법]
+ *   1) Apps Script 편집기 → visitor-stats.gs 전체를 이 파일 내용으로 바꿉니다.
+ *   2) Code.gs 디스패치는 그대로입니다(이미 연결돼 있음):
+ *        doGet  : if (action === 'getStats') return apvDoGet_(p, cb);
+ *        doPost : if (body && body.action === 'trackVisit') return apvTrackVisit_(body);
+ *   3) 저장 → [배포] → [배포 관리] → 연필 → 버전 [새 버전] → [배포]
+ *
+ *  [사이트가 부르는 것]
+ *   POST  { action:'trackVisit', vid, code, path, ua, ref, src, ip } → { ok:true }  (키 없음, 공개)
+ *         ip 가 관리자 접속 기록에 있으면 { ok:true, skipped:'admin_ip' } 로 아무것도 세지 않음
+ *   GET   ?action=getStats&key=…  → { ok, today, yesterday, total, listings:[…],
+ *                                     sources7d, sources30d, refs30d, win7, win30, days14,
+ *                                     excluded_admin_ips }
+ *         (2026-12-06) 관리자 통계 화면이 7일·30일 요약, 14일 날짜별 추이, 들어온 사이트(도메인)를
+ *         그릴 수 있게 날짜별 기록과 referrer 도메인을 함께 내려 줍니다.
+ * ==========================================================================*/
 /* AP파트너 · 방문자·인기 점포 카운터 (2026-11-29 / 2026-12-02 관리자 IP 자동 제외)
  * 저장: 비공개 Drive AP파트너_물건카드_비공개 / ap-visitor-stats.json
  * POST {action:'trackVisit', vid, code, path, ua, src, ip}  → 공개 1회 기록(키 없음·봇 제외)
@@ -19,6 +64,7 @@ var APV_KEEP_DAYS = 200;        // 날짜별 기록 보관 일수
 var APV_MAX_DAILY_VIDS = 5000;  // 하루 방문자 식별자 상한(넘으면 그날 순 방문자는 이 값으로 고정)
 var APV_MAX_UVIDS = 20000;      // 누적 순 방문자 식별자 상한
 var APV_MAX_SOURCES = 40;       // 하루 유입 경로 키 상한(넘으면 etc 로 합칩니다)
+var APV_MAX_REFS = 40;          // 하루 '들어온 사이트' 도메인 상한(넘으면 other 로 합칩니다)
 
 /* 관리자 접속 기록 연동 — 파일 이름은 admin-access-logs.gs 의 ADMIN_ACCESS_FILE 과 같습니다. */
 var APV_ADMIN_FILE = 'ap-admin-access-logs.json';
@@ -51,6 +97,7 @@ function apvTrackVisit_(body) {
     if (!(d.vids instanceof Array)) d.vids = [];
     if (!d.listings) d.listings = {};
     if (!d.sources || typeof d.sources !== 'object') d.sources = {};
+    if (!d.refs || typeof d.refs !== 'object') d.refs = {};
 
     d.pv = Number(d.pv || 0) + (code ? 0 : 1);
     if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
@@ -68,6 +115,17 @@ function apvTrackVisit_(body) {
       if (!d.sources[src] && Object.keys(d.sources).length >= APV_MAX_SOURCES) src = 'etc';
       d.sources[src] = Number(d.sources[src] || 0) + 1;
       st.sources[src] = Number(st.sources[src] || 0) + 1;
+    }
+
+    /* 들어온 사이트(도메인) — 세션 첫 페이지에서 함께 오는 ref(직전 페이지 주소)의 호스트를 셉니다.
+       우리 사이트 안에서의 이동은 빼고, 관리자 화면의 '들어온 사이트' 에 도메인별로 보입니다. */
+    if (!code && src) {
+      var refHost = apvRefHost_(body.ref);
+      if (refHost) {
+        if (!d.refs[refHost] && Object.keys(d.refs).length >= APV_MAX_REFS) refHost = 'other';
+        d.refs[refHost] = Number(d.refs[refHost] || 0) + 1;
+        st.refs[refHost] = Number(st.refs[refHost] || 0) + 1;
+      }
     }
 
     st.total_pv = Number(st.total_pv || 0) + (code ? 0 : 1);
@@ -143,6 +201,48 @@ function apvDoGet_(p, cb) {
     };
   };
 
+  /* 기간 합계 — 일별 순 방문자·페이지뷰를 더합니다(관리자 기기·봇은 이미 빠진 숫자). */
+  var monthStart = apvShift_(-29);
+  var sumWindow = function (from) {
+    var v = 0, p = 0;
+    Object.keys(st.days).forEach(function (k) {
+      if (k < from || k > today) return;
+      var d = st.days[k] || {};
+      v += (d.vids instanceof Array) ? d.vids.length : Number(d.visitors || 0);
+      p += Number(d.pv || 0);
+    });
+    return { visitors: v, pv: p };
+  };
+  var win7 = sumWindow(weekStart);
+  var win30 = sumWindow(monthStart);
+
+  /* 날짜별 방문 — 최근 14일을 오래된 날 → 오늘 순으로(기록 없는 날도 0 으로 채움) */
+  var days14 = [];
+  for (var di = 13; di >= 0; di--) days14.push(dayOf(apvShift_(-di)));
+
+  /* 합계 집계 도우미 — 날짜별 객체({키: 건수})를 기간 안에서 더해 많은 순으로 돌려줍니다. */
+  var sumBuckets = function (from, field, keyName) {
+    var tot = {};
+    Object.keys(st.days).forEach(function (k) {
+      if (k < from || k > today) return;
+      var B = (st.days[k] && st.days[k][field]) || {};
+      Object.keys(B).forEach(function (b) {
+        tot[b] = Number(tot[b] || 0) + Number(B[b] || 0);
+      });
+    });
+    return Object.keys(tot).map(function (b) {
+      var row = {};
+      row[keyName] = b;
+      row.count = tot[b];
+      return row;
+    }).sort(function (a, b) {
+      if (b.count !== a.count) return b.count - a.count;
+      return a[keyName] < b[keyName] ? -1 : 1;
+    }).slice(0, 20);
+  };
+  var sources30d = sumBuckets(monthStart, 'sources', 'source');
+  var refs30d = sumBuckets(monthStart, 'refs', 'host');
+
   /* 지금 자동 제외 중인 관리자 IP 규칙 수 — 관리자 화면이 '자동 제외 중'을 확인할 때 씁니다. */
   var ruleCount = 0;
   try { ruleCount = apvAdminIpRules_().length; } catch (e) { ruleCount = 0; }
@@ -154,6 +254,12 @@ function apvDoGet_(p, cb) {
     yesterday: dayOf(yesterday),
     total: { visitors: st.uvids.length, pv: Number(st.total_pv || 0), since: st.since || '' },
     week: { from: weekStart, to: today, days: 7 },
+    month: { from: monthStart, to: today, days: 30 },
+    win7: win7,
+    win30: win30,
+    days14: days14,
+    sources30d: sources30d,
+    refs30d: refs30d,
     sources7d: sources7d,
     listings: rows.slice(0, 20),
     excluded_admin_ips: ruleCount
@@ -175,6 +281,7 @@ function apvRead_() {
   if (!(st.uvids instanceof Array)) st.uvids = [];
   if (!st.listings || typeof st.listings !== 'object') st.listings = {};
   if (!st.sources || typeof st.sources !== 'object') st.sources = {};
+  if (!st.refs || typeof st.refs !== 'object') st.refs = {};
   if (!st.total_pv) st.total_pv = 0;
   if (!st.since) st.since = apvToday_();
   return st;
@@ -334,6 +441,20 @@ function apvIsBot_(ua) {
 function apvSrc_(raw) {
   var s = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
   return s.slice(0, 24);
+}
+
+/* 들어온 사이트 도메인 — 'https://m.blog.naver.com/x?y=1' → 'm.blog.naver.com'
+   우리 사이트(apchangup.com · github.io) 안에서의 이동은 빈 값으로 돌려 '들어온 사이트' 로 세지 않습니다. */
+function apvRefHost_(raw) {
+  var s = String(raw == null ? '' : raw).trim().toLowerCase();
+  if (!s || s.length > 300) return '';
+  var m = s.match(/^[a-z][a-z0-9+.-]*:\/\/([^\/?#]+)/);
+  if (!m) return '';
+  var host = String(m[1] || '').replace(/^[^@]*@/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+  if (!host || host.length > 60) return '';
+  if (!/^[a-z0-9.-]+$/.test(host) || host.indexOf('.') === -1) return '';
+  if (/(^|\.)apchangup\.com$/.test(host) || /(^|\.)hyunyul89-design\.github\.io$/.test(host)) return '';
+  return host;
 }
 
 /* 점포 번호 정규화 — 'ap8' → 'AP-008' */

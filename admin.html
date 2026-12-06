@@ -18,7 +18,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1E36'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EAP%3C/text%3E%3Cpath d='M10 40 L54 26' stroke='%23C8A45D' stroke-width='4'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css?v=2026113024" />
 <style>
-  /* 방문자·인기 점포 요약 바 (자체 카운터 · Apps Script getStats) */
+  /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
   .apv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 12px; }
   .apv-head h2 { margin: 0; font-size: 15px; color: #0F1F38; letter-spacing: -.01em; }
@@ -26,33 +26,76 @@
   .apv-excl { margin: -6px 0 12px; font-size: 12px; font-weight: 600; color: #7a5c14; }
   .apv-refresh { margin-left: auto; padding: 6px 12px; font-size: 12px; }
   .apv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .apv-cards.period { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
   .apv-card { padding: 12px 14px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 12px; }
   .apv-card span { display: block; font-size: 12px; color: #6b7688; margin-bottom: 4px; }
   .apv-card b { font-size: 22px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
   .apv-card b small { margin-left: 2px; font-size: 12px; font-weight: 600; color: #6b7688; }
+  .apv-card em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; font-weight: 600; color: #6b7688; }
   .apv-card.hero { background: #0F1F38; border-color: #0F1F38; }
   .apv-card.hero span { color: #C8A45D; }
   .apv-card.hero b, .apv-card.hero b small { color: #fff; }
+  .apv-card.period { background: #fffdf7; border-color: #eee1c2; }
+  .apv-card.period span { color: #7a5c14; font-weight: 700; }
+  .apv-card.period b small { color: #7a5c14; }
+  .apv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef1f6; }
+  .apv-panel { min-width: 0; }
   .apv-top { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef1f6; }
-  .apv-top-title { display: block; font-size: 12px; font-weight: 700; color: #0F1F38; margin-bottom: 6px; }
+  .apv-top-title { display: block; font-size: 12px; font-weight: 700; color: #0F1F38; margin-bottom: 7px; }
+  .apv-top-title em { font-style: normal; font-weight: 400; color: #8a94a6; }
   .apv-top ol { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
-  .apv-top li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 999px; font-size: 12px; color: #2a3446; }
-  .apv-top li b { font-weight: 700; color: #0F1F38; }
-  .apv-top li em { font-style: normal; color: #8a94a6; }
-  .apv-top li.apv-empty { background: none; border: 0; color: #8a94a6; padding-left: 0; }
-  /* 유입 경로 (최근 7일) — 막대 목록 */
-  .apv-src .apv-src-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-  .apv-src .apv-src-list li.apv-src-row { display: grid; grid-template-columns: 186px 1fr 54px; align-items: center; gap: 10px; padding: 0; background: none; border: 0; border-radius: 0; font-size: 12px; }
+  .apv-top ol li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 999px; font-size: 12px; color: #2a3446; }
+  .apv-top ol li b { font-weight: 700; color: #0F1F38; }
+  .apv-top ol li em { font-style: normal; color: #8a94a6; }
+  .apv-top ol li.apv-empty { background: none; border: 0; color: #8a94a6; padding-left: 0; }
+  /* 유입 경로 · 들어온 사이트 — 가로 막대 목록 */
+  .apv-src-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .apv-src-list li.apv-src-row { display: grid; grid-template-columns: minmax(0, 148px) minmax(0, 1fr) 78px; align-items: center; gap: 9px; padding: 0; background: none; border: 0; border-radius: 0; font-size: 12px; }
   .apv-src-name { display: block; color: #2a3446; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .apv-src-bar { display: block; height: 8px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
+  .apv-src-name .apv-host { display: block; font-style: normal; font-size: 11px; color: #8a94a6; overflow: hidden; text-overflow: ellipsis; }
+  .apv-src-bar { display: block; height: 9px; border-radius: 999px; background: #eef1f6; overflow: hidden; }
   .apv-src-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C8A45D, #0F1F38); }
-  .apv-src-n { display: block; text-align: right; font-weight: 700; color: #0F1F38; }
+  .apv-src-n { display: block; text-align: right; font-weight: 700; color: #0F1F38; white-space: nowrap; }
   .apv-src-n small { margin-left: 1px; font-size: 11px; font-weight: 500; color: #8a94a6; }
-  .apv-src .apv-src-list li.apv-empty { display: block; padding-left: 0; background: none; border: 0; color: #8a94a6; }
+  .apv-src-n .apv-share { margin-left: 5px; font-style: normal; font-size: 11px; font-weight: 700; color: #7a5c14; }
+  .apv-src-list li.apv-empty { display: block; padding: 0; background: none; border: 0; color: #8a94a6; }
+  /* 날짜별 방문 (최근 14일) */
+  .apv-daily-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .apv-day-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 108px; align-items: center; gap: 9px; font-size: 12px; color: #3b4658; }
+  .apv-day-date { white-space: nowrap; }
+  .apv-day-date b { margin-left: 3px; padding: 1px 5px; border-radius: 999px; background: #0F1F38; color: #fff; font-size: 10px; font-weight: 700; }
+  .apv-day-row .apv-src-bar { height: 10px; }
+  .apv-day-n { text-align: right; white-space: nowrap; font-weight: 700; color: #0F1F38; }
+  .apv-day-n em { font-style: normal; font-weight: 500; color: #8a94a6; }
+  .apv-day-row.today { font-weight: 800; color: #0F1F38; }
+  .apv-day-row.zero { color: #a7b0bf; }
+  .apv-day-row.zero .apv-day-n { color: #a7b0bf; font-weight: 600; }
+  .apv-daily .apv-empty { font-size: 12px; color: #8a94a6; }
+  /* 상단 새 문의 알림 띠 */
+  .ab-band { position: sticky; top: 68px; z-index: 55; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 20px; background: linear-gradient(90deg, #0F1F38 0%, #1b3556 100%); box-shadow: 0 4px 14px rgba(15,31,56,.18); }
+  .ab-band[hidden] { display: none; }
+  .ab-live { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #C8A45D; }
+  .ab-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: #C8A45D; color: #1a1200; font-size: 13px; font-weight: 800; text-decoration: none; }
+  .ab-link b { font-weight: 900; }
+  .ab-link.alt { background: #fff; color: #0F1F38; }
+  .ab-link:hover { filter: brightness(1.06); }
+  .ab-arrow { font-size: 15px; line-height: 1; opacity: .7; }
+  .ab-close { margin-left: auto; border: 0; background: none; color: #b9c3d2; font-size: 14px; line-height: 1; padding: 6px; cursor: pointer; }
+  .ab-close:hover { color: #fff; }
+  @media (max-width: 900px) {
+    .ab-band { top: 62px; }
+    .apv-two { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  }
   @media (max-width: 720px) {
     .apv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .apv-card b { font-size: 19px; }
-    .apv-src .apv-src-list li.apv-src-row { grid-template-columns: 116px 1fr 48px; gap: 8px; }
+    .apv-src-list li.apv-src-row { grid-template-columns: minmax(0, 104px) minmax(0, 1fr) 64px; gap: 8px; }
+    .apv-day-row { grid-template-columns: 78px minmax(0, 1fr) 92px; gap: 7px; }
+  }
+  @media (max-width: 600px) {
+    .ab-band { top: 58px; padding: 9px 14px; }
+    .ab-live { display: none; }
+    .ab-link { flex: 1 1 100%; justify-content: space-between; }
   }
   /* 🛡️ 관리자 접속 기록 (비공개 Drive) */
   .access-table-wrap { overflow-x: auto; border: 1px solid #e3e7ee; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -279,6 +322,10 @@
 
   <!-- ============ APP ============ -->
   <div id="adminApp" hidden>
+
+    <!-- 새 손님 접수·양도 의뢰가 있으면 맨 위에 뜨는 알림 띠 (admin.js renderAlertBand) -->
+    <div class="ab-band" id="adminAlertBand" role="status" aria-live="polite" hidden></div>
+
     <div class="wrap">
 
       <div class="admin-title-row">
@@ -298,10 +345,10 @@
         <div class="admin-stat"><span>양도 의뢰</span><b id="statSell">0<small>건</small></b></div>
       </div>
 
-      <!-- ---------- 방문자 · 인기 점포 (자체 카운터: Apps Script getStats) ---------- -->
+      <!-- ---------- 방문자 · 유입 통계 (자체 카운터: Apps Script getStats) ---------- -->
       <section class="apv-band" id="visitorBand" aria-label="방문자 통계">
         <div class="apv-head">
-          <h2>오늘의 방문자</h2>
+          <h2>방문자 통계</h2>
           <p id="visitorNote">비공개 Drive의 방문 기록을 확인하는 중…</p>
           <button class="btn btn-quiet apv-refresh" type="button" id="btnVisitorRefresh">새로고침</button>
         </div>
@@ -312,13 +359,27 @@
           <div class="apv-card"><span>누적 방문자</span><b id="vTotal">—</b></div>
           <div class="apv-card"><span>오늘 점포 조회</span><b id="vListViews">—</b></div>
         </div>
-        <div class="apv-top">
-          <span class="apv-top-title">인기 점포 TOP 5 <em style="font-style:normal;font-weight:400;color:#8a94a6">(최근 7일 조회 기준)</em></span>
-          <ol id="vTopList"><li class="apv-empty">아직 조회 기록이 없습니다.</li></ol>
+        <div class="apv-cards period">
+          <div class="apv-card period"><span>최근 7일</span><b id="vWeek">—</b><em id="vWeekPv">페이지 조회 —</em></div>
+          <div class="apv-card period"><span>최근 30일</span><b id="vMonth">—</b><em id="vMonthPv">페이지 조회 —</em></div>
         </div>
-        <div class="apv-top apv-src">
-          <span class="apv-top-title">유입 경로 <em style="font-style:normal;font-weight:400;color:#8a94a6">(최근 7일 · 첫 방문 기준)</em></span>
-          <ul class="apv-src-list" id="vSourceList"><li class="apv-empty">아직 유입 기록이 없습니다.</li></ul>
+        <div class="apv-two">
+          <div class="apv-panel">
+            <span class="apv-top-title">유입 경로 <em id="vSourceRange">(최근 30일 · 첫 방문 기준)</em></span>
+            <ul class="apv-src-list" id="vSourceList"><li class="apv-empty">아직 유입 기록이 없습니다.</li></ul>
+          </div>
+          <div class="apv-panel">
+            <span class="apv-top-title">들어온 사이트 <em>(최근 30일 · 도메인별)</em></span>
+            <ul class="apv-src-list" id="vRefList"><li class="apv-empty">아직 도메인 기록이 없습니다.</li></ul>
+          </div>
+        </div>
+        <div class="apv-top apv-daily">
+          <span class="apv-top-title">날짜별 방문 <em>(최근 14일 · 방문자 · 페이지 조회)</em></span>
+          <ul class="apv-daily-list" id="vDailyList"><li class="apv-empty">아직 날짜별 기록이 없습니다.</li></ul>
+        </div>
+        <div class="apv-top">
+          <span class="apv-top-title">인기 점포 TOP 5 <em>(최근 7일 조회 기준)</em></span>
+          <ol id="vTopList"><li class="apv-empty">아직 조회 기록이 없습니다.</li></ol>
         </div>
       </section>
 
@@ -1168,6 +1229,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120511"></script>
+<script src="admin.js?v=2026120601"></script>
 </body>
 </html>

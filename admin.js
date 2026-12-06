@@ -71,6 +71,8 @@
     editingId: null,
     bulk: null,
     tabIndex: 0,
+    /* 상단 새 문의 알림 띠 — 이번 접속 동안 숨김 여부 */
+    alertDismissed: false,
     /* 매장 DB 필터 */
     storeFilters: { q: '', region: '', category: '', status: '', consultant: '' },
     /* 텔레그램 알림의 admin.html?id=AP-xxx 딥링크 */
@@ -708,6 +710,7 @@
     /* 저장된 로그인·자동 로그인으로 화면을 열 때도 세션당 한 번 기록합니다. */
     accessLogOnce(account, 'enter');
     applyRoleVisibility();
+    initAlertBand();
     selectTab(0);
     renderAccounts();
     loadData().then(function () {
@@ -1189,6 +1192,8 @@
     if (wlCount) wlCount.textContent = String(state.wl.customers.length);
     var note = $('#catalogNote');
     if (note) note.hidden = state.managed;
+    /* 손님·양도 목록이 갱신될 때마다 상단 새 문의 띠도 함께 맞춥니다. */
+    renderAlertBand();
   }
 
   /* ---------------- 방문자·인기 점포 (자체 카운터: Apps Script getStats) ----------------
@@ -1235,12 +1240,42 @@
     return String(Number(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
+  /* 들어온 사이트 도메인 → 사람이 읽는 이름 (모르는 도메인은 도메인 그대로) */
+  var REF_LABELS = [
+    [/(^|\.)blog\.naver\.com$/, '네이버 블로그'],
+    [/(^|\.)search\.naver\.com$/, '네이버 검색'],
+    [/(^|\.)naver\.com$/, '네이버'],
+    [/(^|\.)google\./, '구글'],
+    [/(^|\.)bing\.com$|(^|\.)bing\.net$/, '빙'],
+    [/(^|\.)instagram\.com$/, '인스타그램'],
+    [/(^|\.)threads\.(com|net)$/, '스레드'],
+    [/(^|\.)youtube\.com$|^youtu\.be$/, '유튜브'],
+    [/(^|\.)t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, 'X(트위터)'],
+    [/(^|\.)facebook\.com$|(^|\.)fb\.me$/, '페이스북'],
+    [/(^|\.)band\.us$/, '밴드'],
+    [/kakao|(^|\.)daum\.net$/, '카카오·다음']
+  ];
+  function refLabel(host) {
+    var h = String(host || '');
+    for (var i = 0; i < REF_LABELS.length; i++) {
+      if (REF_LABELS[i][0].test(h)) return REF_LABELS[i][1];
+    }
+    return h;
+  }
+
+  /* 막대 폭 — 가장 큰 값 대비 %. 값이 있는 줄은 최소 4% 는 보이게 합니다. */
+  function barWidth(n, max) {
+    if (!max || !n) return 0;
+    return Math.max(4, Math.round(Number(n) / Number(max) * 100));
+  }
+
   function renderVisitorStats(s) {
     s = s || readVisitCache();
     var t = (s && s.today) || {};
     var y = (s && s.yesterday) || {};
     var tot = (s && s.total) || {};
     var setv = function (id, v) { var el = $(id); if (el) el.innerHTML = v; };
+    var setText = function (id, v) { var el = $(id); if (el) el.textContent = v; };
     setv('#vToday', visitNum(t.visitors) + '<small>명</small>');
     setv('#vYesterday', visitNum(y.visitors) + '<small>명</small>');
     setv('#vTotal', visitNum(tot.visitors) + '<small>명</small>');
@@ -1248,6 +1283,14 @@
     var todayViews = 0;
     rows.forEach(function (r) { todayViews += Number((r && r.today) || 0); });
     setv('#vListViews', visitNum(todayViews) + '<small>건</small>');
+
+    /* 기간 요약 — 최근 7일 · 30일 방문자(일별 순 방문자 합)와 페이지 조회 합 */
+    var w7 = (s && s.win7) || null;
+    var w30 = (s && s.win30) || null;
+    setv('#vWeek', w7 ? visitNum(w7.visitors) + '<small>명</small>' : '—');
+    setv('#vMonth', w30 ? visitNum(w30.visitors) + '<small>명</small>' : '—');
+    setText('#vWeekPv', w7 ? '페이지 조회 ' + visitNum(w7.pv) + '회' : '페이지 조회 —');
+    setText('#vMonthPv', w30 ? '페이지 조회 ' + visitNum(w30.pv) + '회' : '페이지 조회 —');
 
     var ol = $('#vTopList');
     if (ol) {
@@ -1267,19 +1310,27 @@
     }
 
     renderVisitorSources(s);
+    renderVisitorRefs(s);
+    renderVisitorDaily(s);
 
     var note = $('#visitorNote');
     if (note && s && s.updated) {
-      note.textContent = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
+      var base = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
+      /* 서버(getStats)가 아직 7·30일 합계를 내려 주지 않는 옛 버전이면 그 사실을 조용히 알려 줍니다. */
+      if (!w7 || !w30) base += ' 기간 요약·날짜별 추이는 Apps Script 방문자 코드를 새 버전으로 배포하면 표시됩니다.';
+      note.textContent = base;
     }
   }
 
-  /* 유입 경로 (최근 7일) — 건수 많은 순 막대 목록. 비중은 7일 합계 대비입니다. */
+  /* 유입 경로 — 최근 30일(없으면 최근 7일) 합계, 건수 많은 순 막대 + 건수 + % 비중 */
   function renderVisitorSources(s) {
     s = s || readVisitCache();
     var box = $('#vSourceList');
     if (!box) return;
-    var rows = (s && s.sources7d instanceof Array) ? s.sources7d : [];
+    var has30 = !!(s && s.sources30d instanceof Array);
+    var rows = has30 ? s.sources30d : ((s && s.sources7d instanceof Array) ? s.sources7d : []);
+    var range = $('#vSourceRange');
+    if (range) range.textContent = has30 ? '(최근 30일 · 첫 방문 기준)' : '(최근 7일 · 첫 방문 기준)';
     rows = rows.filter(function (r) { return r && r.source && Number(r.count || 0) > 0; });
     if (!rows.length) {
       box.innerHTML = '<li class="apv-empty">아직 유입 기록이 없습니다.</li>';
@@ -1300,16 +1351,74 @@
       if (n > max) max = n;
       sum += n;
     });
-    box.innerHTML = rows.slice(0, 12).map(function (r) {
+    box.innerHTML = rows.slice(0, 10).map(function (r) {
       var n = Number(r.count || 0);
       var label = sourceLabel(r.source);
       var share = sum > 0 ? Math.round(n / sum * 100) : 0;
-      var width = max > 0 ? Math.max(4, Math.round(n / max * 100)) : 0;
-      return '<li class="apv-src-row" title="' + esc(label + ' · ' + share + '%') + '">' +
+      return '<li class="apv-src-row" title="' + esc(label + ' · ' + visitNum(n) + '건 · ' + share + '%') + '">' +
         '<span class="apv-src-name">' + esc(label) + '</span>' +
-        '<span class="apv-src-bar"><i style="width:' + width + '%"></i></span>' +
+        '<span class="apv-src-bar"><i style="width:' + barWidth(n, max) + '%"></i></span>' +
+        '<span class="apv-src-n">' + visitNum(n) + '<small>건</small><em class="apv-share">' + share + '%</em></span></li>';
+    }).join('');
+  }
+
+  /* 들어온 사이트 — 최근 30일 referrer 도메인별 막대(집계는 이번 버전부터 쌓입니다) */
+  function renderVisitorRefs(s) {
+    s = s || readVisitCache();
+    var box = $('#vRefList');
+    if (!box) return;
+    var rows = (s && s.refs30d instanceof Array) ? s.refs30d : [];
+    rows = rows.filter(function (r) { return r && r.host && Number(r.count || 0) > 0; });
+    if (!rows.length) {
+      box.innerHTML = '<li class="apv-empty">아직 도메인 기록이 없습니다. 새 방문부터 쌓입니다.</li>';
+      return;
+    }
+    rows.sort(function (a, b) { return Number(b.count || 0) - Number(a.count || 0); });
+    var max = 0, sum = 0;
+    rows.forEach(function (r) {
+      var n = Number(r.count || 0);
+      if (n > max) max = n;
+      sum += n;
+    });
+    box.innerHTML = rows.slice(0, 10).map(function (r) {
+      var n = Number(r.count || 0);
+      var host = String(r.host || '');
+      var name = refLabel(host);
+      var share = sum > 0 ? Math.round(n / sum * 100) : 0;
+      return '<li class="apv-src-row" title="' + esc(host + ' · ' + visitNum(n) + '건 · ' + share + '%') + '">' +
+        '<span class="apv-src-name">' + esc(name) + (name !== host ? '<em class="apv-host">' + esc(host) + '</em>' : '') + '</span>' +
+        '<span class="apv-src-bar"><i style="width:' + barWidth(n, max) + '%"></i></span>' +
         '<span class="apv-src-n">' + visitNum(n) + '<small>건</small></span></li>';
     }).join('');
+  }
+
+  /* 날짜별 방문 — 최근 14일(오늘 위). 막대는 그날 페이지 조회, 옆에 방문자·조회수 */
+  function renderVisitorDaily(s) {
+    s = s || readVisitCache();
+    var box = $('#vDailyList');
+    if (!box) return;
+    var rows = (s && s.days14 instanceof Array) ? s.days14 : [];
+    if (!rows.length) {
+      box.innerHTML = '<li class="apv-empty">아직 날짜별 기록이 없습니다. Apps Script 방문자 코드 새 버전을 배포하면 표시됩니다.</li>';
+      return;
+    }
+    var max = 0;
+    rows.forEach(function (r) { max = Math.max(max, Number((r && r.pv) || 0)); });
+    /* 최근 날짜가 맨 위에 오도록 뒤집어 그립니다. */
+    var out = rows.slice().reverse().map(function (r, i) {
+      var date = String((r && r.date) || '');
+      var parts = date.split('-');
+      var label = (parts.length === 3) ? (Number(parts[1]) + '월 ' + parts[2] + '일') : date;
+      var vis = Number((r && r.visitors) || 0);
+      var pv = Number((r && r.pv) || 0);
+      var isToday = (i === 0);
+      var cls = 'apv-day-row' + (isToday ? ' today' : '') + ((vis || pv) ? '' : ' zero');
+      return '<li class="' + cls + '" title="' + esc(date) + ' · 방문자 ' + visitNum(vis) + '명 · 페이지 조회 ' + visitNum(pv) + '회">' +
+        '<span class="apv-day-date">' + esc(label) + (isToday ? ' <b>오늘</b>' : '') + '</span>' +
+        '<span class="apv-src-bar"><i style="width:' + barWidth(pv, max) + '%"></i></span>' +
+        '<span class="apv-day-n">' + visitNum(vis) + '명<em> · ' + visitNum(pv) + '회</em></span></li>';
+    }).join('');
+    box.innerHTML = out;
   }
 
   function syncVisitorStats() {
@@ -1358,6 +1467,111 @@
     });
   }
 
+  /* ---------------- 상단 새 문의 알림 띠 ----------------
+     아직 상담하지 않은 손님 접수(신규)나 아직 열어 보지 않은 양도 의뢰가 1건 이상이면
+     관리자 화면 맨 위에 띠를 띄우고, 누르면 해당 탭으로 바로 이동합니다.
+     0건이면 조용히 숨겨 화면을 가리지 않습니다. */
+  var SELL_SEEN_KEY = 'apSellSeenIds';     /* 이 기기에서 이미 확인한 양도 의뢰 번호 */
+  var ALERT_HIDE_KEY = 'apAlertHide';      /* 이번 접속 동안만 숨기기 */
+
+  function sellSeenIds() {
+    var a = safeParse(readStore(SELL_SEEN_KEY));
+    return (a instanceof Array) ? a.map(String) : [];
+  }
+
+  function markSellsSeen() {
+    var ids = sellSeenIds();
+    state.sell.forEach(function (x) {
+      var id = String((x && x.id) || '');
+      if (id && ids.indexOf(id) === -1) ids.push(id);
+    });
+    writeStore(SELL_SEEN_KEY, JSON.stringify(ids.slice(-400)));
+    renderAlertBand();
+  }
+
+  /* 확인할 건수 — 새 손님 접수(신규) + 이 기기에서 아직 안 연 양도 의뢰 */
+  function alertCounts() {
+    var known = {};
+    var leads = 0;
+    state.leads.forEach(function (L) {
+      var id = String((L && L.lead_id) || '');
+      if (id) known[id] = 1;
+      if (leadStatusOf(L) !== 'done') leads += 1;
+    });
+    /* 비공개 Drive에만 있는 접수(다른 기기·다른 방문자)도 신규로 셉니다. */
+    var remote = (state.wl && state.wl.leads instanceof Array) ? state.wl.leads : [];
+    remote.forEach(function (L) {
+      var id = String((L && L.lead_id) || '');
+      if (id && known[id]) return;
+      leads += 1;
+    });
+    var seen = sellSeenIds();
+    var sells = state.sell.filter(function (x) {
+      return x && x.id && seen.indexOf(String(x.id)) === -1;
+    }).length;
+    return { leads: leads, sells: sells };
+  }
+
+  function renderAlertBand() {
+    var band = $('#adminAlertBand');
+    if (!band) return;
+    var c = alertCounts();
+    if (state.alertDismissed || (!c.leads && !c.sells)) {
+      band.hidden = true;
+      band.innerHTML = '';
+      return;
+    }
+    var parts = [];
+    if (c.leads) {
+      parts.push('<a class="ab-link" href="#panelLeads" data-alert-tab="#tabLeads">🔔 새 상담 신청 <b>' + c.leads + '건</b> 확인하기 <span class="ab-arrow">›</span></a>');
+    }
+    if (c.sells) {
+      parts.push('<a class="ab-link alt" href="#panelSell" data-alert-tab="#tabSell">📥 새 양도 의뢰 <b>' + c.sells + '건</b> 확인하기 <span class="ab-arrow">›</span></a>');
+    }
+    band.innerHTML = '<span class="ab-live">확인할 새 문의</span>' + parts.join('') +
+      '<button type="button" class="ab-close" title="이번 접속 동안 숨기기" aria-label="이번 접속 동안 숨기기">✕</button>';
+    band.hidden = false;
+    $all('[data-alert-tab]', band).forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        if (ev) ev.preventDefault();
+        alertGo(a.getAttribute('data-alert-tab'));
+      });
+    });
+    var close = $('.ab-close', band);
+    if (close) {
+      close.addEventListener('click', function () {
+        state.alertDismissed = true;
+        writeSession(ALERT_HIDE_KEY, '1');
+        band.hidden = true;
+      });
+    }
+  }
+
+  function tabIndexOf(sel) {
+    for (var i = 0; i < TABS.length; i++) {
+      if (TABS[i].tab === sel) return i;
+    }
+    return -1;
+  }
+
+  /* 알림 띠에서 탭으로 이동 — 상담 신청은 '신규' 필터로 바로 보여 줍니다. */
+  function alertGo(tabSel) {
+    if (tabSel === '#tabLeads') {
+      state.leadFilter = 'new';
+      renderLeads();
+    }
+    if (tabSel === '#tabSell') markSellsSeen();
+    var idx = tabIndexOf(tabSel);
+    if (idx >= 0) selectTab(idx);
+    var panel = $(tabSel === '#tabLeads' ? '#panelLeads' : '#panelSell');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function initAlertBand() {
+    state.alertDismissed = readSession(ALERT_HIDE_KEY) === '1';
+    renderAlertBand();
+  }
+
   /* ---------------- 탭 · 권한별 화면 ---------------- */
   var TABS = [
     { tab: '#tabStores', panel: '#panelStores' },
@@ -1389,8 +1603,12 @@
     if (curTab === '#tabAccounts') renderAccounts();
     /* 매장 DB로 돌아올 때마다 담당 컨설턴트·필터 선택지를 최신 계정 기준으로 다시 그립니다. */
     if (curTab === '#tabStores') renderStores();
-    /* 양도 의뢰 탭을 열 때마다 비공개 Drive에서 최신 접수를 다시 받아옵니다. */
-    if (curTab === '#tabSell') sellLoad();
+    /* 양도 의뢰 탭을 열 때마다 비공개 Drive에서 최신 접수를 다시 받아옵니다.
+       받아온 목록은 '확인함'으로 남겨 상단 새 문의 띠에서 빠지게 합니다. */
+    if (curTab === '#tabSell') {
+      var sellP = sellLoad();
+      if (sellP && sellP.then) sellP.then(function () { markSellsSeen(); });
+    }
     /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다. */
     if (curTab === '#tabOwner') ownerLoad(false);
     /* 블로그 복붙함도 열 때마다 비공개 Drive에서 최신 원고를 다시 받습니다. */
