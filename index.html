@@ -9,9 +9,9 @@
 <meta name="keywords" content="양도양수 창업, 프랜차이즈 양도양수, 카페 창업, 메가커피 양도양수, 컴포즈커피 양도양수, 투썸플레이스 창업, 교촌치킨 양도양수, 우지커피 창업, 백억커피 양도양수, 맘스터치 창업, 카페 인수, 프랜차이즈 창업비용" />
 <link rel="canonical" href="https://apchangup.com/" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
-<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120619" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120619" />
+<link rel="icon" href="favicon.ico?v=2026120619" sizes="any" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="AP파트너" />
@@ -33,8 +33,7 @@
 <meta name="twitter:title" content="프랜차이즈 양도양수 창업 · 실사 매장 151곳 비교 | 에이피파트너" />
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 권리금·월 매출·예상 순수익 비교, 1:1 상담." />
 <meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1E36'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial' font-size='30' font-weight='700' fill='%23fff' text-anchor='middle'%3EAP%3C/text%3E%3Cpath d='M10 40 L54 26' stroke='%23C8A45D' stroke-width='4'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="styles.css?v=2026120618" />
+<link rel="stylesheet" href="styles.css?v=2026120619" />
 <link rel="stylesheet" href="assets/brand-colors.css?v=2026120618" />
 <script src="track.js?v=2026120210" defer></script>
 <script type="application/ld+json">
@@ -79,7 +78,7 @@
 <header class="site-header" id="top">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="에이피파트너 홈">
-      <span class="logo-mark" aria-hidden="true">AP</span>
+      <img class="logo-img" src="assets/ap-logo.png?v=2026120619" alt="" width="40" height="40" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
@@ -156,7 +155,26 @@
     </div>
   </section>
 
-  <!-- ============ LISTINGS (맨 앞 주인공) ============ -->
+  <!-- ============ 추천 운영 매물 (자동 순환) ============ -->
+  <section class="section section-reco" id="reco" aria-labelledby="recoTitle">
+    <div class="wrap">
+      <header class="reco-head">
+        <div>
+          <h2 id="recoTitle">추천 <em>운영 매물</em></h2>
+          <p class="reco-lead">이번 주 추천 점포 9곳입니다. 매주 월요일 새로 골라 바뀝니다.</p>
+        </div>
+        <div class="reco-nav" role="group" aria-label="추천 매물 넘기기">
+          <button type="button" id="recoPrev" aria-label="이전 추천 매물">&#8249;</button>
+          <button type="button" id="recoPlay" class="reco-play" aria-label="자동 넘김 멈춤" aria-pressed="false"><span aria-hidden="true">&#10073;&#10073;</span></button>
+          <button type="button" id="recoNext" aria-label="다음 추천 매물">&#8250;</button>
+        </div>
+      </header>
+      <div class="reco-track" id="recoTrack" role="group" aria-label="추천 운영 매물"></div>
+      <p class="reco-note">참고 사진은 브랜드 매장 이미지이며, 해당 점포 사진이 아닙니다.</p>
+    </div>
+  </section>
+
+  <!-- ============ LISTINGS (전체 점포) ============ -->
   <section class="section section-listings" id="listings">
     <div class="wrap">
       <header class="section-head">
@@ -1387,25 +1405,6 @@
     </div>
   </section>
 
-  <!-- ============ 추천 운영 매물 (자동 순환) ============ -->
-  <section class="section section-reco" id="reco" aria-labelledby="recoTitle">
-    <div class="wrap">
-      <header class="reco-head">
-        <div>
-          <h2 id="recoTitle">추천 <em>운영 매물</em></h2>
-          <p class="reco-lead">이번 주 추천 점포 9곳입니다. 매주 월요일 새로 골라 바뀝니다.</p>
-        </div>
-        <div class="reco-nav" role="group" aria-label="추천 매물 넘기기">
-          <button type="button" id="recoPrev" aria-label="이전 추천 매물">&#8249;</button>
-          <button type="button" id="recoPlay" class="reco-play" aria-label="자동 넘김 멈춤" aria-pressed="false"><span aria-hidden="true">&#10073;&#10073;</span></button>
-          <button type="button" id="recoNext" aria-label="다음 추천 매물">&#8250;</button>
-        </div>
-      </header>
-      <div class="reco-track" id="recoTrack" role="group" aria-label="추천 운영 매물"></div>
-      <p class="reco-note">참고 사진은 브랜드 매장 이미지이며, 해당 점포 사진이 아닙니다.</p>
-    </div>
-  </section>
-
   <!-- ============ 내 조건 매장 찾기 (AI 매칭 · 컴팩트) ============ -->
   <section class="section section-concierge" id="concierge">
     <div class="wrap concierge-wrap">
@@ -1904,7 +1903,7 @@
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
-      <span class="logo-mark light" aria-hidden="true">AP</span>
+      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120619" alt="" width="44" height="44" loading="lazy" />
       <div>
         <strong>AP PARTNERS · 에이피파트너</strong>
         <p>Your Successful Business Partner</p>
@@ -2034,6 +2033,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026120618"></script>
+<script src="app.js?v=2026120619"></script>
 </body>
 </html>

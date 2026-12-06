@@ -84,7 +84,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120604 — 공개 화면 권리금 전용(임대 조건은 잠금 해제 후)·내역서 요청 슬림화·양도 의뢰 미처리/완료 분리 · 캐시 갱신
 # 2026120603 — 상세 모달 하단 2버튼 슬림화(담당자 한 줄 + 전화 상담·내역서 요청 + 카톡 보조 링크) · 캐시 갱신
 # 2026120612 — AI 티 제거·가독성 대정비(히어로 압축, 카드 위계) · 공개 화면 평수·층수→소형/중형/대형 · 캐시 갱신
-ASSET_VERSION = "2026120617"
+ASSET_VERSION = "2026120619"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1672,7 +1672,6 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <meta name="twitter:description" content="{esc(description)}" />
 <meta name="twitter:image" content="{BASE_URL}/assets/og-cover.png" />
 <link rel="icon" href="../favicon.ico" sizes="any" />
-<link rel="icon" href="{FAVICON}" />
 <link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../assets/brand-colors.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../seo.css?v={ASSET_VERSION}" />
@@ -1684,7 +1683,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="../index.html" aria-label="에이피파트너 홈">
-      <span class="logo-mark" aria-hidden="true">AP</span>
+      <img class="logo-img" src="../assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="40" height="40" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
@@ -1717,7 +1716,7 @@ def page_foot(brand_links: list) -> str:
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
-      <span class="logo-mark light" aria-hidden="true">AP</span>
+      <img class="logo-img logo-img--light" src="../assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="44" height="44" loading="lazy" />
       <div>
         <strong>AP PARTNERS · 에이피파트너</strong>
         <p>Your Successful Business Partner</p>

@@ -64,7 +64,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.121';
+var SW_VERSION = 'v1.1.122';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
@@ -83,6 +83,7 @@ var PRECACHE_URLS = [
   './track.js',
   './manifest.webmanifest',
   './favicon.ico',
+  './assets/ap-logo.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
