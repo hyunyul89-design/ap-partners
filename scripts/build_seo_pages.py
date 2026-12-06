@@ -85,6 +85,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120603 — 상세 모달 하단 2버튼 슬림화(담당자 한 줄 + 전화 상담·내역서 요청 + 카톡 보조 링크) · 캐시 갱신
 # 2026120612 — AI 티 제거·가독성 대정비(히어로 압축, 카드 위계) · 공개 화면 평수·층수→소형/중형/대형 · 캐시 갱신
 # 2026120627 — 지역+브랜드 전용 페이지(areas/) 40곳 신설 · 사이트맵·브랜드/지역 허브 안내 링크 추가 · 캐시 갱신
+# 2026120641 — AP-154 투썸플레이스 서울 영등포구(권리금 1억 7,000만 원 · 대형 매장 · 월매출 6,800만) 등록(151→152곳) · 캐시 갱신
 ASSET_VERSION = "2026120627"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
@@ -4466,6 +4467,13 @@ def update_index_listing_count(total: int) -> bool:
     if head_n != 1 or bar_n != 1:
         print(f"⚠ index.html 점포 수 초기값을 찾지 못했습니다 "
               f"(head-count {head_n}곳 · listBarTotal {bar_n}곳)")
+    # 검색 결과에 보이는 메타 설명·OG·트위터 제목의 건수도 같은 값으로 맞춥니다.
+    for pattern in (
+        r'(프랜차이즈 양도양수 창업 )\d+(곳 실사 비교)',
+        r'(실사 마친 프랜차이즈 매장 )\d+(곳의 권리금)',
+        r'(실사 매장 )\d+(곳 비교)',
+    ):
+        new_source = re.sub(pattern, lambda m: f"{m.group(1)}{total}{m.group(2)}", new_source)
     if new_source != source:
         INDEX_FILE.write_text(new_source, encoding="utf-8")
         return True
