@@ -68,6 +68,8 @@
     leads: [],
     leadStatus: {},
     leadFilter: 'all',
+    /* 손님 DB 담당자 필터 — '' 전체 | 계정 아이디 */
+    leadOwner: '',
     sell: [],
     sellSyncedAt: '',
     /* 양도 의뢰 보기 — open(미처리·기본) | done(완료) | all(전체) */
@@ -216,13 +218,21 @@
        consultant = 일반 컨설턴트 (매장 DB 관리만, 계정 관리는 막힘)
      예전에 저장된 '대표 관리자 / 팀원 관리자' 표기는 아래에서 새 권한으로 옮깁니다. */
   function normalizeRole(role) {
-    var r = String(role == null ? '' : role).trim();
+    var r = String(role == null ? '' : role).trim().toLowerCase();
     if (r === 'master' || r === '최종관리자' || r === '대표 관리자' || r === '대표관리자') return 'master';
+    if (r === 'manager' || r === '관리자' || r === '매니저') return 'manager';
     return 'consultant';
   }
 
   function roleLabel(role) {
-    return normalizeRole(role) === 'master' ? '최종관리자' : '컨설턴트';
+    var r = normalizeRole(role);
+    return r === 'master' ? '최종관리자' : r === 'manager' ? '관리자' : '컨설턴트';
+  }
+
+  /* 현재 로그인 계정의 직급 — master(최종관리자) · manager(관리자) · consultant(컨설턴트) */
+  function role() {
+    var a = currentAccount();
+    return a ? normalizeRole(a.role) : 'consultant';
   }
 
   function cloneAccount(a) {
@@ -235,6 +245,7 @@
       id: id,
       name: name,
       role: role,
+      phone: String(a.phone || ''),
       password_hash: String(a.password_hash || '').toLowerCase(),
       created_at: a.created_at || '',
       password_changed_at: a.password_changed_at || '',
@@ -242,11 +253,18 @@
     };
   }
 
+  /* 계정 목록은 이제 비공개 Drive(ap-admin-accounts.json)가 원본입니다.
+     이 브라우저에는 서버가 준 목록을 '표시용 캐시'로만 두고, 비밀번호 해시는 저장하지 않습니다. */
+  var ACCOUNTS_CACHE_KEY = 'apAdminAccountsCache';
+
   function readAccounts() {
-    var raw = safeParse(readStore(ACCOUNTS_KEY));
-    if (raw && raw.accounts instanceof Array) {
-      var list = raw.accounts.filter(function (a) { return a && a.id && /^[0-9a-f]{64}$/i.test(String(a.password_hash || '')); })
-        .map(cloneAccount);
+    var raw = safeParse(readStore(ACCOUNTS_CACHE_KEY));
+    if (raw && raw.accounts instanceof Array && raw.accounts.length) {
+      return raw.accounts.filter(function (a) { return a && a.id; }).map(cloneAccount);
+    }
+    var legacy = safeParse(readStore(ACCOUNTS_KEY));
+    if (legacy && legacy.accounts instanceof Array) {
+      var list = legacy.accounts.filter(function (a) { return a && a.id && /^[0-9a-f]{64}$/i.test(String(a.password_hash || '')); }).map(cloneAccount);
       if (list.length) return list;
     }
     return [cloneAccount(DEFAULT_ACCOUNT)];
@@ -254,16 +272,22 @@
 
   function writeAccounts(list) {
     state.accounts = list;
-    var saved = writeStore(ACCOUNTS_KEY, JSON.stringify({
-      version: 'admin-accounts-1',
+    writeStore(ACCOUNTS_CACHE_KEY, JSON.stringify({
+      version: 'admin-accounts-2',
       updated_at: new Date().toISOString(),
-      accounts: list
+      accounts: (list || []).map(function (a) { return { id: a.id, name: a.name, role: a.role, phone: a.phone || '', created_at: a.created_at || '', password_changed_at: a.password_changed_at || '', must_change: a.must_change === true }; })
     }));
-    if (!saved) {
-      /* 시크릿 모드·저장 공간 부족 등으로 저장되지 않은 경우, 저장된 것처럼 보이지 않게 알립니다. */
-      showAccountMsg('브라우저 저장 공간을 쓸 수 없어 계정 변경이 저장되지 않았습니다. 시크릿 모드를 끄거나 저장 공간을 확인해 주세요.', true);
+    return true;
+  }
+
+  /* 서버 계정이 아직 없을 때 처음 만들 계정 — 이 기기에 남아 있는 예전 계정(해시 포함) 또는 기본 최종관리자 */
+  function bootstrapAccounts() {
+    var legacy = safeParse(readStore(ACCOUNTS_KEY));
+    if (legacy && legacy.accounts instanceof Array) {
+      var list = legacy.accounts.filter(function (a) { return a && a.id && /^[0-9a-f]{64}$/i.test(String(a.password_hash || '')); });
+      if (list.length) return list.map(function (a) { return { id: a.id, name: a.name, role: normalizeRole(a.role), phone: a.phone || '', password_hash: a.password_hash }; });
     }
-    return saved;
+    return [{ id: DEFAULT_ACCOUNT.id, name: DEFAULT_ACCOUNT.name, role: 'master', phone: '010-2885-5553', password_hash: DEFAULT_ACCOUNT.password_hash }];
   }
 
   function findAccount(id) {
@@ -280,19 +304,70 @@
     return list.filter(function (a) { return normalizeRole(a.role) === 'master'; }).length;
   }
 
+  /* 세션에 적힌 직급은 서버(로그인·세션 확인)가 준 값입니다.
+     이 기기의 계정 캐시는 이름·연락처 표시용으로만 쓰고, 권한은 세션 값을 따릅니다. */
   function currentAccount() {
     var s = safeParse(readSession(AUTH_KEY));
     if (!s || !s.id) return null;
     var found = findAccount(s.id);
-    if (found) return found;
-    /* 계정 목록을 읽지 못한 경우에는 권한을 낮춰 잡습니다(최종관리자 UI가 열리지 않도록). */
-    return { id: String(s.id), name: s.name || String(s.id), role: 'consultant', must_change: false };
+    return {
+      id: String(s.id),
+      name: (found && found.name) || s.name || String(s.id),
+      role: normalizeRole(s.role || (found && found.role)),
+      phone: (found && found.phone) || s.phone || '',
+      must_change: !!(found && found.must_change)
+    };
   }
 
-  /* 최종관리자 여부 — 계정·권한 관리 탭은 이 값이 참일 때만 열립니다. */
+  /* 최종관리자 여부 — 계정·권한 관리·블로그 복붙함·유입 통계·점주 DB 삭제는 이 값이 참일 때만 열립니다. */
   function isMaster() {
-    var a = currentAccount();
-    return !!a && normalizeRole(a.role) === 'master';
+    return role() === 'master';
+  }
+
+  /* 관리자 이상(최종관리자 포함) — 점주 연락처 DB·양도 의뢰·접속 기록 */
+  function isManagerUp() {
+    return role() === 'master' || role() === 'manager';
+  }
+
+  /* 이 기기에서 로그인할 때 쓰는 세션 토큰(서버가 발급) */
+  function sessionToken() {
+    var s = safeParse(readSession(AUTH_KEY));
+    return (s && s.token) ? String(s.token) : '';
+  }
+
+  /* 서버에 보내는 신원 정보 — 세션 토큰이 있으면 토큰, 없으면 예전 연동 키 */
+  function authFields() {
+    var out = {};
+    var tok = sessionToken();
+    if (tok) out.token = tok;
+    else if (cardConfig().secret) out.key = cardConfig().secret;
+    return out;
+  }
+
+  /* Apps Script(웹 앱) POST — 계정·권한 요청은 연동 키 없이도 됩니다. */
+  function serverPost(payload) {
+    var body = JSON.stringify(payload || {});
+    return fetch(CARD_ENDPOINT_DEFAULT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = safeParse(t);
+        if (j && typeof j === 'object') return j;
+        return { ok: false, reason: res.ok ? 'bad_response' : ('HTTP ' + res.status) };
+      });
+    }).catch(function (err) {
+      return { ok: false, reason: 'network', message: String((err && err.message) || err) };
+    });
+  }
+
+  function adminApi(action, extra) {
+    var p = extra || {};
+    p.action = action;
+    var af = authFields();
+    for (var k in af) if (Object.prototype.hasOwnProperty.call(af, k)) p[k] = af[k];
+    return serverPost(p);
   }
 
   /* 매장의 담당 컨설턴트. 예전 6곳처럼 지정이 없으면 기본 담당(김현율)으로 둡니다. */
@@ -309,6 +384,15 @@
   function consultantLabel(name) {
     var n = String(name || '').trim();
     return n ? n + ' 컨설턴트' : '담당 미정';
+  }
+
+  /* 매장 수정·삭제·상태변경 권한 — 최종관리자이거나 그 매장의 담당자일 때만 */
+  function canEditListing(L) {
+    if (!L) return false;
+    if (isMaster()) return true;
+    var me = currentAccount();
+    if (!me) return false;
+    return String(consultantOf(L).id).toLowerCase() === String(me.id).toLowerCase();
   }
 
   /* ---------------- 비공개 지점명 (관리자 전용) ---------------- */
@@ -589,9 +673,12 @@
     var s = safeParse(readSession(AUTH_KEY));
     return !!(s && s.id);
   }
-  function setAuthed(account) {
+  function setAuthed(account, token) {
     if (account) {
-      writeSession(AUTH_KEY, JSON.stringify({ id: account.id, name: account.name, role: account.role, at: new Date().toISOString() }));
+      writeSession(AUTH_KEY, JSON.stringify({
+        id: account.id, name: account.name, role: normalizeRole(account.role), phone: account.phone || '',
+        token: token || '', at: new Date().toISOString()
+      }));
     } else {
       writeSession(AUTH_KEY, null);
     }
@@ -614,12 +701,7 @@
   var REMEMBER_KEY = 'apAdminRememberSession';
   var REMEMBER_CHOICE_KEY = 'apAdminRememberChoice';
   var LAST_ID_KEY = 'apAdminLastId';
-  var REMEMBER_SALT = 'ap-admin-remember-v1';
   var REMEMBER_DAYS = 30;
-
-  function rememberTokenOf(account) {
-    return sha256Hex(String(account.id).toLowerCase() + '|' + String(account.password_hash || '') + '|' + REMEMBER_SALT);
-  }
 
   function readRemember() {
     var rec = safeParse(readStore(REMEMBER_KEY));
@@ -627,21 +709,20 @@
     return rec;
   }
 
-  function saveRemember(account) {
-    if (!account) return Promise.resolve(false);
-    return rememberTokenOf(account).then(function (token) {
-      writeStore(REMEMBER_KEY, JSON.stringify({
-        v: 1,
-        id: account.id,
-        name: account.name,
-        role: normalizeRole(account.role),
-        token: token,
-        saved_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + REMEMBER_DAYS * 86400000).toISOString()
-      }));
-      writeStore(LAST_ID_KEY, account.id);
-      return true;
-    });
+  /* 이 기기에서 로그인 유지 — 서버가 발급한 세션 토큰만 남깁니다(비밀번호·해시 저장 안 함). */
+  function saveRemember(account, token) {
+    if (!account || !token) return false;
+    writeStore(REMEMBER_KEY, JSON.stringify({
+      v: 2,
+      id: account.id,
+      name: account.name,
+      role: normalizeRole(account.role),
+      token: token,
+      saved_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + REMEMBER_DAYS * 86400000).toISOString()
+    }));
+    writeStore(LAST_ID_KEY, account.id);
+    return true;
   }
 
   function clearRemember() {
@@ -653,19 +734,25 @@
     return !!rec && rec.id.toLowerCase() === String(id || '').toLowerCase();
   }
 
-  /* 저장된 자동 로그인 정보를 확인해 세션을 다시 엽니다. 맞지 않으면 지우고 false. */
+  /* 저장된 자동 로그인 토큰을 서버에 확인해 세션을 다시 엽니다. 맞지 않으면 지우고 false. */
   function restoreRemember() {
     var rec = readRemember();
     if (!rec) return Promise.resolve(false);
     var expired = !!(rec.expires_at && Date.parse(rec.expires_at) < Date.now());
-    var account = findAccount(rec.id);
-    if (expired || !account) { clearRemember(); return Promise.resolve(false); }
-    return rememberTokenOf(account).then(function (token) {
-      if (token !== rec.token) { clearRemember(); return false; }
-      writeSession(AUTH_KEY, JSON.stringify({
-        id: account.id, name: account.name, role: account.role, at: new Date().toISOString(), remembered: true
-      }));
-      return true;
+    if (expired) { clearRemember(); return Promise.resolve(false); }
+    return adminApi('adminSession', { token: rec.token }).then(function (r) {
+      if (r && r.ok && r.account) {
+        writeAccounts([r.account]);
+        setAuthed(r.account, r.token);
+        return true;
+      }
+      if (r && r.reason === 'network') {
+        /* 서버에 닿지 못해도 이 기기에 남은 토큰·직급으로 화면을 엽니다(권한 상승 없음). */
+        setAuthed({ id: rec.id, name: rec.name, role: rec.role }, rec.token);
+        return true;
+      }
+      clearRemember();
+      return false;
     });
   }
 
@@ -705,6 +792,15 @@
   function enterApp() {
     var account = currentAccount();
     if (!account) { showLogin(); return; }
+    /* 보안이 강화되어 예전(토큰 없는) 로그인은 한 번만 다시 받습니다. */
+    if (!sessionToken()) {
+      showLogin();
+      var le = $('#loginError');
+      if (le) { le.textContent = '로그인 방식이 바뀌었습니다. 한 번만 다시 로그인해 주세요.'; le.hidden = false; }
+      var idEl0 = $('#adminId');
+      if (idEl0) idEl0.value = account.id;
+      return;
+    }
     $('#adminLogin').hidden = true;
     $('#adminApp').hidden = false;
     $('#logoutBtn').hidden = false;
@@ -712,6 +808,7 @@
     if (pwBtn) pwBtn.hidden = false;
     renderHeaderUser(account);
     markTrackExcluded();
+    refreshSessionRole();
     /* 저장된 로그인·자동 로그인으로 화면을 열 때도 세션당 한 번 기록합니다. */
     accessLogOnce(account, 'enter');
     applyRoleVisibility();
@@ -732,8 +829,8 @@
       wlLoad(false);
       if (state.deepCode) focusStoreByCode(state.deepCode);
       syncBranchBadges();
-      /* 📞 점주 연락처 DB 탭 배지·건수를 로그인 직후에도 맞춰 둡니다(연동 키가 있을 때만). */
-      if (cardConfig().secret) ownerLoad(false);
+      /* 📞 점주 연락처 DB 탭 배지·건수를 로그인 직후에도 맞춰 둡니다(관리자 이상 + 연동 키·세션). */
+      if (canOwnerDb() && (cardConfig().secret || sessionToken())) ownerLoad(false);
       /* 🛡️ 접속 기록 탭 배지 — 최종관리자이고 연동 키가 있을 때만 미리 받아 둡니다. */
       if (isMaster() && cardConfig().secret) accessLoad();
     });
@@ -764,6 +861,78 @@
     });
   }
 
+  /* ---------------- 서버 로그인 ----------------
+     계정 목록·비밀번호는 비공개 Drive(ap-admin-accounts.json)에 있고, 로그인은 서버가 확인합니다.
+     그래서 현율님이 만든 계정은 어느 PC·폰에서든 그대로 로그인됩니다. */
+  function serverLogin(id, hash) {
+    return serverPost({ action: 'adminLogin', id: id, password_hash: hash });
+  }
+
+  function finishLogin(account, token) {
+    var btn = $('#loginForm') ? $('button[type="submit"]', $('#loginForm')) : null;
+    if (btn) { btn.disabled = false; btn.textContent = '로그인'; }
+    var err = $('#loginError');
+    if (err) err.hidden = true;
+    writeStore(LAST_ID_KEY, account.id);
+    writeSession(ACCESS_SESSION_KEY, new Date().toISOString());
+    accessLog('success', account.id, 'login');
+    var remember = $('#loginRemember');
+    var keep = !!(remember && remember.checked);
+    writeStore(REMEMBER_CHOICE_KEY, keep ? '1' : '0');
+    setAuthed(account, token);
+    if (keep && token) saveRemember(account, token); else clearRemember();
+    enterApp();
+    toast(account.name + '님(' + roleLabel(account.role) + ') 관리자 화면을 열었습니다.');
+    if (account.must_change) {
+      toast('아직 최초·임시 비밀번호입니다. 오른쪽 위 "내 비밀번호"에서 바로 바뀌 주세요.');
+    }
+  }
+
+  /* 서버에 계정 파일이 아직 없을 때(첫 배포) 이 기기 계정으로 한 번 만듭니다. 연동 키 필요. */
+  function bootstrapLogin(id, hash, fail) {
+    var key = cardConfig().secret;
+    if (!key) {
+      fail('서버에 아직 계정이 없습니다. 이 기기에서 한 번만 [알림 설정 → 물건카드 연동]에 연동 키를 넣고 저장한 뒤 다시 로그인해 주세요.');
+      return;
+    }
+    return serverPost({ action: 'adminBootstrap', key: key, accounts: bootstrapAccounts() }).then(function (b) {
+      if (!b || !b.ok) { fail('계정을 서버에 만들지 못했습니다 (' + ((b && b.reason) || 'error') + ').'); return; }
+      if (b.accounts && b.accounts.length) writeAccounts(b.accounts);
+      return serverLogin(id, hash).then(function (r) {
+        if (r && r.ok && r.token) { finishLogin(r.account, r.token); return; }
+        fail('계정을 서버에 만들었습니다. 다시 로그인해 주세요.');
+      });
+    });
+  }
+
+  /* 서버 비밀번호와 이 기기에서 입력한 비밀번호가 다를 때 —
+     이 기기에 예전 계정(해시)이 남아 있고 연동 키가 있으면, 현율님 확인을 받고 이 기기 비밀번호로 서버를 맞춥니다. */
+  function offerDeviceSync(id, hash, fail) {
+    var local = null;
+    var legacy = safeParse(readStore(ACCOUNTS_KEY));
+    if (legacy && legacy.accounts instanceof Array) {
+      local = legacy.accounts.filter(function (a) { return a && String(a.id).toLowerCase() === String(id).toLowerCase(); })[0] || null;
+    }
+    var key = cardConfig().secret;
+    if (!local || !key || String(local.password_hash).toLowerCase() !== String(hash).toLowerCase()) {
+      accessLog('fail', id, 'login');
+      fail('아이디 또는 비밀번호가 맞지 않습니다.');
+      return;
+    }
+    if (!window.confirm('이 기기에 저장된 비밀번호와 서버 비밀번호가 다릅니다.\n이 기기에서 방금 입력한 비밀번호로 서버 계정을 맞출까요?\n(이 기기에 연동 키가 저장된 관리자만 할 수 있습니다.)')) {
+      accessLog('fail', id, 'login');
+      fail('아이디 또는 비밀번호가 맞지 않습니다.');
+      return;
+    }
+    return serverPost({ action: 'adminDevicePassword', key: key, id: id, password_hash: hash }).then(function (r) {
+      if (!r || !r.ok) { fail('서버 비밀번호를 맞추지 못했습니다 (' + ((r && r.reason) || 'error') + ').'); return; }
+      return serverLogin(id, hash).then(function (r2) {
+        if (r2 && r2.ok && r2.token) { finishLogin(r2.account, r2.token); return; }
+        fail('서버 비밀번호를 맞췄습니다. 다시 로그인해 주세요.');
+      });
+    });
+  }
+
   function initLogin() {
     var form = $('#loginForm');
     if (!form) return;
@@ -780,32 +949,19 @@
       if (!id) { fail('아이디를 입력해 주세요.'); return; }
       if (!pw) { fail('비밀번호를 입력해 주세요.'); return; }
       if (err) err.hidden = true;
-      var account = findAccount(id);
-      if (!account) { accessLog('fail', id, 'login'); fail('아이디 또는 비밀번호가 맞지 않습니다.'); return; }
       if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
       sha256Hex(pw).then(function (hash) {
-        if (hash.toLowerCase() !== account.password_hash) {
+        return serverLogin(id, hash).then(function (r) {
+          if (r && r.ok && r.account && r.token) { finishLogin(r.account, r.token); return; }
+          if (r && r.reason === 'no_store') return bootstrapLogin(id, hash, fail);
+          if (r && r.reason === 'bad_login') return offerDeviceSync(id, hash, fail);
+          if (r && r.reason === 'network') {
+            fail('서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+            return;
+          }
           accessLog('fail', id, 'login');
           fail('아이디 또는 비밀번호가 맞지 않습니다.');
-          return;
-        }
-        if (btn) { btn.disabled = false; btn.textContent = '로그인';
-        }
-        if (err) err.hidden = true;
-        writeStore(LAST_ID_KEY, account.id);
-        /* 이번 로그인 기록은 아래에서 바로 남기고, 화면 진입 기록은 세션당 한 번만 남깁니다. */
-        writeSession(ACCESS_SESSION_KEY, new Date().toISOString());
-        accessLog('success', account.id, 'login');
-        var remember = $('#loginRemember');
-        var keep = !!(remember && remember.checked);
-        writeStore(REMEMBER_CHOICE_KEY, keep ? '1' : '0');
-        setAuthed(account);
-        if (keep) saveRemember(account); else clearRemember();
-        enterApp();
-        toast(account.name + '님, 관리자 화면을 열었습니다.');
-        if (account.must_change) {
-          toast('아직 최초 비밀번호입니다. 오른쪽 위 "내 비밀번호"에서 바로 바꿔 주세요.');
-        }
+        });
       });
     });
     var logout = $('#logoutBtn');
@@ -821,6 +977,28 @@
   }
 
   /* ---------------- 계정 · 권한 패널 (최종관리자 전용) ---------------- */
+  /* 서버(비공개 Drive)의 계정 목록을 이 기기 캐시에 다시 받아 둡니다. */
+  function accountSignature(list) {
+    return (list || []).map(function (a) { return [a.id, a.name, a.role, a.phone || '', a.must_change ? 1 : 0].join('|'); }).sort().join(';');
+  }
+
+  function refreshAccountsFromServer() {
+    if (!isMaster()) return Promise.resolve(false);
+    if (state._accountsBusy) return Promise.resolve(false);
+    state._accountsBusy = true;
+    return adminApi('adminAccounts').then(function (r) {
+      state._accountsBusy = false;
+      if (!(r && r.ok && r.accounts instanceof Array)) return false;
+      writeAccounts(r.accounts);
+      state.accounts = r.accounts;
+      if (state._accountsShown !== accountSignature(r.accounts)) {
+        state._accountsShown = accountSignature(r.accounts);
+        renderAccounts();
+      }
+      return true;
+    });
+  }
+
   function showAccountMsg(msg, isError) {
     var el = $('#accountMsg');
     if (!el) return;
@@ -854,12 +1032,13 @@
           '<tr data-account="' + esc(a.id) + '">' +
             '<td data-label="아이디" class="code-cell">' + esc(a.id) +
               (isMe ? ' <span class="status-badge live">나</span>' : '') + '</td>' +
-            '<td data-label="이름">' + esc(a.name) + '</td>' +
+            '<td data-label="이름">' + esc(a.name) + (a.phone ? ' <span class="lead-detail-sub">' + esc(a.phone) + '</span>' : '') + '</td>' +
             '<td data-label="권한"><div class="role-cell">' +
               '<select class="role-select" data-role="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 계정 권한"' +
                 (lastMaster ? ' disabled' : '') + '>' +
                 '<option value="master"' + (isMasterRow ? ' selected' : '') + '>최종관리자</option>' +
-                '<option value="consultant"' + (isMasterRow ? '' : ' selected') + '>컨설턴트</option>' +
+                '<option value="manager"' + (normalizeRole(a.role) === 'manager' ? ' selected' : '') + '>관리자</option>' +
+                '<option value="consultant"' + (normalizeRole(a.role) === 'consultant' ? ' selected' : '') + '>컨설턴트</option>' +
               '</select>' +
               (a.must_change ? ' <span class="status-badge sample">초기 비밀번호</span>' : '') +
               (lastMaster ? ' <span class="status-badge closed">마지막 최종관리자</span>' : '') +
@@ -909,7 +1088,7 @@
     var nextRole = normalizeRole(role);
     if (normalizeRole(acc.role) === nextRole) return;
     if (normalizeRole(acc.role) === 'master' && nextRole !== 'master' && representativeCount(list) <= 1) {
-      showAccountMsg('마지막 최종관리자는 컨설턴트로 바꿀 수 없습니다. 다른 계정을 먼저 최종관리자로 지정해 주세요.', true);
+      showAccountMsg('마지막 최종관리자는 다른 직급으로 바꿀 수 없습니다. 다른 계정을 먼저 최종관리자로 지정해 주세요.', true);
       renderAccounts();
       return;
     }
@@ -917,15 +1096,17 @@
       renderAccounts();
       return;
     }
-    acc.role = nextRole;
-    writeAccounts(list);
-    renderAccounts();
-    applyRoleVisibility();
-    if (normalizeRole(nextRole) !== 'master' && currentAccount() && currentAccount().id === acc.id) {
-      selectTab(0);
-    }
-    showAccountMsg(acc.name + ' (' + acc.id + ') 계정의 권한을 ' + roleLabel(nextRole) + '(으)로 바꿨습니다.');
-    toast('계정 권한을 바꿨습니다.');
+    adminApi('adminSetRole', { id: acc.id, role: nextRole }).then(function (r) {
+      if (!r || !r.ok) {
+        showAccountMsg('권한을 바꾸지 못했습니다 (' + ((r && r.reason) || 'error') + ').', true);
+        renderAccounts();
+        return;
+      }
+      showAccountMsg(acc.name + ' (' + acc.id + ') 계정의 권한을 ' + roleLabel(nextRole) + '(으)로 바꿨습니다. 본인 화면도 다음 접속 때 이 직급으로 열립니다.');
+      toast('계정 권한을 바꿨습니다.');
+      refreshAccountsFromServer();
+      if (acc.id.toLowerCase() === ((currentAccount() || {}).id || '').toLowerCase()) refreshSessionRole();
+    });
   }
 
   function resetAccountPassword(id) {
@@ -936,19 +1117,17 @@
       '화면에 나오는 임시 비밀번호를 본인에게 전달하고, 로그인 후 바꾸도록 안내하세요.')) return;
     var temp = tempPassword();
     sha256Hex(temp).then(function (hash) {
-      var list = readAccounts().map(function (a) {
-        if (a.id !== acc.id) return a;
-        a.password_hash = hash;
-        a.must_change = true;
-        a.password_changed_at = new Date().toISOString();
-        return a;
+      return adminApi('adminResetPassword', { id: acc.id, password_hash: hash }).then(function (r) {
+        if (!r || !r.ok) {
+          showAccountMsg('비밀번호를 초기화하지 못했습니다 (' + ((r && r.reason) || 'error') + ').', true);
+          return;
+        }
+        /* 임시 비밀번호로 바뀐 계정의 저장된 자동 로그인은 풀립니다. */
+        if (rememberFor(acc.id)) clearRemember();
+        showAccountMsg(acc.id + ' 계정의 임시 비밀번호는 "' + temp + '" 입니다. 본인에게 전달하고 첫 로그인 후 바꾸도록 안내하세요.');
+        toast(acc.name + ' 계정의 비밀번호를 초기화했습니다.');
+        refreshAccountsFromServer();
       });
-      writeAccounts(list);
-      renderAccounts();
-      /* 임시 비밀번호로 바뀐 계정의 저장된 자동 로그인은 풀립니다. */
-      if (rememberFor(acc.id)) clearRemember();
-      showAccountMsg(acc.id + ' 계정의 임시 비밀번호는 "' + temp + '" 입니다. 본인에게 전달하고 첫 로그인 후 바꾸도록 안내하세요.');
-      toast(acc.name + ' 계정의 비밀번호를 초기화했습니다.');
     });
   }
 
@@ -967,11 +1146,16 @@
       return;
     }
     if (!window.confirm('"' + acc.name + ' (' + acc.id + ')" 관리자 계정을 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) return;
-    writeAccounts(list.filter(function (a) { return a.id !== acc.id; }));
-    renderAccounts();
-    if (rememberFor(acc.id)) clearRemember();
-    showAccountMsg(acc.id + ' 계정을 삭제했습니다.');
-    toast('관리자 계정을 삭제했습니다.');
+    adminApi('adminDeleteAccount', { id: acc.id }).then(function (r) {
+      if (!r || !r.ok) {
+        showAccountMsg('계정을 삭제하지 못했습니다 (' + ((r && r.reason) || 'error') + ').', true);
+        return;
+      }
+      showAccountMsg(acc.id + ' 계정을 삭제했습니다. 다른 기기에서도 이 계정으로 로그인할 수 없습니다.');
+      toast('관리자 계정을 삭제했습니다.');
+      refreshAccountsFromServer();
+      renderAccounts();
+    });
   }
 
   /* ---------------- 내 비밀번호 변경 (모든 관리자 본인 계정) ----------------
@@ -1024,29 +1208,25 @@
       if (nw.length < 4) { fail('새 비밀번호는 4자 이상으로 정해 주세요.'); return; }
       if (nw !== nw2) { fail('새 비밀번호 확인이 일치하지 않습니다.'); return; }
       if (nw === cur) { fail('지금 쓰는 비밀번호와 다른 비밀번호로 바꿔 주세요.'); return; }
-      sha256Hex(cur).then(function (curHash) {
-        var list = readAccounts();
-        var acc = list.filter(function (a) { return a.id.toLowerCase() === me.id.toLowerCase(); })[0];
-        if (!acc || acc.password_hash !== curHash.toLowerCase()) {
-          fail('현재 비밀번호가 맞지 않습니다.');
-          return;
-        }
-        return sha256Hex(nw).then(function (newHash) {
-          var updated = list.map(function (a) {
-            if (a.id.toLowerCase() !== me.id.toLowerCase()) return a;
-            a.password_hash = newHash;
-            a.must_change = false;
-            a.password_changed_at = new Date().toISOString();
-            return a;
-          });
-          writeAccounts(updated);
-          renderAccounts();
-          /* 이 기기에서 자동 로그인 중이었다면 바뀐 비밀번호로 토큰을 다시 맞춥니다. */
-          var meNow = findAccount(me.id);
-          if (meNow && rememberFor(meNow.id)) saveRemember(meNow);
+      Promise.all([sha256Hex(cur), sha256Hex(nw)]).then(function (hs) {
+        return adminApi('adminChangePassword', { current_hash: hs[0], new_hash: hs[1] }).then(function (r) {
+          if (!r || !r.ok) {
+            fail(r && r.reason === 'bad_current' ? '현재 비밀번호가 맞지 않습니다.'
+              : '비밀번호를 바꾸지 못했습니다 (' + ((r && r.reason) || 'error') + ').');
+            return;
+          }
+          /* 서버가 새 세션 토큰을 발급합니다 — 이 기기의 자동 로그인도 새 토큰으로 맞춥니다. */
+          if (r.token) {
+            setAuthed(r.account, r.token);
+            if (rememberFor(me.id)) saveRemember(r.account, r.token);
+            var keepEl = $('#loginRemember');
+            var keep = keepEl ? !!keepEl.checked : true;
+            if (keep) saveRemember(r.account, r.token);
+          }
           pwForm.reset();
-          toast('비밀번호를 바꿨습니다.');
+          toast('비밀번호를 바꿨습니다. 다른 기기에서는 새 비밀번호로 로그인하세요.');
           closePwModal();
+          refreshAccountsFromServer();
         });
       });
     });
@@ -1073,27 +1253,21 @@
       if (findAccount(id)) { fail('아이디 "' + id + '"는 이미 사용 중입니다.'); return; }
       if (pw.length < 4) { fail('비밀번호는 4자 이상으로 정해 주세요.'); return; }
       if (pw !== pw2) { fail('비밀번호 확인이 일치하지 않습니다.'); return; }
+      var phone = val('#mPhone');
       sha256Hex(pw).then(function (hash) {
-        var list = readAccounts();
-        if (list.some(function (a) { return a.id.toLowerCase() === id; })) {
-          fail('아이디 "' + id + '"는 이미 사용 중입니다.');
-          return;
-        }
-        var nowIso = new Date().toISOString();
-        list.push({
-          id: id,
-          name: name,
-          role: role,
-          password_hash: hash,
-          created_at: nowIso,
-          password_changed_at: nowIso,
-          must_change: false
+        return adminApi('adminAddAccount', {
+          account: { id: id, name: name, role: role, phone: phone, password_hash: hash }
+        }).then(function (r) {
+          if (!r || !r.ok) {
+            fail(r && r.reason === 'duplicate_id' ? '아이디 "' + id + '"는 이미 사용 중입니다.'
+              : '계정을 추가하지 못했습니다 (' + ((r && r.reason) || 'error') + ').');
+            return;
+          }
+          memberForm.reset();
+          if (res) { res.hidden = false; res.textContent = name + ' (' + id + ') 계정을 ' + roleLabel(role) + '(으)로 서버에 저장했습니다. 이 아이디로 어느 PC·폰에서든 로그인할 수 있습니다.'; }
+          toast(roleLabel(role) + ' 계정을 추가했습니다.');
+          refreshAccountsFromServer();
         });
-        writeAccounts(list);
-        renderAccounts();
-        memberForm.reset();
-        if (res) { res.hidden = false; res.textContent = name + ' (' + id + ') 계정을 ' + roleLabel(role) + '(으)로 추가했습니다. 같은 기기에서는 지금부터 이 아이디로 로그인할 수 있습니다.'; }
-        toast(roleLabel(role) + ' 계정을 추가했습니다.');
       });
     });
 
@@ -1102,13 +1276,14 @@
       if (!isMaster()) { showAccountMsg('계정 설정 내보내기는 최종관리자만 할 수 있습니다.', true); return; }
       var payload = {
         type: 'ap-admin-accounts',
-        version: 'admin-accounts-1',
+        version: 'admin-accounts-2',
         site: 'ap-partners',
         exported_at: new Date().toISOString(),
-        accounts: readAccounts()
+        note: '계정은 이제 비공개 Drive에 저장됩니다. 이 파일은 목록 백업용이며 비밀번호는 들어 있지 않습니다.',
+        accounts: readAccounts().map(function (a) { return { id: a.id, name: a.name, role: a.role, phone: a.phone || '', created_at: a.created_at || '', must_change: a.must_change === true }; })
       };
       saveText('ap-admin-accounts-' + todayStamp() + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
-      showAccountMsg('계정 ' + payload.accounts.length + '개를 JSON 파일로 내보냈습니다. 다른 기기에서 \'계정 설정 불러오기\'로 옮길 수 있습니다.');
+      showAccountMsg('계정 ' + payload.accounts.length + '개 목록을 JSON으로 내보냈습니다(비밀번호 없음 · 백업용). 이제 계정은 서버에 있어 기기끼리 불러오지 않아도 됩니다.');
       toast('계정 설정을 내보냈습니다.');
     });
 
@@ -1590,32 +1765,43 @@
   /* ---------------- 탭 · 권한별 화면 ---------------- */
   var TABS = [
     { tab: '#tabStores', panel: '#panelStores' },
-    { tab: '#tabOwner', panel: '#panelOwner' },
-    { tab: '#tabBlog', panel: '#panelBlog' },
+    { tab: '#tabOwner', panel: '#panelOwner', roles: ['master', 'manager'] },
+    { tab: '#tabBlog', panel: '#panelBlog', roles: ['master'] },
     { tab: '#tabLeads', panel: '#panelLeads' },
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
-    { tab: '#tabSell', panel: '#panelSell' },
-    { tab: '#tabAccounts', panel: '#panelAccounts', masterOnly: true },
+    { tab: '#tabSell', panel: '#panelSell', roles: ['master', 'manager'] },
+    { tab: '#tabAccounts', panel: '#panelAccounts', roles: ['master'] },
     { tab: '#tabNotify', panel: '#panelNotify' },
-    { tab: '#tabAccess', panel: '#panelAccess', masterOnly: true }
+    { tab: '#tabAccess', panel: '#panelAccess', roles: ['master'] }
   ];
 
+  /* 지금 직급이 이 탭을 쓸 수 있는지 */
+  function canUseTab(t) {
+    if (!t) return false;
+    if (!t.roles) return true;
+    return t.roles.indexOf(role()) !== -1;
+  }
+
+  /* 점주 연락처 DB는 최종관리자·관리자만 */
+  function canOwnerDb() { return isManagerUp(); }
+
   function selectTab(index) {
-    var blocked = !!(TABS[index] && TABS[index].masterOnly && !isMaster());
-    if (blocked) {
-      toast('계정·권한 관리는 최종관리자만 사용할 수 있습니다.');
+    if (TABS[index] && !canUseTab(TABS[index])) {
+      toast(TABS[index].roles && TABS[index].roles.indexOf('manager') !== -1
+        ? '이 메뉴는 관리자 이상만 사용할 수 있습니다.'
+        : '이 메뉴는 최종관리자만 사용할 수 있습니다.');
       index = 0;
     }
     TABS.forEach(function (t, j) {
       var tabEl = $(t.tab), panelEl = $(t.panel);
       if (!tabEl || !panelEl) return;
-      var on = (j === index) && !(t.masterOnly && !isMaster());
+      var on = (j === index) && canUseTab(t);
       tabEl.setAttribute('aria-selected', on ? 'true' : 'false');
       panelEl.hidden = !on;
     });
     state.tabIndex = index;
     var curTab = (TABS[index] && TABS[index].tab) || '';
-    if (curTab === '#tabAccounts') renderAccounts();
+    if (curTab === '#tabAccounts') { renderAccounts(); refreshAccountsFromServer(); }
     /* 매장 DB로 돌아올 때마다 담당 컨설턴트·필터 선택지를 최신 계정 기준으로 다시 그립니다. */
     if (curTab === '#tabStores') renderStores();
     /* 양도 의뢰 탭을 열 때마다 비공개 Drive에서 최신 접수를 다시 받아옵니다.
@@ -1624,23 +1810,41 @@
       var sellP = sellLoad();
       if (sellP && sellP.then) sellP.then(function () { markSellsSeen(); });
     }
-    /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다. */
-    if (curTab === '#tabOwner') ownerLoad(false);
+    /* 점주 연락처 DB는 열 때마다 비공개 Drive에서 최신 연락처를 다시 받습니다(관리자 이상). */
+    if (curTab === '#tabOwner' && canOwnerDb()) ownerLoad(false);
     /* 블로그 복붙함도 열 때마다 비공개 Drive에서 최신 원고를 다시 받습니다. */
     if (curTab === '#tabBlog') blogLoad(false);
     /* 접속 기록도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다. */
     if (curTab === '#tabAccess') accessLoad();
   }
 
-  /* 최종관리자 전용 탭은 일반 컨설턴트 화면에서 아예 감춥니다. */
-  function applyRoleVisibility() {
-    var master = isMaster();
-    TABS.forEach(function (t) {
-      if (!t.masterOnly) return;
-      var tabEl = $(t.tab), panelEl = $(t.panel);
-      if (tabEl) tabEl.hidden = !master;
-      if (!master && panelEl) panelEl.hidden = true;
+  /* 로그인 직후 서버에서 현재 직급을 다시 받아, 직급이 바뀌었으면 화면도 즉시 맞춥니다. */
+  function refreshSessionRole() {
+    if (!sessionToken()) return;
+    adminApi('adminSession').then(function (r) {
+      if (!r || !r.ok || !r.account) return;
+      setAuthed(r.account, sessionToken());
+      renderHeaderUser(currentAccount());
+      applyRoleVisibility();
+      renderAccounts();
+      if (!canUseTab(TABS[state.tabIndex])) selectTab(0);
     });
+  }
+
+  /* 최종관리자 전용 탭은 일반 관리자·컨설턴트에게는 아예 감춥니다. */
+  function applyRoleVisibility() {
+    TABS.forEach(function (t) {
+      var usable = canUseTab(t);
+      var tabEl = $(t.tab), panelEl = $(t.panel);
+      if (tabEl) tabEl.hidden = !usable;
+      if (!usable && panelEl) panelEl.hidden = true;
+    });
+    /* 유입 통계 띠(방문자·유입 경로·인기 점포)는 최종관리자만 봅니다. */
+    var band = $('#visitorBand');
+    if (band) band.hidden = !isMaster();
+    /* 점주 DB 전체 내려받기(CSV)는 최종관리자만 */
+    var ocsv = $('#btnOwnerCsv');
+    if (ocsv) ocsv.hidden = !isMaster();
   }
 
   function initTabs() {
@@ -1648,7 +1852,7 @@
       var tabEl = $(t.tab);
       if (!tabEl) return;
       tabEl.addEventListener('click', function () {
-        if (t.masterOnly && !isMaster()) { toast('계정·권한 관리는 최종관리자만 사용할 수 있습니다.'); return; }
+        if (!canUseTab(t)) { toast(t.roles && t.roles.indexOf('manager') !== -1 ? '이 메뉴는 관리자 이상만 사용할 수 있습니다.' : '이 메뉴는 최종관리자만 사용할 수 있습니다.'); return; }
         selectTab(i);
       });
     });
@@ -1656,6 +1860,10 @@
 
   /* ---------------- 점포 폼 ---------------- */
   function openForm(L) {
+    if (L && !canEditListing(L)) {
+      toast('담당자만 수정할 수 있습니다. (담당: ' + consultantLabel(consultantOf(L).name) + ')');
+      return;
+    }
     state.editingId = L ? L.id : null;
     $('#storeForm').hidden = false;
     $('#storeFormTitle').textContent = L ? '매장 수정' : '새 매장 등록';
@@ -2992,6 +3200,9 @@
     var code = codeOf(L);
     var branch = branchOf(L);
     var owner = consultantOf(L);
+    /* 본인 담당 매장만 수정·삭제·상태변경 — 최종관리자는 전체 가능 */
+    var meId = (currentAccount() && currentAccount().id) || '';
+    var mine = isMaster() || String(owner.id).toLowerCase() === String(meId).toLowerCase();
     var cost = (L.initial_cost && L.initial_cost.label) || '-';
     var sales = String((L.monthly_sales && L.monthly_sales.label) || '').replace(/^월 평균\s*/, '') || '-';
     var profitRaw = (L.profit && (L.profit.label || L.profit.avg_manwon)) || '';
@@ -3030,7 +3241,7 @@
         (by ? '<p class="store-by">' + esc(by) + '</p>' : '') +
         (costLine ? '<p class="store-source" title="관리자 전용 참고값 — 손님 화면에는 보이지 않습니다">' + costLine + '</p>' : '') +
         '<div class="store-card-foot">' +
-          '<select class="store-status" data-status aria-label="' + esc((L.brand || '') + ' 노출 상태') + '">' +
+          '<select class="store-status" data-status aria-label="' + esc((L.brand || '') + ' 노출 상태') + (mine ? '' : ' disabled') + '>' +
             '<option value="live"' + (closed ? '' : ' selected') + '>노출 중</option>' +
             '<option value="closed"' + (closed ? ' selected' : '') + '>거래완료 · 비노출</option>' +
           '</select>' +
@@ -3039,8 +3250,10 @@
               ? '<button type="button" class="card wl-mini" data-wl-match="' + esc(L.id) + '" aria-label="' + esc((L.brand || '') + ' 대기 손님 매칭') + '">손님 ' + (state.wl.counts[L.id] || 0) + '</button>'
               : '') +
             '<button type="button" class="card" data-card="' + esc(L.id) + '" aria-label="' + esc((L.brand || '') + ' 물건카드 보기·첨부') + '">물건카드</button>' +
-            '<button type="button" class="gold" data-edit="' + esc(L.id) + '">수정</button>' +
-            '<button type="button" class="danger" data-del="' + esc(L.id) + '">삭제</button>' +
+            (mine
+              ? '<button type="button" class="gold" data-edit="' + esc(L.id) + '">수정</button>' +
+                '<button type="button" class="danger" data-del="' + esc(L.id) + '">삭제</button>'
+              : '<span class="status-badge closed" title="담당자(' + esc(owner.name) + ')만 수정·삭제할 수 있습니다">🔒 담당자만</span>') +
           '</div>' +
         '</div>' +
       '</article>';
@@ -3116,7 +3329,9 @@
     $all('[data-edit]', wrap).forEach(function (b) {
       b.addEventListener('click', function () {
         var L = findListing(b.getAttribute('data-edit'));
-        if (L) openForm(L);
+        if (!L) return;
+        if (!canEditListing(L)) { toast('담당자만 수정할 수 있습니다. (담당: ' + consultantLabel(consultantOf(L).name) + ')'); return; }
+        openForm(L);
       });
     });
     $all('[data-del]', wrap).forEach(function (b) {
@@ -3124,6 +3339,7 @@
         var id = b.getAttribute('data-del');
         var L = findListing(id);
         if (!L) return;
+        if (!canEditListing(L)) { toast('담당자만 삭제할 수 있습니다. (담당: ' + consultantLabel(consultantOf(L).name) + ')'); return; }
         if (!window.confirm('"' + L.area + ' ' + L.brand + '" 매장을 목록에서 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) return;
         state.listings = state.listings.filter(function (x) { return x.id !== id; });
         persist();
@@ -3138,6 +3354,11 @@
         var id = card ? card.getAttribute('data-id') : '';
         var L = findListing(id);
         if (!L) return;
+        if (!canEditListing(L)) {
+          toast('담당자만 노출 상태를 바꿀 수 있습니다.');
+          renderStores();
+          return;
+        }
         if (sel.value === 'closed') {
           L.status_prev = L.status;
           L.status = 'closed';
@@ -3236,17 +3457,66 @@
     return (ids instanceof Array) ? ids.map(String) : [];
   }
 
+  /* 손님 문의의 담당자 — 서버가 매긴 owner_id, 없으면 공통 문의(현율님)로 봅니다. */
+  function ownerOfLead(L) {
+    return String((L && (L.owner_id || L.consultant_id)) || DEFAULT_CONSULTANT_ID).toLowerCase();
+  }
+
+  /* 담당자 표시 — '김현율 (hyunyul89)' */
+  function ownerBadge(L) {
+    var id = ownerOfLead(L);
+    var acc = null;
+    var list = readAccounts();
+    for (var i = 0; i < list.length; i++) { if (String(list[i].id).toLowerCase() === id) { acc = list[i]; break; } }
+    var name = String((L && L.owner_name) || (acc && acc.name) || (id === DEFAULT_CONSULTANT_ID ? '김현율' : id));
+    return name + ' (' + id + ')';
+  }
+
+  /* 비공개 Drive 접수 → 손님 DB 표 행 모양으로 */
+  function leadViewFromDrive(d) {
+    return {
+      lead_id: String(d.lead_id || ''),
+      submitted_at: String(d.submitted_at || ''),
+      source: String(d.source || 'site'),
+      criteria: {
+        category: (d.category_list || []).slice(0, 4),
+        brand_text: d.brand_text || '',
+        area: (d.region_list && d.region_list.length ? d.region_list : (d.region ? [d.region] : [])),
+        budget: d.budget || ''
+      },
+      contact: { phone: String(d.phone || '') },
+      store_codes: d.store_codes || [],
+      stores: d.stores || [],
+      owner_id: String(d.owner_id || ''),
+      owner_name: String(d.owner_name || ''),
+      status: String(d.status || 'new'),
+      _drive: true
+    };
+  }
+
   function loadLeads() {
-    var all = safeParse(readStore(LEAD_ALL_KEY));
-    if (!(all instanceof Array)) all = [];
-    var one = safeParse(readStore(LEAD_ONE_KEY));
-    if (one && one.contact && one.contact.phone) {
-      var dup = all.some(function (x) { return x && x.lead_id === one.lead_id; });
-      if (!dup) all = [one].concat(all);
+    var all = [];
+    var fromDrive = !!(state.wl && state.wl.loaded && state.wl.leads instanceof Array);
+    if (fromDrive) {
+      all = state.wl.leads.map(leadViewFromDrive);
+    } else {
+      var local = safeParse(readStore(LEAD_ALL_KEY));
+      if (!(local instanceof Array)) local = [];
+      var one = safeParse(readStore(LEAD_ONE_KEY));
+      if (one && one.contact && one.contact.phone) {
+        var dup = local.some(function (x) { return x && x.lead_id === one.lead_id; });
+        if (!dup) local = [one].concat(local);
+      }
+      all = local;
     }
     var gone = leadDeletedIds();
     all = all.filter(function (x) { return x && x.contact && x.contact.phone; });
     if (gone.length) all = all.filter(function (x) { return gone.indexOf(String(x.lead_id)) === -1; });
+    /* 최종관리자가 아니면 내 담당 문의만 (서버가 이미 걸러 주지만, 이 기기에 남은 옛 목록도 같은 규칙으로) */
+    if (!isMaster()) {
+      var meId = String((currentAccount() || {}).id || '').toLowerCase();
+      all = all.filter(function (L) { return ownerOfLead(L) === meId; });
+    }
     all.sort(function (a, b) { return String(b.submitted_at || '').localeCompare(String(a.submitted_at || '')); });
     var map = safeParse(readStore(LEAD_STATUS_KEY));
     state.leadStatus = (map && typeof map === 'object') ? map : {};
@@ -3288,9 +3558,25 @@
       if (b) b.textContent = String(counts[key] || 0);
     });
 
+    /* 담당자별 필터 — 최종관리자가 전체 문의를 담당자별로 나눠 볼 때 사용합니다. */
+    var ownSel = $('#leadOwnerFilter');
+    if (ownSel) {
+      var own = {};
+      state.leads.forEach(function (L) { own[ownerOfLead(L)] = ownerBadge(L); });
+      var ids = Object.keys(own).sort();
+      var cur = state.leadOwner || '';
+      if (ids.indexOf(cur) === -1) cur = '';
+      ownSel.innerHTML = '<option value="">담당자 전체</option>' + ids.map(function (id) {
+        return '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(own[id]) + '</option>';
+      }).join('');
+      ownSel.value = cur;
+      ownSel.hidden = !isMaster();
+    }
+
     var list = state.leads.filter(function (L) {
-      if (state.leadFilter === 'all') return true;
-      return leadStatusOf(L) === state.leadFilter;
+      if (state.leadFilter !== 'all' && leadStatusOf(L) !== state.leadFilter) return false;
+      if (state.leadOwner && ownerOfLead(L) !== state.leadOwner) return false;
+      return true;
     });
 
     if (!state.leads.length) {
@@ -3317,6 +3603,7 @@
         '<tr data-lead="' + esc(L.lead_id) + '">' +
           '<td data-label="접수"><div class="cell-main"><b>' + esc(kst(L.submitted_at, true)) + '</b>' +
             '<span class="lead-detail-sub" title="' + esc(L.lead_id) + '">' + esc(displayReceiptNo(L.lead_id)) + '</span></div></td>' +
+          '<td data-label="담당"><span class="lead-owner-badge" title="누구에게 들어온 문의인지">담당 ' + esc(ownerBadge(L)) + '</span></td>' +
           '<td data-label="업종·브랜드"><div class="cell-main"><b>' + esc(brandText) + '</b>' +
             (storeLine ? '<span>' + esc(storeLine) + '</span>' : '') + '</div></td>' +
           '<td data-label="지역">' + esc((c.area || []).join(', ') || '-') + '</td>' +
@@ -3337,9 +3624,19 @@
         state.leadStatus[id] = sel.value;
         sel.classList.toggle('done', sel.value === 'done');
         saveLeadStatus();
+        var target = null;
+        state.leads.forEach(function (L) { if (L && L.lead_id === id) target = L; });
+        if (target && target._drive) {
+          /* 비공개 Drive 접수라 상담 상태도 서버에 함께 저장합니다. */
+          adminApi('saveLeads', { leads: [{ lead_id: id, status: sel.value }] }).then(function (r) {
+            if (r && r.ok) toast(sel.value === 'done' ? '상담완료로 저장했습니다.' : '신규로 저장했습니다.');
+            else toast('이 화면에만 반영했습니다. 서버 저장은 다시 시도해 주세요.');
+          });
+        } else {
+          toast(sel.value === 'done' ? '상담완료로 표시했습니다.' : '신규로 되돌렸습니다.');
+        }
         renderStats();
         renderLeads();
-        toast(sel.value === 'done' ? '상담완료로 표시했습니다.' : '신규로 되돌렸습니다.');
       });
     });
 
@@ -3357,6 +3654,10 @@
     if (!id) return;
     var target = null;
     state.leads.forEach(function (L) { if (L && L.lead_id === id) target = L; });
+    if (target && !isMaster() && ownerOfLead(target) !== String((currentAccount() || {}).id || '').toLowerCase()) {
+      toast('본인 담당 문의만 삭제할 수 있습니다.');
+      return;
+    }
     var phone = (target && target.contact && target.contact.phone) || '';
     var head = displayReceiptNo(id) + (phone ? ' · ' + phone : '');
     if (!window.confirm('"' + head + '" 접수를 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) return;
@@ -3386,8 +3687,8 @@
     renderLeads();
     renderStats();
 
-    /* 비공개 Drive 접수 원본도 지웁니다(연동 키가 저장된 경우에만 시도). */
-    if (!cardConfig().secret) {
+    /* 비공개 Drive 접수 원본도 지웁니다(연동 키·세션 토큰이 있을 때만 시도). */
+    if (!cardConfig().secret && !sessionToken()) {
       toast('접수를 삭제했습니다.');
       return;
     }
@@ -3403,6 +3704,11 @@
         state.leadFilter = chip.getAttribute('data-filter') || 'all';
         renderLeads();
       });
+    });
+    var ownSel = $('#leadOwnerFilter');
+    if (ownSel) ownSel.addEventListener('change', function () {
+      state.leadOwner = ownSel.value || '';
+      renderLeads();
     });
     var csv = $('#btnCsv');
     if (csv) csv.addEventListener('click', downloadCsv);
@@ -3759,7 +4065,9 @@
      (Code.gs의 doGet이 callback 이름을 받아 자바스크립트로 감싸줍니다.) */
   function cardQueryString(action, extra, callbackName) {
     var cfg = cardConfig();
+    var tok = sessionToken();
     var q = 'action=' + encodeURIComponent(action) + '&key=' + encodeURIComponent(cfg.secret) + '&_t=' + Date.now();
+    if (tok) q += '&token=' + encodeURIComponent(tok);
     if (extra) q += '&' + extra;
     if (callbackName) q += '&callback=' + encodeURIComponent(callbackName);
     return cfg.endpoint + (cfg.endpoint.indexOf('?') === -1 ? '?' : '&') + q;
@@ -3768,7 +4076,7 @@
   function cardJsonpGet(action, extra) {
     var cfg = cardConfig();
     if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
-    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    if (!cfg.secret && !sessionToken()) return Promise.resolve({ ok: false, reason: 'no-secret' });
     return new Promise(function (resolve) {
       var name = 'apCardCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var done = false;
@@ -3793,7 +4101,7 @@
   function cardFetchGet(action, extra) {
     var cfg = cardConfig();
     if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
-    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    if (!cfg.secret && !sessionToken()) return Promise.resolve({ ok: false, reason: 'no-secret' });
     return fetch(cardQueryString(action, extra, ''), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) {
         var body = safeParse(t);
@@ -4597,6 +4905,8 @@
     if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
     var payload = obj || {};
     payload.key = cfg.secret;
+    var tok = sessionToken();
+    if (tok) payload.token = tok;
     return fetch(cfg.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4674,6 +4984,8 @@
         wlCache();
         wlNote('비공개 Drive 동기화 완료 — 대기 손님 ' + state.wl.customers.length + '명 · 사이트 접수 ' + state.wl.leads.length + '건 (' + kst(state.wl.lastSync, true) + ')');
         wlRefresh();
+        /* 손님 DB 탭도 서버(비공개 Drive)의 접수로 다시 그립니다. */
+        renderLeads();
         wlFlush();
         return { ok: true };
       }
@@ -4715,6 +5027,8 @@
       source: data.source || 'manual',
       created_at: data.created_at || now,
       created_by: data.created_by || authorLabel(),
+      owner_id: data.owner_id || ((currentAccount() && currentAccount().id) || DEFAULT_CONSULTANT_ID),
+      owner_name: data.owner_name || ((currentAccount() && currentAccount().name) || '김현율'),
       updated_at: now
     };
     var idx = -1;
@@ -5356,7 +5670,7 @@
         '<div class="oc-actions">' +
           '<button type="button" data-oc="edit" data-id="' + esc(c.id) + '">수정</button>' +
           '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
-          '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' +
+          (isMaster() ? '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' : '') +
         '</div>' +
       '</div>' +
     '</article>';
@@ -5383,8 +5697,13 @@
   }
 
   function ownerLoad(force) {
+    if (!canOwnerDb()) {
+      ownerNote('점주 연락처 DB는 최종관리자·관리자만 열람할 수 있습니다.', 'err');
+      ownerRender();
+      return Promise.resolve({ ok: false, reason: 'forbidden_role' });
+    }
     var cfg = cardConfig();
-    if (!cfg.endpoint || !cfg.secret) {
+    if (!cfg.endpoint || (!cfg.secret && !sessionToken())) {
       ownerNote('연동 설정이 없어 점주 연락처를 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 웹 앱 주소와 연동 키를 저장해 주세요.', 'err');
       ownerRender();
       return Promise.resolve({ ok: false, reason: 'no-secret' });
@@ -5406,7 +5725,9 @@
           (state.owner.updated ? ' (' + kst(state.owner.updated, true) + ' 기준)' : ' (파일 없음 — 저장하면 만들어집니다)'));
       } else {
         var why = (r && r.reason) || 'error';
-        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+        var msg = why === 'forbidden_role' ? '점주 연락처 DB는 최종관리자·관리자만 열람할 수 있습니다.'
+          : why === 'session_expired' ? '로그인이 만료되었습니다. 다시 로그인해 주세요.'
+          : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
           : why === 'unknown_action' ? 'Apps Script에 점주 연락처 기능(새 버전)이 아직 배포되지 않았습니다.'
           : why === 'no-secret' ? '연동 키가 저장되지 않았습니다. [알림 설정 → 물건카드 연동]에 키를 넣어 주세요.'
           : why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.'
@@ -5423,8 +5744,10 @@
   function ownerSaveAll(payload) {
     var cfg = cardConfig();
     if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
-    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
-    var body = { action: 'saveOwnerContacts', key: cfg.secret, saved_at: new Date().toISOString(), data: payload };
+    if (!cfg.secret && !sessionToken()) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    var body = { action: 'saveOwnerContacts', saved_at: new Date().toISOString(), data: payload };
+    var af = authFields();
+    for (var ak in af) if (Object.prototype.hasOwnProperty.call(af, ak)) body[ak] = af[ak];
     return fetch(cfg.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -5459,7 +5782,9 @@
       }
       if (before) { state.owner.contacts = before; ownerRender(); }
       var why = (r && r.reason) || 'error';
-      var text = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+      var text = why === 'forbidden_delete' ? '관리자는 점주 연락처를 삭제할 수 없습니다. 다른 곳에서 바뀐 연락처가 있어 저장이 막혔습니다. [Drive에서 새로고침] 후 다시 추가해 주세요.'
+        : why === 'forbidden_role' ? '점주 연락처 DB는 최종관리자·관리자만 저장할 수 있습니다.'
+        : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
         : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
         : why === 'no-secret' ? '연동 키가 없습니다. [알림 설정 → 물건카드 연동]에 키를 저장해 주세요.'
         : '저장하지 못했습니다 (' + why + ').';
@@ -5596,6 +5921,7 @@
   }
 
   function ownerDelete(id) {
+    if (!isMaster()) { toast('점주 DB 삭제는 최종관리자만 할 수 있습니다.'); return; }
     var c = ownerList().filter(function (x) { return x.id === id; })[0];
     if (!c) return;
     var ok = window.confirm('[' + (c.store || id) + '] 연락처를 삭제할까요?\n비공개 Drive 파일에서도 지워집니다(Drive 버전 기록에는 남습니다).');
@@ -5607,6 +5933,7 @@
   }
 
   function ownerDownloadCsv() {
+    if (!isMaster()) { toast('점주 DB 전체 다운로드는 최종관리자만 할 수 있습니다.'); return; }
     var input = $('#ownerSearch');
     var q = (input && input.value ? String(input.value) : '').trim();
     var list = ownerList().filter(function (c) { return ownerMatches(c, q); });

@@ -321,6 +321,22 @@ function aasHandleAction_(body) {
   if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
   if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
 
+  /* 이 기기에 저장된 비밀번호로 서버 계정 비밀번호를 맞춥니다 — 연동 키를 가진 기기(=현율님 PC)만. */
+  if (action === 'adminDevicePassword') {
+    if (actor.kind !== 'key') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    if (!aasClientHashOk_(body.password_hash)) return cardJson_({ ok: false, reason: 'bad_password' });
+    var lockD = aasLock_();
+    try {
+      var dD = aasReadAccounts_();
+      var accD = aasFind_(dD.accounts, body.id);
+      if (!accD) return cardJson_({ ok: false, reason: 'not_found' });
+      accD.pass = aasPassHash_(accD.id, body.password_hash);
+      accD.password_changed_at = new Date().toISOString();
+      aasSaveAccounts_(dD);
+      return cardJson_({ ok: true, account: aasPublic_(accD) });
+    } finally { aasUnlock_(lockD); }
+  }
+
   if (action === 'adminAccounts') {
     if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
     var doc = aasReadAccounts_();

@@ -1730,6 +1730,11 @@ body.gate-open { overflow: hidden; }
 .admin-notice b { color: #5A4720; }
 .lead-detail-sub { display: block; font-size: 11px; color: #9AA1AE; margin-top: 2px; }
 
+/* 손님 DB — 담당자 배지·필터 (2026-12-06) */
+.lead-owner-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #EEF3FB; color: #1E3A5F; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.lead-owner-filter { height: 32px; padding: 0 10px; border: 1px solid #D6DCE6; border-radius: 8px; background: #fff; color: #2A3342; font-size: 12.5px; }
+.lead-owner-filter[hidden] { display: none; }
+
 @media (max-width: 1080px) {
   .admin-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .expense-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }

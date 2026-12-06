@@ -8,15 +8,15 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0F1F38" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120626" />
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120626" />
-<link rel="icon" href="favicon.ico?v=2026120626" sizes="any" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120631" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120631" />
+<link rel="icon" href="favicon.ico?v=2026120631" sizes="any" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="AP파트너 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP파트너 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120626" />
+<link rel="stylesheet" href="styles.css?v=2026120631" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -273,7 +273,7 @@
 <header class="admin-header">
   <div class="wrap admin-header-inner">
     <span class="brand">
-      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120626" alt="" width="38" height="38" />
+      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120631" alt="" width="38" height="38" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
@@ -315,7 +315,7 @@
       </form>
       <div class="login-note">
         <b>관리자 계정 안내</b>
-        <p>기본 최종관리자 아이디는 <code>hyunyul89</code> 이고, 최초 비밀번호는 기존 관리자 비밀번호와 같습니다. 로그인 후 오른쪽 위 <b>내 비밀번호</b>에서 꼭 새 비밀번호로 바꿔 주세요. 컨설턴트 계정은 최종관리자가 <b>계정·권한 관리</b> 탭에서 추가합니다. 비밀번호는 SHA-256 해시로만 저장되고 화면·소스에 그대로 남지 않습니다.</p>
+        <p>계정은 <b>비공개 Google Drive</b>에 저장되므로, 최종관리자가 만든 계정은 <b>어느 PC·폰에서든</b> 그 아이디로 로그인됩니다. 처음 최종관리자 아이디는 <code>hyunyul89</code>이고, 최초 비밀번호는 기존 관리자 비밀번호와 같습니다(로그인 후 오른쪽 위 <b>내 비밀번호</b>에서 꼭 바꿔 주세요). 팀원 계정은 최종관리자가 <b>계정·권한 관리</b> 탭에서 <b>최종관리자 / 관리자 / 컨설턴트</b> 중 하나로 추가합니다. 비밀번호는 2차 해시로만 저장되고 화면·소스에 그대로 남지 않습니다.</p>
       </div>
     </div>
   </section>
@@ -702,7 +702,7 @@
         <div class="admin-panel-head">
           <div>
             <h2>📞 점주 연락처 DB</h2>
-            <p>점주·담당자 전화번호는 공개 사이트(GitHub)에 올리지 않고 <b>비공개 Google Drive</b>(<code>ap-owner-contacts.json</code>)에만 저장합니다. 관리자 로그인과 연동 키를 통과한 이 화면에서만 보이고, 번호를 누르면 바로 전화가 걸립니다.</p>
+            <p>점주·담당자 전화번호는 공개 사이트(GitHub)에 올리지 않고 <b>비공개 Google Drive</b>(<code>ap-owner-contacts.json</code>)에만 저장합니다. <b>최종관리자·관리자</b>만 열람할 수 있고, 관리자는 조회·검색·신규 등록·수정까지 가능하며 <b>삭제와 전체 내려받기는 최종관리자만</b> 할 수 있습니다. 번호를 누르면 바로 전화가 걸립니다.</p>
           </div>
           <div class="admin-head-actions">
             <button class="btn btn-quiet" type="button" id="btnOwnerSync">Drive에서 새로고침</button>
@@ -810,20 +810,24 @@
         </div>
 
         <p class="admin-notice" id="leadsScopeNotice">
-          <b>표시 범위 안내</b> · 손님 문의는 텔레그램으로 실시간 도착하며, 이 화면에는 현재 기기에서 접수된 내역만 표시됩니다.
-          다른 기기·다른 방문자의 접수는 텔레그램 알림에서 확인해 주세요.
+          <b>표시 범위 안내</b> · 접수 원본은 비공개 Google Drive에 쌓이며, 이 화면은 그 서버 목록을 그대로 보여 줍니다.
+          <b>최종관리자</b>는 모든 담당자의 문의를, <b>관리자·컨설턴트</b>는 본인 담당 매물로 들어온 문의만 봅니다.
+          텔레그램 알림은 누가 담당이든 항상 최종관리자에게 도착합니다.
         </p>
 
         <div class="lead-filters" role="group" aria-label="상태 필터" id="leadFilters">
           <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 <b>0</b></button>
           <button class="chip" type="button" data-filter="new" aria-pressed="false">신규 <b>0</b></button>
           <button class="chip" type="button" data-filter="done" aria-pressed="false">상담완료 <b>0</b></button>
+          <select id="leadOwnerFilter" class="lead-owner-filter" aria-label="담당자 필터" hidden>
+            <option value="">담당자 전체</option>
+          </select>
         </div>
 
         <div class="admin-table-wrap" id="leadTableWrap">
           <table class="admin-table leads" id="leadTable">
             <thead>
-              <tr><th>접수</th><th>업종 · 브랜드</th><th>지역</th><th>예산</th><th>연락처</th><th>유입</th><th>상태</th><th class="cell-del">삭제</th></tr>
+              <tr><th>접수</th><th>담당</th><th>업종 · 브랜드</th><th>지역</th><th>예산</th><th>연락처</th><th>유입</th><th>상태</th><th class="cell-del">삭제</th></tr>
             </thead>
             <tbody id="leadRows"></tbody>
           </table>
@@ -963,7 +967,7 @@
         <div class="admin-panel-head">
           <div>
             <h2>계정·권한 관리</h2>
-            <p>컨설턴트 계정을 추가하고 권한을 바꿉니다. 이 탭은 <b>최종관리자</b>에게만 보입니다. 계정 정보는 이 브라우저에 <b>SHA-256 해시</b>로만 저장됩니다.</p>
+            <p>팀원 계정을 추가하고 직급을 바꿉니다. 이 탭은 <b>최종관리자</b>에게만 보입니다. 계정은 <b>비공개 Google Drive</b>에 <b>2차 해시</b>로만 저장되므로, 추가한 계정은 팀원의 PC·폰 어디서든 그대로 로그인됩니다.</p>
           </div>
         </div>
 
@@ -984,9 +988,13 @@
               </label>
               <label>권한
                 <select id="mRole">
-                  <option value="consultant" selected>컨설턴트 (매장 DB 관리)</option>
+                  <option value="consultant" selected>컨설턴트 (본인 매물·본인 손님 문의)</option>
+                  <option value="manager">관리자 (점주 DB 조회·등록 포함)</option>
                   <option value="master">최종관리자 (계정·권한 관리 포함)</option>
                 </select>
+              </label>
+              <label>연락처 <em>선택</em>
+                <input id="mPhone" type="tel" autocomplete="off" placeholder="010-0000-0000" maxlength="20" />
               </label>
               <label>비밀번호
                 <input id="mPw" type="password" autocomplete="new-password" placeholder="4자 이상" />
@@ -1005,10 +1013,11 @@
           <div class="settings-card preview">
             <h3>권한 안내</h3>
             <ul class="perm-list">
-              <li><b>최종관리자</b><span>매장 DB 전체 관리 + 계정·권한 관리(추가·권한 변경·비밀번호 초기화·삭제)</span></li>
-              <li><b>컨설턴트</b><span>매장 등록·수정·상태 변경·삭제, CSV 일괄 등록, 손님 DB·양도 의뢰·알림 설정, 내 비밀번호 변경</span></li>
+              <li><b>최종관리자</b><span>모든 권한 · 계정·권한 관리 · 점주 DB 삭제·전체 내려받기 · 블로그 복붙함 · 유입 통계 · 접속 기록 · 모든 손님 문의</span></li>
+              <li><b>관리자</b><span>본인 매물 관리, 점주 연락처 DB <b>조회·신규 등록·수정</b>(삭제·전체 내려받기 불가), 양도 의뢰 조회, <b>본인 담당 손님 문의만</b></span></li>
+              <li><b>컨설턴트</b><span>본인 매물 등록·수정·삭제, 대기 손님·매칭, 알림 설정, <b>본인 담당 손님 문의만</b> (점주 DB·블로그 복붙함·유입 통계는 보이지 않음)</span></li>
             </ul>
-            <p class="admin-hint">컨설턴트 화면에서는 이 <b>계정·권한 관리</b> 탭이 보이지 않고, 직접 주소로 들어와도 열리지 않습니다. 팀원 비밀번호를 잊으면 최종관리자가 여기서 초기화해 전달하세요.</p>
+            <p class="admin-hint">직급이 다른 사람의 매물·손님 문의는 목록에 보여도 <b>수정·삭제가 막히고</b>, 점주 연락처 DB와 계정 관리 탭은 아예 보이지 않습니다. 텔레그램 알림은 누가 담당이든 항상 최종관리자에게 갑니다.</p>
           </div>
         </div>
 
@@ -1035,7 +1044,7 @@
         <p class="admin-hint" id="accountMsg" hidden></p>
 
         <p class="admin-note" style="margin-top: 14px;">
-          <b>기기 간 설정 공유</b> · 정적 사이트라 계정은 이 브라우저(localStorage)에 저장됩니다.
+          <b>계정은 서버에 저장됩니다</b> · 계정 목록은 비공개 Google Drive(<code>ap-admin-accounts.json</code>)에 있고, 어느 기기에서든 같은 아이디로 로그인됩니다. 아래 내보내기는 목록 백업용(비밀번호 없음)입니다.
           다른 팀원 기기에서 같은 계정으로 로그인하려면 이 기기에서 <b>내보내기</b>한 JSON을 그 기기에서 <b>불러오기</b> 하세요.
           내보내기 파일에는 비밀번호 해시가 들어 있으니 믿을 수 있는 사람에게만 전달하세요.
         </p>
@@ -1235,6 +1244,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120626"></script>
+<script src="admin.js?v=2026120631"></script>
 </body>
 </html>

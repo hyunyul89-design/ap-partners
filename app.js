@@ -1137,6 +1137,16 @@
     return parts.join(' · ');
   }
 
+  /* 담당자(계정) — 매물에 consultant_id 가 실려 있으면 그 담당자, 없으면 공통 문의로 최종관리자에게 귀속합니다.
+     관리자 화면은 이 값으로 손님 문의를 담당자별로 나눠 봅니다. */
+  var OWNER_DEFAULT = { id: 'hyunyul89', name: '김현율' };
+  function ownerOfListing(L) {
+    if (L && L.consultant_id) {
+      return { id: String(L.consultant_id), name: String(L.consultant_name || L.consultant_id) };
+    }
+    return OWNER_DEFAULT;
+  }
+
   /* 웹훅(Apps Script → 텔레그램)이 읽는 필수 필드
      : type · source · criteria · phone · stores · brand · region · monthly_sales · key_money
      - 손님 DB 접수: type 'lead', source 'site' | 'detail' | 'matching' | 'compare'
@@ -1184,6 +1194,9 @@
       },
       page: location.href
     };
+    var owner = ownerOfListing((ctx && (ctx.store || (ctx.stores && ctx.stores[0]))) || null);
+    payload.owner_id = owner.id;
+    payload.owner_name = owner.name;
     if (ctx && ctx.stores && ctx.stores.length) {
       /* 텔레그램 알림에 문의 대상 매물의 고유번호와 관리자 페이지 링크가 실리도록
          문자열마다 '[AP-005] 우지커피 · 서울 서초구 주거상권 (https://…/admin.html?id=AP-005)' 형태로 적고,
@@ -3474,6 +3487,9 @@
           contact: { phone: phone, phone_digits: digits, consent: true, consent_at: now.toISOString() },
           page: location.href
         };
+        var owner = ownerOfListing(L);
+        payload.owner_id = owner.id;
+        payload.owner_name = owner.name;
         /* 내역서 요청을 마치면 이 기기의 잠금도 함께 풀어, 바로 이 매물의
            임대 조건(보증금)과 세부 지출을 볼 수 있게 합니다. */
         saveLead(payload);
