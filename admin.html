@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="AP 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120653" />
+<link rel="stylesheet" href="styles.css?v=2026120654" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -228,10 +228,33 @@
   .oc-chips .chip { padding: 5px 11px; font-size: 12px; white-space: nowrap; }
   .oc-chips .chip b { font-weight: 700; margin-left: 4px; color: #8a94a6; }
   .oc-chips .chip[aria-pressed="true"] b { color: #fff; }
+  /* 브랜드 필터 — PC(min-width:769px)는 칩, 휴대폰(max-width:768px)은 드롭다운.
+     둘은 같은 상태(state.ownerFilters.brand)를 보고 그리므로 어느 쪽에서 골라도 서로 맞춰집니다. */
+  .oc-brand-select { display: none; position: relative; flex: 1 1 auto; min-width: 0; }
+  .oc-brand-select select {
+    width: 100%; appearance: none; -webkit-appearance: none;
+    border: 1px solid #DCE0E7; background: #fff; color: #2a3446;
+    font-family: inherit; font-size: 13px; padding: 8px 30px 8px 12px;
+    border-radius: 10px; cursor: pointer;
+  }
+  .oc-brand-select select:focus { outline: none; border-color: #0F1F38; box-shadow: 0 0 0 3px rgba(15,31,56,.06); }
+  .oc-brand-select::after {
+    content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 6px;
+    border-right: 1.5px solid #8a94a6; border-bottom: 1.5px solid #8a94a6;
+    transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  }
+  @media (max-width: 768px) {
+    #ownerBrandChips { display: none; }
+    .oc-brand-select { display: block; }
+  }
+  @media (min-width: 769px) {
+    .oc-brand-select { display: none; }
+  }
   @media (max-width: 620px) {
     .oc-chip-row { gap: 6px; }
     .oc-chip-label { width: 28px; padding-top: 6px; font-size: 11px; }
     .oc-chips .chip { padding: 5px 9px; font-size: 11.5px; }
+    .oc-brand-select select { font-size: 12.5px; padding: 7px 28px 7px 10px; }
   }
   @media (max-width: 620px) {
     .oc-filters .filter-select { flex: 1 1 calc(50% - 4px); }
@@ -776,9 +799,12 @@
           <div class="oc-chip-row">
             <span class="oc-chip-label">브랜드</span>
             <div class="chips owner-chips oc-chips" role="group" aria-label="점주 DB 브랜드 필터" id="ownerBrandChips"></div>
+            <div class="oc-brand-select">
+              <select id="ownerBrandSelect" aria-label="점주 DB 브랜드 필터"></select>
+            </div>
           </div>
         </div>
-        <p class="oc-filter-hint">칩을 한 번 누르면 바로 걸러지고, 같은 칩을 한 번 더 누르거나 <b>전체</b>를 누르면 풀립니다. 숫자는 지금 조건에 맞는 건수입니다.</p>
+        <p class="oc-filter-hint">칩을 한 번 누르면 바로 걸러지고, 같은 칩을 한 번 더 누르거나 <b>전체</b>를 누르면 풀립니다. 휴대폰에서는 브랜드를 드롭다운에서 고릅니다. 숫자는 지금 조건에 맞는 건수입니다.</p>
 
         <div class="oc-list" id="ownerList"></div>
         <div class="admin-empty" id="ownerEmpty" hidden>
@@ -1275,6 +1301,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120653"></script>
+<script src="admin.js?v=2026120654"></script>
 </body>
 </html>

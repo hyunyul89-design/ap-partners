@@ -5943,10 +5943,12 @@
      · 지역 칩 건수 = 검색어 + 고른 브랜드에 맞는 건수
      · 브랜드 칩 건수 = 검색어 + 고른 지역에 맞는 건수
      이렇게 하면 '서울'을 누르는 순간 브랜드마다 서울 건수가 바로 보입니다.
-     칩을 다시 누르거나 '전체'를 누르면 해제됩니다. */
+     브랜드는 PC에서 칩, 휴대폰(768px 이하)에서 드롭다운으로 보이며
+     둘 모두 같은 state.ownerFilters.brand 값을 그리므로 언제나 서로 맞춰집니다. */
   function renderOwnerFilters(q) {
     var regionBox = $('#ownerRegionChips');
     var brandBox = $('#ownerBrandChips');
+    var brandSel = $('#ownerBrandSelect');
     if (!regionBox || !brandBox) return;
     var f = state.ownerFilters || (state.ownerFilters = { region: '', brand: '' });
     var all = ownerList();
@@ -5999,6 +6001,15 @@
       brands.map(function (b) {
         return chipHtml(b, b, brandCount[b] || 0, f.brand === b);
       }).join('');
+    /* 휴대폰 드롭다운 — 칩과 같은 교차 건수를 '전체 (2,106)' 모양으로 보여 줍니다. */
+    if (brandSel) {
+      brandSel.innerHTML = '<option value="">전체 (' + ownerNum(brandTotal) + ')</option>' +
+        brands.map(function (b) {
+          return '<option value="' + esc(b) + '">' + esc(b) + ' (' + ownerNum(brandCount[b] || 0) + ')</option>';
+        }).join('');
+      brandSel.value = f.brand || '';
+      if (brandSel.value !== (f.brand || '')) brandSel.value = '';
+    }
   }
 
   function ownerCardHtml(c) {
@@ -6379,6 +6390,13 @@
     }
     bindOwnerChips($('#ownerRegionChips'), 'region');
     bindOwnerChips($('#ownerBrandChips'), 'brand');
+    /* 휴대폰 브랜드 드롭다운 — 고르는 즉시 같은 상태에 반영되고, 칩도 다음 그리기에서 맞춰집니다. */
+    var fBrand = $('#ownerBrandSelect');
+    if (fBrand) fBrand.addEventListener('change', function () {
+      if (!state.ownerFilters) state.ownerFilters = { region: '', brand: '' };
+      state.ownerFilters.brand = fBrand.value || '';
+      ownerRender();
+    });
     var reset = $('#ownerSearchReset');
     if (reset) reset.addEventListener('click', function () {
       if (search) search.value = '';
