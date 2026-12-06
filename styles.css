@@ -3463,7 +3463,7 @@ body { background: var(--page); color: #334155; }
 .region-map .mr-leader { stroke: #5C6F8C; stroke-width: .8; stroke-linecap: round; pointer-events: none; }
 .region-map .mr-callout, .region-map .mr-callout .mr-name, .region-map .mr-callout .mr-num { pointer-events: auto; }
 .region-map .mr-shape {
-  stroke: #fff; stroke-width: .9; stroke-linejoin: round;
+  stroke: #fff; stroke-width: .8; stroke-linejoin: round;
   transition: fill .16s ease;
 }
 .region-map .mr-name { font-weight: 600; fill: #33445E; pointer-events: none; }
