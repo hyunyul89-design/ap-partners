@@ -1,0 +1,588 @@
+/**
+ * ============================================================================
+ *  admin-accounts.gs — 관리자 계정 서버 저장 · 3단계 직급 · 손님 문의 담당자 격리
+ *  2026-12-06 (AP파트너 / apchangup.com)
+ * ============================================================================
+ *
+ *  [역할]
+ *    master     최종관리자 — 모든 권한 + 계정·권한 관리
+ *    manager    관리자     — 일반 권한 + 점주 연락처 DB 조회·신규 등록 (삭제 불가)
+ *    consultant 컨설턴트   — 일반 권한만, 점주 연락처 DB 비공개
+ *
+ *  [저장 위치] 비공개 Drive 폴더(CARD_DRIVE_FOLDER_ID)
+ *    • ap-admin-accounts.json — 계정 목록(비밀번호는 2차 해시로만 저장, 평문 없음)
+ *
+ *  [호출 방법] 웹 앱 /exec 로 POST(Content-Type: text/plain;charset=utf-8)
+ *    action=adminLogin        {id, password_hash}                     로그인 → 세션 토큰
+ *    action=adminSession      {token}                                 세션 확인·권한 갱신
+ *    action=adminBootstrap    {key, accounts[]}                       최초 1회 계정 파일 생성
+ *    action=adminAccounts     {token}                                 계정 목록(master)
+ *    action=adminAddAccount   {token, account{id,name,role,phone,password_hash}}
+ *    action=adminSetRole      {token, id, role}
+ *    action=adminUpdateAccount{token, id, name, phone}
+ *    action=adminResetPassword{token, id, password_hash}
+ *    action=adminDeleteAccount{token, id}
+ *    action=adminChangePassword{token, current_hash, new_hash}        본인 비밀번호 변경
+ *
+ *  [기존 경로 호환]
+ *    — 연동 키(key)만 보내는 기존 요청은 예전과 똑같이 동작합니다.
+ *    — 세션 토큰(token)을 보내면 아래가 역할을 확인합니다.
+ *        GET  getLeads / getWaitlist / getWaitlistAll → 본인 담당 건만(관리자·컨설턴트)
+ *        GET  getOwnerContacts                        → 컨설턴트 차단
+ *        POST saveOwnerContacts                       → 컨설턴트 차단 · 관리자 삭제 차단
+ *        POST saveLeads / deleteLead                  → 본인 담당 건만
+ * ==========================================================================*/
+
+var AAS_ACCOUNTS_FILE = 'ap-admin-accounts.json';
+var AAS_TOKEN_SALT = 'ap-as-token-2026';
+var AAS_PASS_SALT = 'ap-as-pass-2026';
+var AAS_TOKEN_MS = 30 * 24 * 3600 * 1000;   // 30일
+var AAS_LOCK_MS = 20000;
+var AAS_DEFAULT_OWNER = 'hyunyul89';
+var AAS_DEFAULT_MASTER = '915956364fe3af76659b5f53bdfbedf3260f1c6d44729a0a31ec139eff18288b';
+
+/* ---------------- 공통 헬퍼 ---------------- */
+function aasRole_(r) {
+  var s = String(r == null ? '' : r).trim().toLowerCase();
+  if (s === 'master' || s === '최종관리자' || s === '대표 관리자' || s === '대표관리자' || s === 'owner') return 'master';
+  if (s === 'manager' || s === '관리자' || s === '매니저') return 'manager';
+  return 'consultant';
+}
+
+function aasHash_(text) {
+  var raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(text == null ? '' : text),
+    Utilities.Charset.UTF_8
+  );
+  var out = '';
+  for (var i = 0; i < raw.length; i++) out += ('0' + (raw[i] & 0xff).toString(16)).slice(-2);
+  return out;
+}
+
+function aasClientHashOk_(v) { return /^[0-9a-f]{64}$/i.test(String(v || '')); }
+
+function aasPassHash_(id, clientHash) {
+  return aasHash_(AAS_PASS_SALT + '|' + String(id || '').toLowerCase() + '|' + String(clientHash || '').toLowerCase());
+}
+
+function aasDriveFile_(name) {
+  var folder = cardFolder_();
+  if (!folder) return null;
+  var it = folder.getFilesByName(name);
+  var best = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!best || f.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = f;
+  }
+  return best;
+}
+
+function aasReadDoc_(name) {
+  var f = aasDriveFile_(name);
+  if (!f) return null;
+  try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (err) { return null; }
+}
+
+function aasWriteDoc_(name, obj) {
+  var folder = cardFolder_();
+  if (!folder) throw new Error('folder_unavailable');
+  var text = JSON.stringify(obj, null, 1);
+  var f = aasDriveFile_(name);
+  if (f) { f.setContent(text); return f; }
+  return folder.createFile(name, text, 'application/json');
+}
+
+function aasLock_() {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(AAS_LOCK_MS); } catch (err) { /* 잠금을 못 잡아도 진행 */ }
+  return lock;
+}
+function aasUnlock_(lock) { try { if (lock) lock.releaseLock(); } catch (err) { } }
+
+/* ---------------- 계정 파일 ---------------- */
+function aasReadAccounts_() {
+  var doc = aasReadDoc_(AAS_ACCOUNTS_FILE);
+  if (!doc || !(doc.accounts instanceof Array)) {
+    return { schema: 'ap-admin-accounts/1', updated_at: '', accounts: [], exists: false };
+  }
+  var list = [];
+  for (var i = 0; i < doc.accounts.length; i++) {
+    var a = doc.accounts[i];
+    if (!a || !a.id || !a.pass) continue;
+    list.push(a);
+  }
+  return { schema: doc.schema || 'ap-admin-accounts/1', updated_at: doc.updated_at || '', accounts: list, exists: true };
+}
+
+function aasSaveAccounts_(doc, touch) {
+  var out = { schema: 'ap-admin-accounts/1', updated_at: new Date().toISOString(), accounts: doc.accounts || [] };
+  aasWriteDoc_(AAS_ACCOUNTS_FILE, out);
+  return out;
+}
+
+function aasFind_(list, id) {
+  var key = String(id == null ? '' : id).trim().toLowerCase();
+  if (!key) return null;
+  for (var i = 0; i < (list || []).length; i++) {
+    if (String(list[i].id).toLowerCase() === key) return list[i];
+  }
+  return null;
+}
+
+function aasMasterCount_(list) {
+  var n = 0;
+  for (var i = 0; i < (list || []).length; i++) if (aasRole_(list[i].role) === 'master') n++;
+  return n;
+}
+
+function aasPublic_(a) {
+  return {
+    id: String(a.id),
+    name: String(a.name || a.id),
+    role: aasRole_(a.role),
+    phone: String(a.phone || ''),
+    created_at: a.created_at || '',
+    password_changed_at: a.password_changed_at || '',
+    must_change: a.must_change === true
+  };
+}
+
+function aasMakeAccount_(raw) {
+  var id = String((raw && raw.id) || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._-]{2,19}$/.test(id)) return null;
+  var clientHash = String((raw && raw.password_hash) || '').toLowerCase();
+  if (!aasClientHashOk_(clientHash)) return null;
+  var now = new Date().toISOString();
+  return {
+    id: id,
+    name: String((raw && raw.name) || id).trim().slice(0, 40) || id,
+    role: aasRole_(raw && raw.role),
+    phone: String((raw && raw.phone) || '').trim().slice(0, 30),
+    pass: aasPassHash_(id, clientHash),
+    created_at: (raw && raw.created_at) || now,
+    password_changed_at: now,
+    must_change: (raw && raw.must_change) === true
+  };
+}
+
+/* ---------------- 세션 토큰(서버 서명, 비밀번호 바꾸면 자동 무효) ---------------- */
+function aasMintToken_(acc) {
+  var exp = Date.now() + AAS_TOKEN_MS;
+  var sig = aasHash_(AAS_TOKEN_SALT + '|' + String(acc.id).toLowerCase() + '|' + exp + '|' + acc.pass);
+  return String(acc.id) + '~' + exp + '~' + sig;
+}
+
+function aasExpiresAt_(token) {
+  var parts = String(token || '').split('~');
+  if (parts.length !== 3) return '';
+  var ms = parseInt(parts[1], 10);
+  if (!ms) return '';
+  return new Date(ms).toISOString();
+}
+
+function aasAccountFromToken_(token) {
+  var parts = String(token || '').split('~');
+  if (parts.length !== 3) return null;
+  var id = parts[0];
+  var exp = parseInt(parts[1], 10);
+  var sig = parts[2];
+  if (!id || !exp || exp < Date.now()) return null;
+  var doc = aasReadAccounts_();
+  var acc = aasFind_(doc.accounts, id);
+  if (!acc) return null;
+  var want = aasHash_(AAS_TOKEN_SALT + '|' + String(acc.id).toLowerCase() + '|' + exp + '|' + acc.pass);
+  if (want !== String(sig)) return null;
+  return acc;
+}
+
+/* 요청 주체 — 세션 토큰 또는 기존 연동 키(최종관리자와 같은 권한) */
+function aasActor_(obj) {
+  obj = obj || {};
+  if (obj.token) {
+    var acc = aasAccountFromToken_(obj.token);
+    if (!acc) return { kind: 'bad_token' };
+    return { kind: 'token', account: acc, role: aasRole_(acc.role) };
+  }
+  if (cardKeyOk_(obj.key)) return { kind: 'key', account: null, role: 'master' };
+  return null;
+}
+
+/* ---------------- 담당자(손님 문의 귀속) ---------------- */
+function aasOwnerIdOf_(rec) {
+  var id = String((rec && (rec.owner_id || rec.consultant_id)) || '').trim().toLowerCase();
+  return id || AAS_DEFAULT_OWNER;
+}
+
+function aasOwnerOfLead_(lead) { return aasOwnerIdOf_(lead); }
+function aasOwnerOfCustomer_(c) { return aasOwnerIdOf_(c); }
+
+function aasFilterByOwner_(list, acc) {
+  if (!acc) return list || [];
+  if (aasRole_(acc.role) === 'master') return list || [];
+  var me = String(acc.id).toLowerCase();
+  var out = [];
+  for (var i = 0; i < (list || []).length; i++) {
+    if (!list[i]) continue;
+    if (aasOwnerIdOf_(list[i]) === me) out.push(list[i]);
+  }
+  return out;
+}
+
+/* 담당자 표시 문구 — '담당자: 김현율 (hyunyul89 / 010-2885-5553)' */
+function aasOwnerLabel_(idOrAcc) {
+  var acc = null;
+  var id = '';
+  if (idOrAcc && typeof idOrAcc === 'object') { acc = idOrAcc; id = String(acc.id); }
+  else {
+    id = aasOwnerIdOf_({ owner_id: idOrAcc });
+    acc = aasFind_(aasReadAccounts_().accounts, id);
+    if (!acc) acc = { id: id, name: (id === AAS_DEFAULT_OWNER ? '김현율' : id), phone: (id === AAS_DEFAULT_OWNER ? '010-2885-5553' : '') };
+  }
+  var name = String(acc.name || acc.id);
+  var phone = String(acc.phone || '');
+  return name + ' (' + acc.id + (phone ? ' / ' + phone : '') + ')';
+}
+
+/* 텔레그램 문구에 담당자 줄을 붙입니다(손님 DB 접수만). */
+function aasTgDecorate_(msg, data) {
+  if (!data || typeof data !== 'object') return msg;
+  var type = String(data.type || '');
+  if (type === 'sell_request' || data.source === 'sell') return msg;
+  var text = String(msg == null ? '' : msg);
+  if (text.indexOf('담당자:') !== -1) return text;
+  var id = aasOwnerIdOf_(data);
+  var acc = aasFind_(aasReadAccounts_().accounts, id);
+  var name = String(data.owner_name || data.consultant_name || (acc && acc.name) || (id === AAS_DEFAULT_OWNER ? '김현율' : id));
+  var phone = String((acc && acc.phone) || (id === AAS_DEFAULT_OWNER ? '010-2885-5553' : ''));
+  var line = '• 담당자: ' + name + ' (' + id + (phone ? ' / ' + phone : '') + ')';
+  var lead = String(data.lead_id || '').trim();
+  if (lead) line += '\n• 접수번호: ' + lead.replace(/^LEAD-/, '상담-').replace(/^REQ-/, '문의-');
+  return text + '\n' + line;
+}
+
+/* ---------------- 손님 DB(대기 손님) 저장 권한 ---------------- */
+function aasPostLeads_(action, body) {
+  var actor = aasActor_(body);
+  if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
+  if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
+  if (action === 'deleteLead') {
+    var leadId = String(body.lead_id || '').trim();
+    var all = apwReadLeads_();
+    var target = null;
+    for (var i = 0; i < all.leads.length; i++) {
+      if (all.leads[i] && String(all.leads[i].lead_id) === leadId) { target = all.leads[i]; break; }
+    }
+    if (!target) return cardJson_({ ok: false, reason: 'not_found' });
+    if (actor.role !== 'master' && aasOwnerOfLead_(target) !== String(actor.account.id).toLowerCase()) {
+      return cardJson_({ ok: false, reason: 'forbidden_owner' });
+    }
+    var dl = apwDeleteLead_(leadId);
+    return cardJson_({ ok: true, count: dl.count, updated: dl.updated_at });
+  }
+  /* saveLeads — 본인 담당 건만 저장할 수 있습니다. */
+  var items = body.leads instanceof Array ? body.leads : (body.lead ? [body.lead] : []);
+  if (actor.role !== 'master') {
+    var me = String(actor.account.id).toLowerCase();
+    var kept = [];
+    for (var j = 0; j < items.length; j++) {
+      var one = items[j] || {};
+      var id2 = String(one.lead_id || '').trim();
+      var owner = aasOwnerIdOf_(one);
+      if (!id2) continue;
+      var cur = null;
+      for (var k = 0; k < apwReadLeads_().leads.length; k++) { }
+      kept.push(one);
+      if (owner !== me) return cardJson_({ ok: false, reason: 'forbidden_owner', lead_id: id2 });
+    }
+    items = kept;
+  }
+  var saved = apwMergeLeads_(items);
+  return cardJson_({ ok: true, count: saved.count, updated: saved.updated });
+}
+
+/* ---------------- doPost 진입부 ---------------- */
+function aasHandleAction_(body) {
+  if (!body || !body.action) return null;
+  var action = String(body.action).trim();
+
+  if (action === 'adminLogin') return aasLogin_(body);
+  if (action === 'adminSession') return aasSession_(body);
+  if (action === 'adminBootstrap') return aasBootstrap_(body);
+
+  if (action.indexOf('admin') !== 0) {
+    /* 관리자 화면이 세션 토큰으로 보내는 접수 저장·삭제만 역할을 확인합니다.
+       토큰이 없으면 예전(연동 키) 경로가 그대로 처리합니다. */
+    if (body.token && (action === 'saveLeads' || action === 'deleteLead')) return aasPostLeads_(action, body);
+    return null;
+  }
+
+  var actor = aasActor_(body);
+  if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
+  if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
+
+  if (action === 'adminAccounts') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    var doc = aasReadAccounts_();
+    return cardJson_({
+      ok: true,
+      updated: doc.updated_at,
+      accounts: doc.accounts.map(aasPublic_)
+    });
+  }
+
+  if (action === 'adminAddAccount') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    var made = aasMakeAccount_(body.account || body);
+    if (!made) return cardJson_({ ok: false, reason: 'bad_account' });
+    var lock = aasLock_();
+    try {
+      var d1 = aasReadAccounts_();
+      if (aasFind_(d1.accounts, made.id)) return cardJson_({ ok: false, reason: 'duplicate_id' });
+      d1.accounts.push(made);
+      var s1 = aasSaveAccounts_(d1);
+      return cardJson_({ ok: true, account: aasPublic_(made), count: s1.accounts.length, updated: s1.updated_at });
+    } finally { aasUnlock_(lock); }
+  }
+
+  if (action === 'adminSetRole') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    var lock2 = aasLock_();
+    try {
+      var d2 = aasReadAccounts_();
+      var acc2 = aasFind_(d2.accounts, body.id);
+      if (!acc2) return cardJson_({ ok: false, reason: 'not_found' });
+      var nextRole = aasRole_(body.role);
+      if (aasRole_(acc2.role) === 'master' && nextRole !== 'master' && aasMasterCount_(d2.accounts) <= 1) {
+        return cardJson_({ ok: false, reason: 'last_master' });
+      }
+      acc2.role = nextRole;
+      var s2 = aasSaveAccounts_(d2);
+      return cardJson_({ ok: true, account: aasPublic_(acc2), updated: s2.updated_at });
+    } finally { aasUnlock_(lock2); }
+  }
+
+  if (action === 'adminUpdateAccount') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    var lock3 = aasLock_();
+    try {
+      var d3 = aasReadAccounts_();
+      var acc3 = aasFind_(d3.accounts, body.id);
+      if (!acc3) return cardJson_({ ok: false, reason: 'not_found' });
+      if (body.name != null) acc3.name = String(body.name).trim().slice(0, 40) || acc3.name;
+      if (body.phone != null) acc3.phone = String(body.phone).trim().slice(0, 30);
+      var s3 = aasSaveAccounts_(d3);
+      return cardJson_({ ok: true, account: aasPublic_(acc3), updated: s3.updated_at });
+    } finally { aasUnlock_(lock3); }
+  }
+
+  if (action === 'adminResetPassword') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    if (!aasClientHashOk_(body.password_hash)) return cardJson_({ ok: false, reason: 'bad_password' });
+    var lock4 = aasLock_();
+    try {
+      var d4 = aasReadAccounts_();
+      var acc4 = aasFind_(d4.accounts, body.id);
+      if (!acc4) return cardJson_({ ok: false, reason: 'not_found' });
+      acc4.pass = aasPassHash_(acc4.id, body.password_hash);
+      acc4.must_change = true;
+      acc4.password_changed_at = new Date().toISOString();
+      var s4 = aasSaveAccounts_(d4);
+      return cardJson_({ ok: true, account: aasPublic_(acc4), updated: s4.updated_at });
+    } finally { aasUnlock_(lock4); }
+  }
+
+  if (action === 'adminDeleteAccount') {
+    if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
+    var lock5 = aasLock_();
+    try {
+      var d5 = aasReadAccounts_();
+      var acc5 = aasFind_(d5.accounts, body.id);
+      if (!acc5) return cardJson_({ ok: false, reason: 'not_found' });
+      if (actor.account && String(actor.account.id).toLowerCase() === String(acc5.id).toLowerCase()) {
+        return cardJson_({ ok: false, reason: 'self_delete' });
+      }
+      if (aasRole_(acc5.role) === 'master' && aasMasterCount_(d5.accounts) <= 1) {
+        return cardJson_({ ok: false, reason: 'last_master' });
+      }
+      d5.accounts = d5.accounts.filter(function (a) { return String(a.id).toLowerCase() !== String(acc5.id).toLowerCase(); });
+      var s5 = aasSaveAccounts_(d5);
+      return cardJson_({ ok: true, deleted: acc5.id, count: s5.accounts.length, updated: s5.updated_at });
+    } finally { aasUnlock_(lock5); }
+  }
+
+  if (action === 'adminChangePassword') {
+    var me = actor.account;
+    if (!me) return cardJson_({ ok: false, reason: 'signin_required' });
+    if (!aasClientHashOk_(body.new_hash)) return cardJson_({ ok: false, reason: 'bad_password' });
+    var lock6 = aasLock_();
+    try {
+      var d6 = aasReadAccounts_();
+      var acc6 = aasFind_(d6.accounts, me.id);
+      if (!acc6) return cardJson_({ ok: false, reason: 'not_found' });
+      if (acc6.pass !== aasPassHash_(acc6.id, body.current_hash)) return cardJson_({ ok: false, reason: 'bad_current' });
+      acc6.pass = aasPassHash_(acc6.id, body.new_hash);
+      acc6.must_change = false;
+      acc6.password_changed_at = new Date().toISOString();
+      var s6 = aasSaveAccounts_(d6);
+      return cardJson_({
+        ok: true,
+        account: aasPublic_(acc6),
+        token: aasMintToken_(acc6),
+        expires_at: new Date(Date.now() + AAS_TOKEN_MS).toISOString(),
+        updated: s6.updated_at
+      });
+    } finally { aasUnlock_(lock6); }
+  }
+
+  return cardJson_({ ok: false, reason: 'unknown_action', action: action });
+}
+
+/* ---------------- 로그인 · 세션 ---------------- */
+function aasLogin_(body) {
+  var id = String((body && body.id) || '').trim().toLowerCase();
+  var hash = String((body && body.password_hash) || '').toLowerCase();
+  if (!id || !aasClientHashOk_(hash)) return cardJson_({ ok: false, reason: 'bad_request' });
+  var doc = aasReadAccounts_();
+  if (!doc.exists) return cardJson_({ ok: false, reason: 'no_store' });
+  var acc = aasFind_(doc.accounts, id);
+  if (!acc) return cardJson_({ ok: false, reason: 'bad_login' });
+  if (acc.pass !== aasPassHash_(acc.id, hash)) return cardJson_({ ok: false, reason: 'bad_login' });
+  return cardJson_({
+    ok: true,
+    token: aasMintToken_(acc),
+    expires_at: new Date(Date.now() + AAS_TOKEN_MS).toISOString(),
+    account: aasPublic_(acc)
+  });
+}
+
+function aasSession_(body) {
+  var acc = aasAccountFromToken_(body && body.token);
+  if (!acc) return cardJson_({ ok: false, reason: 'session_expired' });
+  return cardJson_({
+    ok: true,
+    token: body.token,
+    expires_at: aasExpiresAt_(body.token),
+    account: aasPublic_(acc)
+  });
+}
+
+/* 최초 1회 — 계정 파일이 아직 없을 때만 만들 수 있습니다(연동 키 필요). */
+function aasBootstrap_(body) {
+  if (!cardKeyOk_(body && body.key)) return cardJson_({ ok: false, reason: 'unauthorized' });
+  var d = aasReadAccounts_();
+  if (d.exists && d.accounts.length) {
+    return cardJson_({ ok: false, reason: 'already_exists', count: d.accounts.length });
+  }
+  var incoming = (body && body.accounts instanceof Array) ? body.accounts : [];
+  var made = [];
+  for (var i = 0; i < incoming.length; i++) {
+    var a = aasMakeAccount_(incoming[i]);
+    if (a && !aasFind_(made, a.id)) made.push(a);
+  }
+  if (!made.length) {
+    made.push(aasMakeAccount_({
+      id: AAS_DEFAULT_OWNER, name: '김현율', role: 'master', phone: '010-2885-5553', password_hash: AAS_DEFAULT_MASTER
+    }));
+  }
+  if (!aasMasterCount_(made)) made[0].role = 'master';
+  var lock = aasLock_();
+  try {
+    var saved = aasSaveAccounts_({ accounts: made });
+    return cardJson_({ ok: true, count: saved.accounts.length, accounts: saved.accounts.map(aasPublic_), updated: saved.updated_at });
+  } finally { aasUnlock_(lock); }
+}
+
+/* ---------------- doGet 진입부 (토큰이 있을 때만) ---------------- */
+function aasDoGet_(p, cb) {
+  p = p || {};
+  if (!p.token) return null;
+  var acc = aasAccountFromToken_(p.token);
+  if (!acc) return cardOut_({ ok: false, reason: 'session_expired' }, cb);
+  var role = aasRole_(acc.role);
+  var action = String(p.action || '').trim();
+
+  if (action === 'getLeads') {
+    var L = apwReadLeads_();
+    var mine = aasFilterByOwner_(L.leads, acc);
+    return cardOut_({
+      ok: true, updated: L.updated_at || '', count: mine.length,
+      owner_only: role !== 'master', owner_id: String(acc.id),
+      leads: mine
+    }, cb);
+  }
+
+  if (action === 'getWaitlist' || action === 'getWaitlistAll') {
+    var W = apwReadCustomers_();
+    var cMine = aasFilterByOwner_(W.customers, acc);
+    if (action === 'getWaitlist') {
+      return cardOut_({ ok: true, updated: W.updated_at || '', count: cMine.length, owner_only: role !== 'master', customers: cMine }, cb);
+    }
+    var L2 = apwReadLeads_();
+    var lMine = aasFilterByOwner_(L2.leads, acc);
+    return cardOut_({
+      ok: true,
+      owner_only: role !== 'master',
+      leads: { updated_at: L2.updated_at || '', count: lMine.length, leads: lMine },
+      customers: { updated_at: W.updated_at || '', count: cMine.length, customers: cMine }
+    }, cb);
+  }
+
+  if (action === 'getOwnerContacts') {
+    if (role === 'consultant') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
+    var file = ownerContactsFile_();
+    if (!file) {
+      return cardOut_({
+        ok: true, updated: '', count: 0, fileId: '',
+        data: { schema: 'ap-owner-contacts/1', updated_at: '', contacts: [] }
+      }, cb);
+    }
+    var json = null;
+    try { json = JSON.parse(file.getBlob().getDataAsString('UTF-8')); }
+    catch (err) { return cardOut_({ ok: false, reason: 'bad_json' }, cb); }
+    var list = (json && json.contacts) || [];
+    return cardOut_({ ok: true, updated: file.getLastUpdated().toISOString(), count: list.length, fileId: file.getId(), data: json }, cb);
+  }
+
+  if (action === 'getSell') {
+    if (role === 'consultant') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
+    return cardOut_(apwGetSellResponse_(), cb);
+  }
+
+  if (action === 'getBlogDrafts' || action === 'getBlogImage' || action === 'getAdminAccessLogs' || action === 'getBranches') {
+    if (role !== 'master') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
+    return null;   // 아래 기존(연동 키) 처리로 넘깁니다.
+  }
+
+  return null;
+}
+
+/* 점주 연락처 DB 저장 — 컨설턴트 차단 · 관리자(manager)는 삭제 차단 */
+function aasOwnerPostGate_(body) {
+  body = body || {};
+  if (!body.token) return null;                 // 예전 연동 키 경로
+  var acc = aasAccountFromToken_(body.token);
+  if (!acc) return cardJson_({ ok: false, reason: 'session_expired' });
+  var role = aasRole_(acc.role);
+  if (role === 'consultant') return cardJson_({ ok: false, reason: 'forbidden_role' });
+  if (role === 'master') return null;
+
+  var json = body.data || {};
+  var incoming = (json.contacts instanceof Array) ? json.contacts : [];
+  var have = {};
+  for (var i = 0; i < incoming.length; i++) {
+    if (incoming[i] && incoming[i].id) have[String(incoming[i].id)] = true;
+  }
+  var file = aasFileOrNull_('ap-owner-contacts.json');
+  if (!file) return null;
+  var old = null;
+  try { old = JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (err) { old = null; }
+  var list = (old && old.contacts) || [];
+  for (var j = 0; j < list.length; j++) {
+    var id = list[j] && list[j].id;
+    if (id && !have[String(id)]) return cardJson_({ ok: false, reason: 'forbidden_delete', id: String(id) });
+  }
+  return null;
+}
+
+function aasFileOrNull_(name) { return aasDriveFile_(name); }

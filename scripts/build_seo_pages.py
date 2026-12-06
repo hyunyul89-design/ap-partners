@@ -3656,7 +3656,8 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
     return html_out
 
 
-def build_region_index(rgs: list, brand_links: list, as_of: str, total: int) -> str:
+def build_region_index(rgs: list, brand_links: list, as_of: str, total: int,
+                       areas: list | None = None) -> str:
     hub_count = sum(1 for rg in rgs for du in rg["units"] if du["unit"] != rg["region"]) + len(rgs)
     canonical = f"{BASE_URL}/regions/index.html"
     title = "지역별 점포 찾기 — 시·도·구·시 프랜차이즈 양도양수 시세 | 에이피파트너"
@@ -3768,6 +3769,7 @@ def build_region_index(rgs: list, brand_links: list, as_of: str, total: int) -> 
       {''.join(district_blocks)}
       <h2>권리금 구성과 임대 조건</h2>
       {cost_basis_html([L for rg in rgs for L in rg['items']])}
+      {f'<p class="sx-more"><a href="../areas/index.html">지역+브랜드 점포 {len(areas)}개 조합 바로 보기 →</a></p>' if areas else ''}
       <h2>자주 묻는 질문</h2>
       {hub_faq_html(faqs)}
       <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a> · <a href="../brands/index.html">브랜드별 보기 →</a></p>
@@ -4755,7 +4757,8 @@ def main() -> int:
                 L, brand_links, items, today)
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
-    outputs[REGIONS_DIR / "index.html"] = build_region_index(rgs, brand_links, today, len(listings))
+    outputs[REGIONS_DIR / "index.html"] = build_region_index(
+        rgs, brand_links, today, len(listings), areas)
     for rg in rgs:
         outputs[REGIONS_DIR / f"{rg['slug']}.html"] = build_region_page(
             rg, rgs, brand_links, today, len(listings), area_by_region.get(rg["region"], []))
