@@ -3994,9 +3994,11 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
     cheapest = items[0]
 
     title = f"{label} {brand} 양도양수 매물 | 에이피파트너"
+    no_prem_note = f"무권리 {st['no_premium']}곳 포함" if st["no_premium"] else ""
     description = (
         f"{label}에서 현장 실사를 마친 {brand} 양도양수 점포 {n}곳. "
-        f"권리금은 {area_premium_range(st)}, 월 매출은 {range_label(st['sales_min'], st['sales_max'])}, "
+        f"권리금은 {area_premium_range(st)}{f'({no_prem_note})' if no_prem_note else ''}, "
+        f"월 매출은 {range_label(st['sales_min'], st['sales_max'])}, "
         f"예상 순수익은 월 약 {fmt_manwon(st['profit_med'])}입니다. 규모와 상권을 정리했습니다. {as_of} 기준."
     )
     keywords = ",".join(unique([
@@ -4106,7 +4108,7 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
       <p class="eyebrow light"><span class="eyebrow-line"></span>AREA · {esc(label)}</p>
       <h1>{esc(label)} {esc(brand)} 양도양수<br /><em>실사 점포 {n}곳 · 권리금 시세</em></h1>
       <p class="sx-lead">{esc(label)}에서 현장 실사를 마친 {esc(brand)} 점포 {n}곳을 모았습니다.
-        권리금은 {esc(area_premium_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']) if st['prem_max'] else '무권리')}),
+        권리금은 {esc(area_premium_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']) if st['prem_max'] else '무권리')}{esc(', ' + no_prem_note if no_prem_note else '')}),
         월 평균 매출은 {esc(range_label(st['sales_min'], st['sales_max']))}입니다.
         같은 브랜드라도 상권과 규모에 따라 매출 구조가 달라, 카드에서 조건을 나란히 비교해 보세요. 지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
       {trust_strip_html(total, as_of, count_text=f'{label} {brand} {n}곳')}
