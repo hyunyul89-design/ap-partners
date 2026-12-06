@@ -4392,11 +4392,21 @@ def update_index_store_links(listings: list) -> bool:
         f'\n        <a href="brands/{esc(slug_for(b))}.html">{esc(b)} <b>{n}</b></a>'
         for b, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     )
+    # 휴대폰(768px 이하)에서는 앞 8개만 보이고 나머지는 '브랜드 더보기'로 펼칩니다.
+    # 브랜드 링크는 전부 그대로 남기고 CSS로만 감추므로 SEO 링크는 유지됩니다.
+    more_hidden = max(0, len(counts) - 8)
+    more_html = (
+        f'      <button class="store-index-more" type="button" id="storeIndexMore" '
+        f'aria-expanded="false" aria-controls="storeIndexBrands">'
+        f'브랜드 더보기 (+{more_hidden}개)</button>'
+        if more_hidden else ""
+    )
     block = (
         f'{STORE_START}\n'
         f'    <div class="store-index">\n'
         f'      <p class="store-index-title">점포 상세 페이지 <span class="store-index-count">{len(listings)}</span>곳 · 브랜드별 보기</p>\n'
-        f'      <div class="store-index-brands">{brand_html}\n      </div>\n'
+        f'      <div class="store-index-brands" id="storeIndexBrands">{brand_html}\n      </div>\n'
+        + more_html + '\n'
         f'      <details class="store-index-all">\n'
         f'        <summary>전체 점포 목록 <b>{len(listings)}</b>곳 펼쳐 보기</summary>\n'
         f'        <ul class="store-index-list">{items_html}\n        </ul>\n'

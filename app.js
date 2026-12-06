@@ -4495,6 +4495,60 @@
     });
   }
 
+  /* ---------------- 휴대폰(768px 이하) 접기/더보기 ----------------
+     · 지역별 점포 현황: 지도 카드는 기본 접힘, 토글로 펼침/전기
+     · 브랜드별 보기: 앞 8개만 보이고 '브랜드 더보기'로 나머지 펼침
+     데스크톱(769px 이상)은 CSS로 늘 펼쳐져 있어 상태 클래스가 영향이 없습니다. */
+  var MOBILE_QUERY = '(max-width: 768px)';
+
+  function initCollapsibles() {
+    var layout = $('.region-map-layout');
+    var mapToggle = $('#regionMapToggle');
+    var brandWrap = $('#storeIndexBrands');
+    var brandToggle = $('#storeIndexMore');
+    var setMapOpen = function () {};
+    var setBrandsOpen = function () {};
+
+    if (layout && mapToggle) {
+      setMapOpen = function (open) {
+        layout.classList.toggle('is-map-collapsed', !open);
+        mapToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        mapToggle.textContent = open ? '🗺️ 전국 지도 접기' : '🗺️ 전국 지도 보기';
+      };
+      setMapOpen(false);
+      mapToggle.addEventListener('click', function () {
+        setMapOpen(layout.classList.contains('is-map-collapsed'));
+      });
+    }
+
+    if (brandWrap && brandToggle) {
+      var hiddenBrands = Math.max(0, brandWrap.querySelectorAll('a').length - 8);
+      setBrandsOpen = function (open) {
+        brandWrap.classList.toggle('is-open', open);
+        brandToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        brandToggle.textContent = open
+          ? '브랜드 접기'
+          : '브랜드 더보기 (+' + hiddenBrands + '개)';
+      };
+      setBrandsOpen(false);
+      brandToggle.addEventListener('click', function () {
+        setBrandsOpen(!brandWrap.classList.contains('is-open'));
+      });
+    }
+
+    /* 화면 폭이 바뀌어도 모바일에서는 늘 접힌 상태로 시작하게 맞춥니다. */
+    if (window.matchMedia) {
+      var mq = window.matchMedia(MOBILE_QUERY);
+      var onChange = function (e) {
+        if (e.matches) return;
+        setMapOpen(false);
+        setBrandsOpen(false);
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+  }
+
   /* ---------------- 하단 상담 폼 (매장 인수 / 내 매장 매각) ----------------
      인수는 기존 4항목 게이트와 같은 type:'lead' 페이로드,
      매각은 기존 양도 의뢰와 같은 type:'sell_request' 페이로드를 그대로 보냅니다.
@@ -4838,6 +4892,7 @@
     initConsultFloat();
     initQuickChips();
     initRegionBoard();
+    initCollapsibles();
     initApplyForm();
     initPwa();
 

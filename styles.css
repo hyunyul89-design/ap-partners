@@ -3645,3 +3645,66 @@ body { background: var(--page); color: #334155; }
   #quickChips::-webkit-scrollbar { display: none; }
   #quickChips .quick-chip { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* ==========================================================================
+   2026-12-06 — 휴대폰(768px 이하) 접기/더보기 2종
+   · 지역별 점포 현황: 지도는 기본 접힘, 바로 위 토글을 누르면 펼침
+   · 하단 브랜드별 보기: 앞 8개만 보이고 '브랜드 더보기'로 나머지 펼침
+   · 데스크톱(769px 이상)은 지도·브랜드 링크가 지금처럼 모두 펼쳐져 보입니다.
+   ========================================================================== */
+.region-map-toggle,
+.store-index-more { display: none; }
+
+@media (max-width: 768px) {
+  .region-map-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 2px;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: #16243C;
+    background: #F5F8FC;
+    border: 1px solid #E3E8F0;
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .region-map-toggle:active { background: #EAEFF7; }
+  .region-map-toggle:focus-visible { outline: 2px solid var(--gold, #C8A45D); outline-offset: 2px; }
+  /* 접힌 상태에서는 지도 카드만 감춥니다. 지역 숫자 버튼·지역 허브 링크는 그대로 보입니다. */
+  .region-map-layout.is-map-collapsed .region-map-card { display: none; }
+  .region-map-layout { gap: 14px; }
+  .region-map-layout.is-map-collapsed { gap: 10px; }
+
+  .store-index-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 4px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: #33445E;
+    background: #fff;
+    border: 1px solid #DCE2EA;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .store-index-more::after { content: "▾"; font-size: 10px; color: #8A94A6; }
+  .store-index-more[aria-expanded="true"]::after { content: "▴"; }
+  .store-index-more:active { background: #F4F7FB; }
+  .store-index-more:focus-visible { outline: 2px solid var(--gold, #C8A45D); outline-offset: 2px; }
+  /* 9번째 브랜드 링크부터는 접힌 상태에서만 감춥니다(DOM에는 그대로 남김 — SEO 유지). */
+  .store-index-brands:not(.is-open) a:nth-child(n+9) { display: none; }
+}

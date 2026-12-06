@@ -33,7 +33,7 @@
 <meta name="twitter:title" content="프랜차이즈 양도양수 창업 · 실사 매장 152곳 비교 | 에이피파트너" />
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 권리금·월 매출·예상 순수익 비교, 1:1 상담." />
 <meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png?v=2026120656" />
-<link rel="stylesheet" href="styles.css?v=2026120656" />
+<link rel="stylesheet" href="styles.css?v=2026120657" />
 <link rel="stylesheet" href="assets/brand-colors.css?v=2026120656" />
 <script src="track.js?v=2026120656" defer></script>
 <script type="application/ld+json">
@@ -319,8 +319,9 @@
           <p class="region-board-title">지역별 점포 현황</p>
           <p class="region-board-note">지도나 지역 이름을 누르면 아래 목록이 그 지역으로 좁혀집니다.</p>
         </div>
-        <div class="region-map-layout">
-          <div class="region-map-card">
+        <div class="region-map-layout is-map-collapsed">
+          <button class="region-map-toggle" type="button" id="regionMapToggle" aria-expanded="false" aria-controls="regionMapCard">🗺️ 전국 지도 보기</button>
+          <div class="region-map-card" id="regionMapCard">
 <svg class="region-map" viewBox="0 0 340 609.1" aria-hidden="true" focusable="false">
 <g class="map-region" data-region="서울">
 <path class="mr-shape" d="M84 122l3 -5 4 3 2 -1 3 -1 0 -6 4 -2 2 4 1 -1 -1 -2 4 -5 3 1 3 -1 1 1 -1 5 2 0 1 5 -2 2 0 3 7 -3 0 2 0 2 -1 0 -2 4 2 1 -2 3 -4 2 -3 3 -1 0 -2 -1 1 -2 -3 0 0 -1 -4 3 -2 0 -1 -1 -2 1 -4 -6 -2 2 -2 0 0 -2 1 -4 -1 -1 -4 -2z"/>
@@ -421,7 +422,7 @@
       <!-- SEO:STORE-LINKS:START -->
     <div class="store-index">
       <p class="store-index-title">점포 상세 페이지 <span class="store-index-count">152</span>곳 · 브랜드별 보기</p>
-      <div class="store-index-brands">
+      <div class="store-index-brands" id="storeIndexBrands">
         <a href="brands/mega-coffee.html">메가커피 <b>38</b></a>
         <a href="brands/compose-coffee.html">컴포즈커피 <b>21</b></a>
         <a href="brands/twosome.html">투썸플레이스 <b>12</b></a>
@@ -453,6 +454,7 @@
         <a href="brands/jeonggwanjang.html">정관장 <b>1</b></a>
         <a href="brands/hasamdong-coffee.html">하삼동커피 <b>1</b></a>
       </div>
+      <button class="store-index-more" type="button" id="storeIndexMore" aria-expanded="false" aria-controls="storeIndexBrands">브랜드 더보기 (+22개)</button>
       <details class="store-index-all">
         <summary>전체 점포 목록 <b>152</b>곳 펼쳐 보기</summary>
         <ul class="store-index-list">
@@ -2166,6 +2168,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026120656"></script>
+<script src="app.js?v=2026120657"></script>
 </body>
 </html>
