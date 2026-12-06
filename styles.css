@@ -3269,3 +3269,11 @@ body.compare-on .toast { bottom: 100px; }
 .card-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 1180px) { .consult-float { display: none; } }
 @media (min-width: 1440px) { .consult-float { display: block; } }
+
+/* 데스크톱에서는 히어로 제목을 한 줄로 — 첫 화면에 매물이 더 들어오게 합니다. */
+@media (min-width: 821px) {
+  .hero { padding-top: 26px; }
+  .hero h1 br { display: none; }
+  .section-listings { padding-top: 22px; }
+  .section-head { margin-bottom: 14px; }
+}
