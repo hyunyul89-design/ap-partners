@@ -3,6 +3,9 @@
    styles.css 의 토큰을 그대로 쓰고, 검색 페이지 전용 블록만 sx- 접두사로 둡니다.
    ========================================================================== */
 
+/* 폰 다크 모드 강제 반전 방지 — 검색 페이지도 화이트 톤 유지 */
+:root { color-scheme: light only; }
+
 .btn-outline-navy {
   background: transparent; color: var(--navy); border-color: rgba(15, 30, 54, .22);
 }

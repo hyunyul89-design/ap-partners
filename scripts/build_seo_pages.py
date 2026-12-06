@@ -83,7 +83,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120607 — 상단 히어로 화이트·아이보리 톤(태블릿 2열), 공개 지역 표기를 시·구 단위로 통일 · 캐시 갱신
 # 2026120604 — 공개 화면 권리금 전용(임대 조건은 잠금 해제 후)·내역서 요청 슬림화·양도 의뢰 미처리/완료 분리 · 캐시 갱신
 # 2026120603 — 상세 모달 하단 2버튼 슬림화(담당자 한 줄 + 전화 상담·내역서 요청 + 카톡 보조 링크) · 캐시 갱신
-ASSET_VERSION = "2026120607"
+ASSET_VERSION = "2026120608"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1329,7 +1329,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026120211"
+BRAND_PHOTO_VER = "2026120608"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
@@ -1556,6 +1556,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light only" />
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}" />
 <meta name="keywords" content="{esc(keywords)}" />
