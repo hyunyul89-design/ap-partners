@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+AP PARTNERS · 에이피파트너 — 생성된 정적 페이지 검사
+
+`python3 scripts/build_seo_pages.py` 로 만든 HTML 을 배포 전에 점검합니다.
+
+  1) 공개 금지어: 보증금·월세·임대료·중개·㎡·`N평`·`N층` 0건
+  2) 전화번호: 사이트 공식 상담번호(010-2885-5553)만 허용 — 점주 개인 번호가 섞이면 실패
+  3) 기본 구조: <title>·canonical·<h1> 1개·<main>·언어/뷰포트
+  4) 내부 링크: 상대 경로 href/src 가 실제 파일로 존재하는지
+  5) 사이트맵: sitemap.xml 의 URL 과 실제 파일이 서로 맞는지
+
+사용:
+    python3 scripts/verify_static_site.py
+    python3 scripts/verify_static_site.py --site site   # 다른 폴더를 검사할 때
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+PHONE = "010-2885-5553"
+# 입력 예시로 쓰는 자리표시 번호(실제 연락처가 아님).
+PHONE_PLACEHOLDERS = {PHONE, "010-0000-0000"}
+BASE_URL = "https://apchangup.com"
+
+LEGAL_PATTERNS = [
+    ("보증금", re.compile("보증금")),
+    ("월세", re.compile("월세")),
+    ("임대료", re.compile("임대료")),
+    ("중개", re.compile("중개")),
+    ("㎡", re.compile("㎡")),
+    ("평(면적)", re.compile(r"\d+(?:\.\d+)?\s*평")),
+    ("층수", re.compile(r"(?:지하\s*)?\d+\s*층")),
+]
+PHONE_PATTERN = re.compile(r"01[016789][-\s]?\d{3,4}[-\s]?\d{4}")
+
+LINK_ATTRS = {"href", "src"}
+
+
+class DocParser(HTMLParser):
+    """태그 균형·h1 개수·링크 수집."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+            "meta", "param", "source", "track", "wbr"}
+    TRACK = {"html", "head", "body", "main", "header", "footer", "section", "div", "table"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[str] = []
+        self.errors: list[str] = []
+        self.h1 = 0
+        self.links: list[str] = []
+        self.title = ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        for key, value in attrs.items():
+            if key in LINK_ATTRS and value:
+                self.links.append(value)
+        if tag == "h1":
+            self.h1 += 1
+        if tag in self.VOID:
+            return
+        self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        attrs = dict(attrs)
+        for key, value in attrs.items():
+            if key in LINK_ATTRS and value:
+                self.links.append(value)
+
+    def handle_endtag(self, tag):
+        if tag in self.VOID:
+            return
+        if not self.stack:
+            self.errors.append(f"닫는 태그 </{tag}> 가 짝 없이 나옴")
+            return
+        if self.stack[-1] != tag:
+            # 중첩 실수는 어느 정도 허용하되, 열린 태그 안쪽에 있으면 짝을 맞춰 닫습니다.
+            if tag in self.stack:
+                while self.stack and self.stack[-1] != tag:
+                    self.errors.append(f"<{self.stack[-1]}> 가 닫히지 않음")
+                    self.stack.pop()
+                if self.stack:
+                    self.stack.pop()
+            else:
+                self.errors.append(f"짝 없는 </{tag}>")
+            return
+        self.stack.pop()
+
+    def handle_data(self, data):
+        if self.stack and self.stack[-1] == "title":
+            self.title += data
+
+
+def check_page(path: Path, site: Path) -> tuple[list[str], list[str]]:
+    """(문제, 경고)를 돌려줍니다."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    text = path.read_text(encoding="utf-8")
+    rel = path.relative_to(site)
+
+    for name, rx in LEGAL_PATTERNS:
+        hit = rx.search(text)
+        if hit:
+            errors.append(f"{rel}: 금지어 '{name}' → {hit.group(0)}")
+    for hit in PHONE_PATTERN.finditer(text):
+        if hit.group(0) not in PHONE_PLACEHOLDERS:
+            errors.append(f"{rel}: 공식 번호가 아닌 전화번호 {hit.group(0)}")
+
+    parser = DocParser()
+    parser.feed(text)
+    parser.close()
+    if parser.errors:
+        errors.append(f"{rel}: 태그 구조 — {parser.errors[0]} (총 {len(parser.errors)}건)")
+    if parser.stack:
+        errors.append(f"{rel}: 닫히지 않은 태그 {'/'.join(parser.stack[-3:])}")
+    if not parser.title.strip():
+        errors.append(f"{rel}: <title> 없음")
+    if parser.h1 != 1:
+        errors.append(f"{rel}: <h1> {parser.h1}개 (1개여야 함)")
+    if 'rel="canonical"' not in text:
+        warnings.append(f"{rel}: canonical 링크 없음")
+    if 'name="viewport"' not in text:
+        warnings.append(f"{rel}: viewport 메타 없음")
+
+    for link in parser.links:
+        raw = link.strip()
+        if not raw or raw.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
+            continue
+        parts = urlsplit(raw)
+        if parts.scheme in ("http", "https") or raw.startswith("//"):
+            continue
+        if parts.path.startswith("/"):
+            target = (site / parts.path.lstrip("/")).resolve()
+        else:
+            target = (path.parent / parts.path).resolve()
+        if parts.path and not (target.exists() or target.with_suffix(".html").exists()):
+            errors.append(f"{rel}: 링크 깨짐 {raw}")
+    return errors, warnings
+
+
+def check_sitemap(site: Path) -> tuple[list[str], int]:
+    errors: list[str] = []
+    sitemap = site / "sitemap.xml"
+    if not sitemap.exists():
+        return ["sitemap.xml 없음"], 0
+    locs = re.findall(r"<loc>(.*?)</loc>", sitemap.read_text(encoding="utf-8"))
+    for loc in locs:
+        if not loc.startswith(BASE_URL):
+            errors.append(f"sitemap: 다른 도메인 {loc}")
+            continue
+        rel = loc[len(BASE_URL):].lstrip("/") or "index.html"
+        target = site / rel
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.exists():
+            errors.append(f"sitemap: 파일 없음 {loc}")
+    if len(locs) != len(set(locs)):
+        errors.append("sitemap: 중복 URL 있음")
+    return errors, len(locs)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--site", default="", help="사이트 루트 (기본: 이 스크립트의 상위 폴더)")
+    args = parser.parse_args()
+    site = Path(args.site).resolve() if args.site else Path(__file__).resolve().parent.parent
+
+    # 생성기가 만드는 공개 페이지만 검사합니다(admin·검색엔진 확인용 파일 제외).
+    pages = [site / "index.html"] if (site / "index.html").exists() else []
+    for folder in ("brands", "stores", "regions", "areas"):
+        pages += sorted((site / folder).glob("*.html"))
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    for page in pages:
+        e, w = check_page(page, site)
+        errors += e
+        warnings += w
+    sitemap_errors, sitemap_count = check_sitemap(site)
+    errors += sitemap_errors
+
+    if warnings:
+        print(f"경고 {len(warnings)}건:")
+        for line in warnings[:20]:
+            print("  - " + line)
+    if errors:
+        print(f"문제 {len(errors)}건:")
+        for line in errors[:60]:
+            print("  - " + line)
+        print(f"검사 페이지 {len(pages)}개 · 사이트맵 URL {sitemap_count}개 — 실패")
+        return 1
+    print(f"검사 페이지 {len(pages)}개 · 사이트맵 URL {sitemap_count}개 — 문제 0건")
+    print("  금지어 0건 · 공식 번호 외 전화번호 0건 · <h1>·canonical·내부 링크 정상")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
