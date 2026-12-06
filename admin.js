@@ -673,18 +673,36 @@
     return nextFreeCode(id, function (c) { return !!used[c]; });
   }
 
-  /* 고유번호 칸 아래 안내 — 내 구간(AP-001~AP-2999)과 다음 번호 */
-  function updateCodeNote() {
+  /* 고유번호 칸 아래 안내 — (지정한) 담당자의 구간과 다음 번호 */
+  function updateCodeNote(accountId) {
     var note = $('#fCodeNote');
     if (!note) return;
     var me = currentAccount();
-    var id = (me && me.id) || DEFAULT_CONSULTANT_ID;
+    var id = accountId || (me && me.id) || DEFAULT_CONSULTANT_ID;
     var acc = findAccount(id);
     var start = codeStartOf(id);
     var end = start + CODE_SPAN - 2;
     var who = (acc && acc.name) || id;
+    var next = nextCode(id) || '-';
     note.innerHTML = '<b>' + esc(who) + '</b> 담당 번호대 <b>' + esc(formatCode(start)) + ' ~ ' + esc(formatCode(end)) +
-      '</b> · 다음 번호 <b>' + esc(nextCode(id) || '-') + '</b>';
+      '</b> · 다음 번호 <b>' + esc(next) + '</b>' +
+      (id !== ((me && me.id) || '') ? ' <span>(이 담당자 매물로 등록됩니다)</span>' : '');
+  }
+
+  /* 새 매장 폼에서 고른 담당자 — 최종관리자는 드롭다운, 그 외는 본인 */
+  function formConsultantId() {
+    var me = currentAccount();
+    if (!isMaster()) return (me && me.id) || DEFAULT_CONSULTANT_ID;
+    var v = val('#fConsultant');
+    return v || (me && me.id) || DEFAULT_CONSULTANT_ID;
+  }
+
+  /* 최종관리자가 담당자를 바꾸면, 번호를 아직 안 고쳤을 때 그 담당자의 다음 번호로 바꿉니다. */
+  function syncCodeWithConsultant() {
+    var field = $('#fCode');
+    if (!field) return;
+    if (field.getAttribute('data-auto') === '1') field.value = nextCode(formConsultantId());
+    updateCodeNote(formConsultantId());
   }
 
   /* '1층 · 12평 · 테이크아웃 중심' 같은 기존 문자열에서 층수·평수·나머지를 나눈다. */
@@ -1994,7 +2012,6 @@
          같은 담당자·같은 지점명 중복 체크를 할지 판단합니다. */
       $('#fCode').value = nextCode();
       $('#fCode').setAttribute('data-auto', '1');
-      updateCodeNote();
       ['#fDistrict', '#fBrand', '#fNote', '#fFloor', '#fPyeong', '#fDeposit', '#fPremium',
         '#fSales', '#fProfit', '#fMat', '#fLabor', '#fFixed', '#fEtc', '#fCheckNote', '#fPoints']
         .forEach(function (id) { var el = $(id); if (el) el.value = ''; });
@@ -2007,8 +2024,7 @@
       $('#fCategory').value = ['카페', '디저트', '음식점', '패스트푸드', '치킨', '판매·서비스'].indexOf(L.category) !== -1 ? L.category : '기타';
       $('#fPrivate').value = L.private_only ? 'Y' : 'N';
       $('#fCode').value = codeOf(L);
-      $('#fCode').removeAttribute('data-auto');
-      $('#fDistrict').value = L.district || '';
+      $('#fCode').removeAttribute('data-auto');      $('#fDistrict').value = L.district || '';
       $('#fBrand').value = L.brand || '';
       /* 매장 규모: 층수·평수 칸에 나눠 넣고, 기존 문자열의 나머지 설명은 한줄평으로 옮긴다. */
       var sp = specParts(L);
@@ -2040,6 +2056,8 @@
     updateTotals();
     updateSpecPreview();
     renderConsultantField(L);
+    /* 새 등록일 때만 번호대 안내 — 수정은 번호가 이미 고정 */
+    if (L) { var cn = $('#fCodeNote'); if (cn) cn.innerHTML = ''; } else { updateCodeNote(formConsultantId()); }
     clearFormCard();
     var branchInput = $('#fBranch');
     if (branchInput) branchInput.value = L ? branchOf(L) : '';
@@ -2216,6 +2234,9 @@
     if (codeInput) {
       codeInput.addEventListener('input', function () { codeInput.removeAttribute('data-auto'); });
     }
+    /* 최종관리자가 담당자를 바꾸면 자동 번호도 그 담당자 구간으로 */
+    var consPick = $('#fConsultant');
+    if (consPick) consPick.addEventListener('change', syncCodeWithConsultant);
     $('#storeForm').addEventListener('submit', onSaveStore);
   }
 
