@@ -769,7 +769,7 @@
     if (pw) pw.value = '';
     /* 보안: 로그인 화면에는 아이디를 미리 채우지 않습니다(직전 아이디 노출 방지). */
     var idEl = $('#adminId');
-    if (idEl && !idEl.value) idEl.value = '';
+    if (idEl) idEl.value = '';
     var remember = $('#loginRemember');
     if (remember) {
       var choice = readStore(REMEMBER_CHOICE_KEY);
