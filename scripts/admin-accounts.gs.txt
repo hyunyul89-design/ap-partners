@@ -38,6 +38,7 @@ var AAS_TOKEN_SALT = 'ap-as-token-2026';
 var AAS_PASS_SALT = 'ap-as-pass-2026';
 var AAS_TOKEN_MS = 30 * 24 * 3600 * 1000;   // 30일
 var AAS_LOCK_MS = 20000;
+var AAS_CODE_SPAN = 3000;                  // 담당자마다 3,000번대 고유번호 구간
 var AAS_DEFAULT_OWNER = 'hyunyul89';
 var AAS_DEFAULT_MASTER = '915956364fe3af76659b5f53bdfbedf3260f1c6d44729a0a31ec139eff18288b';
 
@@ -136,7 +137,67 @@ function aasMasterCount_(list) {
   return n;
 }
 
+/* ---------------- 담당자별 고유번호 구간 (3,000개씩) --------------
+   hyunyul89(0번 슬롯) 1~2999 · 다음 계정 3001~5999 · 그 다음 6001~8999 …
+   계정 객체에 code_start 를 저장해 두므로, 다른 계정을 지우거나 나중에 추가해도
+   기존 계정의 번호대가 밀리지 않습니다. */
+function aasCodeStart_(acc) {
+  var n = parseInt((acc && acc.code_start) || 0, 10);
+  return n > 0 ? n : 0;
+}
+
+function aasFreeCodeStart_(used) {
+  for (var k = 0; k < 999; k++) {
+    var start = 1 + k * AAS_CODE_SPAN;
+    if (!used[start]) return start;
+  }
+  return 1 + 999 * AAS_CODE_SPAN;
+}
+
+/* code_start 가 없는 계정(예전에 만든 계정)에 만든 순서대로 번호대를 붙이고 저장합니다. */
+function aasEnsureCodeStarts_(doc) {
+  if (!doc || !(doc.accounts instanceof Array) || !doc.accounts.length) return doc;
+  var used = {};
+  var i;
+  for (i = 0; i < doc.accounts.length; i++) {
+    var cs = aasCodeStart_(doc.accounts[i]);
+    if (cs) used[cs] = true;
+  }
+  var pending = [];
+  for (i = 0; i < doc.accounts.length; i++) {
+    if (aasCodeStart_(doc.accounts[i])) continue;
+    pending.push({ acc: doc.accounts[i], idx: i, at: String(doc.accounts[i].created_at || '') });
+  }
+  if (!pending.length) return doc;
+  pending.sort(function (a, b) {
+    var at = a.at || '9999', bt = b.at || '9999';
+    if (at !== bt) return at < bt ? -1 : 1;
+    var ad = String(a.acc.id).toLowerCase() === AAS_DEFAULT_OWNER ? 0 : 1;
+    var bd = String(b.acc.id).toLowerCase() === AAS_DEFAULT_OWNER ? 0 : 1;
+    if (ad !== bd) return ad - bd;
+    return a.idx - b.idx;
+  });
+  for (i = 0; i < pending.length; i++) {
+    var start = aasFreeCodeStart_(used);
+    pending[i].acc.code_start = start;
+    used[start] = true;
+  }
+  aasSaveAccounts_(doc);
+  return doc;
+}
+
+/* 계정 목록을 읽고 번호대까지 채워 돌려줍니다. */
+function aasReadAccountsReady_() {
+  var doc = aasReadAccounts_();
+  if (!doc.accounts.length) return doc;
+  for (var i = 0; i < doc.accounts.length; i++) {
+    if (!aasCodeStart_(doc.accounts[i])) return aasEnsureCodeStarts_(doc);
+  }
+  return doc;
+}
+
 function aasPublic_(a) {
+  var start = aasCodeStart_(a);
   return {
     id: String(a.id),
     name: String(a.name || a.id),
@@ -144,7 +205,10 @@ function aasPublic_(a) {
     phone: String(a.phone || ''),
     created_at: a.created_at || '',
     password_changed_at: a.password_changed_at || '',
-    must_change: a.must_change === true
+    must_change: a.must_change === true,
+    /* 담당자별 고유번호 구간(AP-001~ · AP-3001~ · AP-6001~ …) */
+    code_start: start,
+    code_end: start ? start + AAS_CODE_SPAN - 2 : 0
   };
 }
 
@@ -160,6 +224,7 @@ function aasMakeAccount_(raw) {
     role: aasRole_(raw && raw.role),
     phone: String((raw && raw.phone) || '').trim().slice(0, 30),
     pass: aasPassHash_(id, clientHash),
+    code_start: aasCodeStart_(raw),
     created_at: (raw && raw.created_at) || now,
     password_changed_at: now,
     must_change: (raw && raw.must_change) === true
@@ -377,7 +442,7 @@ function aasHandleAction_(body) {
 
   if (action === 'adminAccounts') {
     if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
-    var doc = aasReadAccounts_();
+    var doc = aasReadAccountsReady_();
     return cardJson_({
       ok: true,
       updated: doc.updated_at,
@@ -393,6 +458,15 @@ function aasHandleAction_(body) {
     try {
       var d1 = aasReadAccounts_();
       if (aasFind_(d1.accounts, made.id)) return cardJson_({ ok: false, reason: 'duplicate_id' });
+      aasEnsureCodeStarts_(d1);
+      if (!aasCodeStart_(made)) {
+        var usedStarts = {};
+        for (var ci = 0; ci < d1.accounts.length; ci++) {
+          var cs1 = aasCodeStart_(d1.accounts[ci]);
+          if (cs1) usedStarts[cs1] = true;
+        }
+        made.code_start = aasFreeCodeStart_(usedStarts);
+      }
       d1.accounts.push(made);
       var s1 = aasSaveAccounts_(d1);
       return cardJson_({ ok: true, account: aasPublic_(made), count: s1.accounts.length, updated: s1.updated_at });
@@ -497,7 +571,7 @@ function aasLogin_(body) {
   var id = String((body && body.id) || '').trim().toLowerCase();
   var hash = String((body && body.password_hash) || '').toLowerCase();
   if (!id || !aasClientHashOk_(hash)) return cardJson_({ ok: false, reason: 'bad_request' });
-  var doc = aasReadAccounts_();
+  var doc = aasReadAccountsReady_();
   if (!doc.exists) return cardJson_({ ok: false, reason: 'no_store' });
   var acc = aasFind_(doc.accounts, id);
   if (!acc) return cardJson_({ ok: false, reason: 'bad_login' });

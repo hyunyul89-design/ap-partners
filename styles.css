@@ -1739,6 +1739,10 @@ body.gate-open { overflow: hidden; }
 .owner-chips .chip { border-color: #D6DCE6; }
 .owner-chips .chip[aria-pressed="true"] { background: #1E3A5F; color: #fff; border-color: #1E3A5F; }
 .owner-chips .chip[aria-pressed="true"] b { color: #fff; }
+/* 매장 DB 담당자 칩 (2026-12-06) — 필터 줄 바로 위, 최종관리자는 전체·담당자별, 그 외는 내 매물·전체 매물 */
+.store-owner-chips { margin-top: 0; margin-bottom: 8px; }
+.store-owner-chips[hidden] { display: none; }
+.admin-grid label .field-note .field-note-line { display: block; margin-top: 3px; font-weight: 700; color: #1E3A5F; }
 
 @media (max-width: 1080px) {
   .admin-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }

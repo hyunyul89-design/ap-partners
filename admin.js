@@ -80,8 +80,8 @@
     tabIndex: 0,
     /* 상단 새 문의 알림 띠 — 이번 접속 동안 숨김 여부 */
     alertDismissed: false,
-    /* 매장 DB 필터 */
-    storeFilters: { q: '', region: '', category: '', status: '', consultant: '' },
+    /* 매장 DB 필터 — mine: null(자동) | true(내 매물) | false(전체 매물). 최종관리자는 consultant 칩을 씁니다. */
+    storeFilters: { q: '', region: '', category: '', status: '', consultant: '', mine: null },
     /* 텔레그램 알림의 admin.html?id=AP-xxx 딥링크 */
     deepCode: '',
     /* 물건카드: 고유번호별 조회 결과 캐시 · 모달 상태 · 새 매장 폼에서 고른 이미지 */
@@ -249,7 +249,9 @@
       password_hash: String(a.password_hash || '').toLowerCase(),
       created_at: a.created_at || '',
       password_changed_at: a.password_changed_at || '',
-      must_change: a.must_change === true
+      must_change: a.must_change === true,
+      /* 3,000번대 고유번호 구간의 시작값(1 · 3001 · 6001 …) — 서버가 저장·반환 */
+      code_start: Number(a.code_start) || 0
     };
   }
 
@@ -275,7 +277,7 @@
     writeStore(ACCOUNTS_CACHE_KEY, JSON.stringify({
       version: 'admin-accounts-2',
       updated_at: new Date().toISOString(),
-      accounts: (list || []).map(function (a) { return { id: a.id, name: a.name, role: a.role, phone: a.phone || '', created_at: a.created_at || '', password_changed_at: a.password_changed_at || '', must_change: a.must_change === true }; })
+      accounts: (list || []).map(function (a) { return { id: a.id, name: a.name, role: a.role, phone: a.phone || '', created_at: a.created_at || '', password_changed_at: a.password_changed_at || '', must_change: a.must_change === true, code_start: Number(a.code_start) || 0 }; })
     }));
     return true;
   }
@@ -571,37 +573,85 @@
     return [f, p ? p + '평' : ''].filter(Boolean).join(' · ');
   }
 
-  /* ---------------- 매물 고유번호 (AP-001 …) ----------------
-     사이트 카드·비교·알림이 쓰는 공개 번호를 관리자에서도 같은 규칙으로 다룹니다. */
+  /* ---------------- 매물 고유번호 (AP-001 … AP-3001 …) ----------------
+     사이트 카드·비교·알림이 쓰는 공개 번호를 관리자에서도 같은 규칙으로 다룹니다.
+     번호는 담당자마다 3,000개씩 구간을 나눠 씁니다(hyunyul89 1~2999 · 다음 담당자 3001~5999 …).
+     1,000 미만은 세 자리(AP-001), 그 이상은 그대로(AP-3001) 적습니다. */
+  var CODE_SPAN = 3000;
+
+  function formatCode(n) {
+    var num = parseInt(n, 10);
+    if (!(num > 0)) return '';
+    return 'AP-' + (num < 1000 ? ('000' + num).slice(-3) : String(num));
+  }
+
   function normalizeCode(v, fallbackNumber) {
     var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '');
-    var m = s.match(/^AP-?0*([0-9]{1,4})$/);
-    if (m) return 'AP-' + ('000' + m[1]).slice(-3);
-    m = s.match(/^0*([0-9]{1,4})$/);
-    if (m) return 'AP-' + ('000' + m[1]).slice(-3);
-    var n = Number(fallbackNumber);
-    if (!(n > 0)) return '';
-    return 'AP-' + ('000' + n).slice(-3);
+    var m = s.match(/^AP-?0*([0-9]{1,5})$/);
+    if (m) return formatCode(m[1]);
+    m = s.match(/^0*([0-9]{1,5})$/);
+    if (m) return formatCode(m[1]);
+    return formatCode(fallbackNumber);
   }
 
   function codeOf(L, index) {
     if (!L) return '';
     var fromData = normalizeCode(L.code);
     if (fromData) return fromData;
-    var idm = String(L.id || '').match(/([0-9]{1,4})$/);
+    var idm = String(L.id || '').match(/([0-9]{1,5})$/);
     return normalizeCode('', idm ? Number(idm[1]) : index);
   }
 
-  function codeSeq() {
-    var max = 0;
-    state.listings.forEach(function (L) {
-      var m = String(codeOf(L)).match(/([0-9]+)$/);
-      if (m) max = Math.max(max, Number(m[1]));
-    });
-    return max + 1;
+  /* 계정의 번호 구간 시작값 — 서버가 준 code_start 가 있으면 그 값,
+     없으면(서버 반영 전) 계정 목록 순서(만든 순)으로 1 · 3001 · 6001 … 을 씁니다. */
+  function codeStartOf(idOrAccount) {
+    var id = String(((idOrAccount && typeof idOrAccount === 'object') ? idOrAccount.id : idOrAccount) || '').toLowerCase();
+    var list = readAccounts();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id || '').toLowerCase() !== id) continue;
+      var stored = Number(list[i].code_start);
+      if (stored > 0) return stored;
+      return 1 + i * CODE_SPAN;
+    }
+    /* 목록에 없는 계정이면 마지막 다음 구간을 빈 번호대로 씁니다. */
+    return 1 + list.length * CODE_SPAN;
   }
 
-  function nextCode() { return normalizeCode('', codeSeq()); }
+  /* 구간 안에서 가장 낮은 빈 번호 — 구간을 다 채우면 다음 3,000번대 구간으로 넘어갑니다. */
+  function nextFreeCode(startId, isUsed) {
+    var start = codeStartOf(startId);
+    for (var block = 0; block < 40; block++) {
+      var s = start + block * CODE_SPAN;
+      for (var n = s; n < s + CODE_SPAN; n++) {
+        var code = formatCode(n);
+        if (!isUsed(code)) return code;
+      }
+    }
+    return '';
+  }
+
+  /* `+ 새 매장 등록`이 채울 다음 번호 — 로그인한 담당자의 구간 기준 */
+  function nextCode(accountId) {
+    var used = {};
+    state.listings.forEach(function (L) { var c = codeOf(L); if (c) used[c] = true; });
+    var me = currentAccount();
+    var id = accountId || (me && me.id) || DEFAULT_CONSULTANT_ID;
+    return nextFreeCode(id, function (c) { return !!used[c]; });
+  }
+
+  /* 고유번호 칸 아래 안내 — 내 구간(AP-001~AP-2999)과 다음 번호 */
+  function updateCodeNote() {
+    var note = $('#fCodeNote');
+    if (!note) return;
+    var me = currentAccount();
+    var id = (me && me.id) || DEFAULT_CONSULTANT_ID;
+    var acc = findAccount(id);
+    var start = codeStartOf(id);
+    var end = start + CODE_SPAN - 2;
+    var who = (acc && acc.name) || id;
+    note.innerHTML = '<b>' + esc(who) + '</b> 담당 번호대 <b>' + esc(formatCode(start)) + ' ~ ' + esc(formatCode(end)) +
+      '</b> · 다음 번호 <b>' + esc(nextCode(id) || '-') + '</b>';
+  }
 
   /* '1층 · 12평 · 테이크아웃 중심' 같은 기존 문자열에서 층수·평수·나머지를 나눈다. */
   function specParts(L) {
@@ -1377,7 +1427,9 @@
     var newCnt = state.leads.filter(function (l) { return (state.leadStatus[l.lead_id] || 'new') === 'new'; }).length;
     $('#statNew').innerHTML = newCnt + '<small>건</small>';
     $('#statSell').innerHTML = state.sell.length + '<small>건</small>';
-    $('#tabStoreCount').textContent = String(state.listings.length);
+    $('#tabStoreCount').textContent = String(isMaster() ? state.listings.length : state.listings.filter(function (L) {
+      return String(consultantOf(L).id).toLowerCase() === String((currentAccount() || {}).id || '').toLowerCase();
+    }).length);
     $('#tabLeadCount').textContent = String(state.leads.length);
     $('#tabSellCount').textContent = String(sellCountOf('open'));
     var wlCount = $('#tabWaitlistCount');
@@ -1851,6 +1903,16 @@
     /* 점주 DB 전체 내려받기(CSV)는 최종관리자만 */
     var ocsv = $('#btnOwnerCsv');
     if (ocsv) ocsv.hidden = !isMaster();
+    /* 매장 DB 담당자 칩 — 최종관리자는 전체/담당자별, 그 외는 내 매물/전체 매물 전환 */
+    var chips = $('#storeOwnerChips');
+    if (chips) chips.hidden = false;
+    /* 담당 컨설턴트 드롭다운은 최종관리자 전용 — 일반 관리자·컨설턴트는 위 칩으로 바꿉니다. */
+    var consSel = $('#storeFilterConsultant');
+    if (consSel && consSel.parentElement) consSel.parentElement.hidden = !isMaster();
+    if (!isMaster()) {
+      state.storeFilters.consultant = '';
+      if (state.storeFilters.mine === null) state.storeFilters.mine = true;
+    }
   }
 
   function initTabs() {
@@ -1882,6 +1944,7 @@
          같은 담당자·같은 지점명 중복 체크를 할지 판단합니다. */
       $('#fCode').value = nextCode();
       $('#fCode').setAttribute('data-auto', '1');
+      updateCodeNote();
       ['#fDistrict', '#fBrand', '#fNote', '#fFloor', '#fPyeong', '#fDeposit', '#fPremium',
         '#fSales', '#fProfit', '#fMat', '#fLabor', '#fFixed', '#fEtc', '#fCheckNote', '#fPoints']
         .forEach(function (id) { var el = $(id); if (el) el.value = ''; });
@@ -2881,7 +2944,6 @@
     var seen = {};
     var usedCodes = {};
     state.listings.forEach(function (L) { var c = codeOf(L); if (c) usedCodes[c] = true; });
-    var seq = codeSeq();
     var bulkMe = currentAccount();
     var bulkOwnerId = (bulkMe && bulkMe.id) || DEFAULT_CONSULTANT_ID;
     /* 같은 파일 안에서 같은 지점명이 다시 나오면 앞 행이 등록·업데이트한 매장을 대상으로 삼습니다. */
@@ -2915,9 +2977,7 @@
         rowCode = '';
       }
       if (!rowCode) {
-        while (usedCodes[normalizeCode('', seq)]) seq++;
-        rowCode = normalizeCode('', seq);
-        seq++;
+        rowCode = nextFreeCode(bulkOwnerId, function (c) { return !!usedCodes[c]; });
         if (!row.listing.code) row.notes.push('고유번호 ' + rowCode + '를 자동으로 붙였습니다.');
       }
       usedCodes[rowCode] = true;
@@ -3178,11 +3238,80 @@
     fillFilterSelect($('#storeFilterConsultant'), owners.map(function (o) {
       return { value: o.id, label: consultantLabel(o.name) };
     }), '매장 전체', state.storeFilters.consultant);
+
+    renderStoreOwnerChips();
+  }
+
+  /* 매장 DB 담당자 칩
+     · 최종관리자: 전체 | 김현율 152 | 박상현 0 … (누구 매물인지 바로 걸러 보기)
+     · 관리자·컨설턴트: 내 매물(기본) | 전체 매물 (남의 매물은 참고만, 수정·삭제는 잠금) */
+  function renderStoreOwnerChips() {
+    var box = $('#storeOwnerChips');
+    if (!box) return;
+    var me = currentAccount() || {};
+    var meId = String(me.id || '').toLowerCase();
+    var mineCount = state.listings.filter(function (L) {
+      return String(consultantOf(L).id).toLowerCase() === meId;
+    }).length;
+    var items = [];
+    if (!isMaster()) {
+      var mineView = state.storeFilters.mine !== false;
+      items = [
+        { key: 'mine', label: '내 매물', n: mineCount },
+        { key: 'all', label: '전체 매물', n: state.listings.length }
+      ];
+      box.hidden = false;
+      box.innerHTML = items.map(function (it) {
+        var on = (it.key === 'mine') === mineView;
+        return '<button class="chip" type="button" data-store-owner="' + it.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          esc(it.label) + ' <b>' + it.n + '</b></button>';
+      }).join('');
+      $all('[data-store-owner]', box).forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.storeFilters.mine = b.getAttribute('data-store-owner') === 'mine';
+          if (state.storeFilters.mine) state.storeFilters.consultant = '';
+          renderStores();
+        });
+      });
+      return;
+    }
+    /* 최종관리자 — 계정별 건수 (계정이 아닌 담당 이름도 함께) */
+    var counts = {};
+    state.listings.forEach(function (L) {
+      var id = String(consultantOf(L).id).toLowerCase();
+      counts[id] = (counts[id] || 0) + 1;
+    });
+    var owners = consultantOptions();
+    owners.forEach(function (o) {
+      var id = String(o.id).toLowerCase();
+      items.push({ key: id, label: consultantLabel(o.name).replace(/\s*컨설턴트$/, ''), n: counts[id] || 0 });
+    });
+    Object.keys(counts).forEach(function (id) {
+      if (owners.some(function (o) { return String(o.id).toLowerCase() === id; })) return;
+      items.push({ key: id, label: id, n: counts[id] });
+    });
+    var cur = String(state.storeFilters.consultant || '').toLowerCase();
+    box.hidden = false;
+    box.innerHTML =
+      '<button class="chip" type="button" data-store-owner="" aria-pressed="' + (cur ? 'false' : 'true') + '">전체 <b>' + state.listings.length + '</b></button>' +
+      items.map(function (it) {
+        return '<button class="chip" type="button" data-store-owner="' + esc(it.key) + '" aria-pressed="' + (cur === it.key ? 'true' : 'false') + '">' +
+          esc(it.label) + ' <b>' + it.n + '</b></button>';
+      }).join('');
+    $all('[data-store-owner]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.storeFilters.consultant = b.getAttribute('data-store-owner') || '';
+        state.storeFilters.mine = null;
+        renderStores();
+      });
+    });
   }
 
   function filteredListings() {
     var f = state.storeFilters;
     var q = String(f.q || '').toLowerCase();
+    var meId = String((currentAccount() || {}).id || '').toLowerCase();
+    var mineView = !isMaster() && f.mine !== false;
     return state.listings.filter(function (L) {
       if (f.region && String(L.region || '') !== f.region) return false;
       if (f.category && String(L.category || '') !== f.category) return false;
@@ -3192,6 +3321,8 @@
       if (f.status === 'private' && !L.private_only) return false;
       var owner = consultantOf(L);
       if (f.consultant && owner.id !== f.consultant) return false;
+      /* 관리자·컨설턴트는 기본으로 내 담당 매물만 — 전체 매물은 칩으로 전환 */
+      if (mineView && String(owner.id).toLowerCase() !== meId) return false;
       if (q) {
         var hay = [codeOf(L), L.area, L.brand, L.category, L.district, L.area_note, branchOf(L), owner.name]
           .join(' ').toLowerCase();
@@ -3315,9 +3446,23 @@
     renderStoreFilters();
     var list = filteredListings();
     var label = $('#storeCountLabel');
-    if (label) label.textContent = '(' + list.length + '/' + state.listings.length + ')';
+    var mineView = !isMaster() && state.storeFilters.mine !== false;
+    if (label) {
+      label.textContent = mineView
+        ? '(내 매물 ' + list.length + '곳 / 전체 ' + state.listings.length + '곳)'
+        : '(' + list.length + '곳 / 전체 ' + state.listings.length + '곳)';
+    }
     var empty = $('#storeEmpty');
-    if (empty) empty.hidden = list.length > 0;
+    if (empty) {
+      empty.hidden = list.length > 0;
+      if (!empty.hidden) {
+        empty.innerHTML = mineView
+          ? '<strong>내 담당 매물이 아직 없습니다</strong>' +
+            '<p>위의 <b>전체 매물</b> 칩을 누르면 다른 담당자의 매장도 참고할 수 있습니다(수정·삭제는 담당자만). ' +
+            '<b>+ 새 매장 등록</b>으로 첫 매장을 올려 보세요.</p>'
+          : '<strong>조건에 맞는 매장이 없습니다</strong><p>검색어나 필터를 비우면 전체 매장이 다시 보입니다.</p>';
+      }
+    }
     wrap.innerHTML = list.map(storeCardHTML).join('');
     bindStoreCardActions(wrap);
   }
@@ -3401,7 +3546,7 @@
       });
     var reset = $('#storeFilterReset');
     if (reset) reset.addEventListener('click', function () {
-      state.storeFilters = { q: '', region: '', category: '', status: '', consultant: '' };
+      state.storeFilters = { q: '', region: '', category: '', status: '', consultant: '', mine: null };
       if (search) search.value = '';
       renderStores();
     });
@@ -3416,7 +3561,7 @@
     } catch (e) { raw = ''; }
     if (!raw) {
       var h = String(location.hash || '').replace(/^#!?\/?/, '');
-      if (/^(?:ap-?)?[0-9]{1,4}$/i.test(h)) {
+      if (/^(?:ap-?)?[0-9]{1,5}$/i.test(h)) {
         raw = h;
       } else {
         var m = h.match(/(?:^|[&?])id=([A-Za-z0-9%\-]+)/);

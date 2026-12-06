@@ -1640,22 +1640,26 @@
      카드·상세·비교·AI 매칭·텔레그램 알림에 'No. AP-001' 형태로 함께 표시합니다.
      'AP-005' · 'ap5' · '005' 처럼 적어도 같은 번호로 읽습니다.
      ---------------------------------------------------------------------- */
+  function formatCode(n) {
+    var num = parseInt(n, 10);
+    if (!(num > 0)) return '';
+    return 'AP-' + (num < 1000 ? ('000' + num).slice(-3) : String(num));
+  }
+
   function normalizeCode(v, fallbackNumber) {
     var s = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '');
-    var m = s.match(/^AP-?0*([0-9]{1,4})$/);
-    if (m) return 'AP-' + ('000' + m[1]).slice(-3);
-    m = s.match(/^0*([0-9]{1,4})$/);
-    if (m) return 'AP-' + ('000' + m[1]).slice(-3);
-    var n = Number(fallbackNumber);
-    if (!(n > 0)) return '';
-    return 'AP-' + ('000' + n).slice(-3);
+    var m = s.match(/^AP-?0*([0-9]{1,5})$/);
+    if (m) return formatCode(m[1]);
+    m = s.match(/^0*([0-9]{1,5})$/);
+    if (m) return formatCode(m[1]);
+    return formatCode(fallbackNumber);
   }
 
   function codeOf(L, index) {
     if (!L) return '';
     var fromData = normalizeCode(L.code);
     if (fromData) return fromData;
-    var idm = String(L.id || '').match(/([0-9]{1,4})$/);
+    var idm = String(L.id || '').match(/([0-9]{1,5})$/);
     return normalizeCode('', idm ? Number(idm[1]) : index);
   }
 
@@ -4122,7 +4126,7 @@
     } catch (e) { raw = ''; }
     if (!raw) {
       var h = String(location.hash || '').replace(/^#!?\/?/, '');
-      if (/^(?:ap-?)?[0-9]{1,4}$/i.test(h)) {
+      if (/^(?:ap-?)?[0-9]{1,5}$/i.test(h)) {
         raw = h;
       } else {
         var m = h.match(/(?:^|[&?])id=([A-Za-z0-9%\-]+)/);
