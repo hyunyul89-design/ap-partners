@@ -146,11 +146,11 @@
         "label": "2억 3,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "1,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 2,000만 원"
           }
         ]
@@ -242,11 +242,11 @@
         "label": "5,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "3,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2,000만 원"
           }
         ]
@@ -338,11 +338,11 @@
         "label": "2억 6,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "3,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 3,000만 원"
           }
         ]
@@ -433,11 +433,11 @@
         "label": "1억 8,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "3,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "1억 5,000만 원"
           }
         ]
@@ -523,11 +523,11 @@
         "label": "2억 8,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "5,500만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 2,500만 원"
           }
         ]
@@ -631,11 +631,11 @@
         "label": "1억 8,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "7,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "1억 1,000만 원"
           }
         ]
@@ -741,11 +741,11 @@
         "label": "2억 5,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "5,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 원"
           }
         ]
@@ -852,11 +852,11 @@
         "label": "2억 9,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "6,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 3,000만 원"
           }
         ]
@@ -962,11 +962,11 @@
         "label": "3억 5,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "5,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "3억 원"
           }
         ]
@@ -1072,11 +1072,11 @@
         "label": "2억 4,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "5,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "1억 9,000만 원"
           }
         ]
@@ -1185,11 +1185,11 @@
         "label": "2억 7,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "2,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "2억 5,000만 원"
           }
         ]
@@ -1297,11 +1297,11 @@
         "label": "2억 3,000만 원",
         "items": [
           {
-            "label": "점포 예치금",
+            "label": "보증금",
             "value": "5,000만 원"
           },
           {
-            "label": "시설·영업권",
+            "label": "권리금",
             "value": "1억 8,000만 원"
           }
         ]
@@ -1855,7 +1855,7 @@
             gateChipsHTML(LEAD_AREA_CHIPS, 'area', true) +
           '</div>' +
           '<div class="gate-field">' +
-            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>점포 예치금 포함 합계</em></div>' +
+            '<div class="gate-legend"><span class="g-num">03</span><b>가용 예산</b><em>보증금 포함 합계</em></div>' +
             gateChipsHTML(LEAD_BUDGET_CHIPS, 'budget', false) +
           '</div>' +
           '<div class="gate-field">' +
@@ -2377,7 +2377,7 @@
 
     var deposit = stores.map(function (L) {
       var c = costPartsOf(L);
-      return '<td><b>' + esc(c.depositLabel) + '</b><span class="cmp-sub">시설·영업권과 별도</span></td>';
+      return '<td><b>' + esc(c.depositLabel) + '</b><span class="cmp-sub">권리금과 별도</span></td>';
     }).join('');
 
     var sales = stores.map(function (L) {
@@ -2417,8 +2417,8 @@
         '<table class="compare-table">' +
           '<thead>' + head + '</thead>' +
           '<tbody>' +
-            row('시설·영업권', premium) +
-            row('점포 예치금', deposit) +
+            row('권리금', premium) +
+            row('보증금', deposit) +
             row('초기 인수 비용 합계', cost) +
             row('월 평균 매출', sales) +
             row('예상 순수익', profit) +
@@ -2550,7 +2550,7 @@
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>SELL YOUR STORE</p>' +
         '<h3 id="sellTitle">내 매장 양도 의뢰</h3>' +
-        '<p>브랜드·지역·매출·희망 시설·영업권을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
+        '<p>브랜드·지역·매출·희망 권리금을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
       '</div>',
       '<form id="sellForm" novalidate>' +
         '<div class="field-row">' +
@@ -2562,7 +2562,7 @@
         '<div class="field-row">' +
           '<div class="field"><label for="sellSales">월 평균 매출 (만 원) <span class="req">*</span></label>' +
             '<input id="sellSales" type="number" min="0" step="10" inputmode="numeric" placeholder="3200" /></div>' +
-          '<div class="field"><label for="sellPremium">희망 시설·영업권 (만 원) <span class="req">*</span></label>' +
+          '<div class="field"><label for="sellPremium">희망 권리금 (만 원) <span class="req">*</span></label>' +
             '<input id="sellPremium" type="number" min="0" step="10" inputmode="numeric" placeholder="20000" /></div>' +
         '</div>' +
         '<div class="field"><label for="sellPhone">연락처 <span class="req">*</span></label>' +
@@ -2580,7 +2580,7 @@
 
   function sellReceiptHTML(payload) {
     var smsBody = '[에이피파트너 양도 의뢰]\n브랜드: ' + payload.brand + '\n지역: ' + payload.area +
-      '\n월 매출: ' + manwonLabel(payload.monthly_sales_manwon) + '\n희망 시설·영업권: ' + manwonLabel(payload.premium_manwon) +
+      '\n월 매출: ' + manwonLabel(payload.monthly_sales_manwon) + '\n희망 권리금: ' + manwonLabel(payload.premium_manwon) +
       '\n연락처: ' + payload.contact.phone;
     var smsHref = PHONE_SMS + '?body=' + encodeURIComponent(smsBody);
     return modalShell(
@@ -2597,7 +2597,7 @@
           '<div><span>브랜드 / 업종</span><b>' + esc(payload.brand) + '</b></div>' +
           '<div><span>지역</span><b>' + esc(payload.area) + '</b></div>' +
           '<div><span>월 평균 매출</span><b>' + manwonLabel(payload.monthly_sales_manwon) + '</b></div>' +
-          '<div><span>희망 시설·영업권</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
+          '<div><span>희망 권리금</span><b>' + manwonLabel(payload.premium_manwon) + '</b></div>' +
           '<div><span>연락처</span><b>' + esc(payload.contact.phone) + '</b></div>' +
         '</div>' +
         '<div class="receipt-note"><b>다음 단계</b><br />접수 내용은 담당자에게 바로 전달되었습니다. 매출·지출 원자료와 인수 조건의 근거를 함께 확인하며, 아래 <b>전화</b> 또는 <b>문자</b>로 연결하시면 김현율 팀장이 바로 확인합니다.</div>' +
@@ -2665,7 +2665,7 @@
     if (brand.trim().length < 2) problem = '브랜드나 업종을 입력해 주세요.';
     else if (area.trim().length < 2) problem = '지역을 입력해 주세요. (예: 서울 종로구)';
     else if (!(sales > 0)) problem = '월 평균 매출을 만 원 단위로 입력해 주세요.';
-    else if (!(premium > 0)) problem = '희망 시설·영업권 금액을 만 원 단위로 입력해 주세요.';
+    else if (!(premium > 0)) problem = '희망 권리금 금액을 만 원 단위로 입력해 주세요.';
     else if (!/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/.test(phone)) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
     else if (!consent || !consent.checked) problem = '연락처 수집·이용에 동의해 주세요.';
 
@@ -2686,7 +2686,7 @@
       region: area.trim(),
       phone: phone,
       monthly_sales: '월 ' + manwonLabel(sales),
-      key_money: '시설·영업권 ' + manwonLabel(premium),
+      key_money: '권리금 ' + manwonLabel(premium),
       area: area.trim(),
       monthly_sales_manwon: Math.round(sales),
       premium_manwon: Math.round(premium),
@@ -2799,8 +2799,8 @@
   }
 
   /* ---- 초기 인수 비용 나눠 보기 (2026-12-01 현율님 확정) --------------------
-     카드에는 '시설·영업권'과 '점포 예치금'을 나란히 보여 주고, 합계는 보조 한 줄로
-     작게 둡니다. 무권리(시설·영업권 0원)는 0원 옆에 '무권리' 배지를 붙입니다.
+     카드에는 '권리금'과 '보증금'을 나란히 보여 주고, 합계는 보조 한 줄로
+     작게 둡니다. 무권리(권리금 0원)는 0원 옆에 '무권리' 배지를 붙입니다.
      목록의 예산 필터·정렬은 예전처럼 두 금액을 합한 합계 기준입니다. */
   function manwonFromText(text) {
     var s = String(text || '').replace(/[\s,]/g, '');
@@ -2812,14 +2812,14 @@
     return Math.round(total);
   }
 
-  /* listings.json 의 initial_cost.items 에서 점포 예치금·시설·영업권을 뽑아
+  /* listings.json 의 initial_cost.items 에서 보증금·권리금을 뽑아
      금액·표기 문자열을 함께 돌려줍니다. 항목이 비어 있으면 합계에서 역산합니다. */
   function costPartsOf(L) {
     var deposit = null, premium = null;
     ((L.initial_cost && L.initial_cost.items) || []).forEach(function (it) {
       var label = String(it.label || '');
-      if (label.indexOf('예치금') >= 0) deposit = it.value;
-      else if (label.indexOf('시설') >= 0 && label.indexOf('영업권') >= 0) premium = it.value;
+      if (label.indexOf('예치금') >= 0 || label.indexOf('보증금') >= 0) deposit = it.value;
+      else if (label.indexOf('권리금') >= 0 || (label.indexOf('시설') >= 0 && label.indexOf('영업권') >= 0)) premium = it.value;
     });
     var total = Number((L.initial_cost && L.initial_cost.total_manwon) || 0);
     var dMan = deposit !== null ? manwonFromText(deposit) : null;
@@ -2842,17 +2842,17 @@
     return /^https:\/\/www\.youtube\.com\/shorts\/[A-Za-z0-9_-]+$/.test(u) ? u : '';
   }
 
-  /* 카드용 비용 블록 — 시설·영업권(크게) + 점포 예치금, 합계는 보조 한 줄 */
+  /* 카드용 비용 블록 — 권리금(크게) + 보증금, 합계는 보조 한 줄 */
   function cardCostHTML(L) {
     var c = costPartsOf(L);
     return '<div class="card-cost">' +
       '<div class="cost-part is-main">' +
-        '<span class="cost-label">시설·영업권</span>' +
+        '<span class="cost-label">권리금</span>' +
         '<div class="cost-line"><b class="cost-value">' + esc(c.premiumLabel) + '</b>' +
           (c.noPremium ? '<em class="cost-zero">무권리</em>' : '') + '</div>' +
       '</div>' +
       '<div class="cost-part">' +
-        '<span class="cost-label">점포 예치금</span>' +
+        '<span class="cost-label">보증금</span>' +
         '<div class="cost-line"><b class="cost-value">' + esc(c.depositLabel) + '</b></div>' +
       '</div>' +
       '<small class="cost-total">합계 ' + esc(L.initial_cost.label) + '</small>' +
@@ -2873,6 +2873,7 @@
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +
         cardVisualHTML(L, areaShort, spec) +
         '<div class="card-body">' +
+          '<p class="card-loc"><span aria-hidden="true">📍</span> ' + esc(L.area) + '</p>' +
           '<h3 class="card-title">' + esc(L.brand) +
             (L.brand_note ? '<em>· ' + esc(L.brand_note) + '</em>' : '') +
           '</h3>' +
@@ -3189,8 +3190,8 @@
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 추천 매물 상세 보기') + '">' +
         cardVisualHTML(L, areaShort, '') +
         '<div class="card-body">' +
+          '<p class="card-loc"><span aria-hidden="true">📍</span> ' + esc(L.area) + '</p>' +
           '<h3 class="card-title">' + esc(L.brand) +
-            '<em>· ' + esc(L.region) + ' ' + esc(L.district) + '</em>' +
           '</h3>' +
           '<div class="card-figures has-cost">' +
             cardCostHTML(L) +
@@ -3394,7 +3395,7 @@
     return '' +
       '<section class="modal-section">' +
         '<h4>초기 인수 비용 구성</h4>' +
-        '<p class="section-mini">점포 예치금과 시설·영업권을 나누어 표시합니다. 목록의 예산 필터와 정렬은 두 금액을 합한 합계 기준입니다.</p>' +
+        '<p class="section-mini">보증금과 권리금을 나누어 표시합니다. 목록의 예산 필터와 정렬은 두 금액을 합한 합계 기준입니다.</p>' +
         '<div class="cost-list">' + costItems +
           '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
         '</div>' +
@@ -3416,8 +3417,8 @@
         '<ul class="check-list risk-list">' +
           '<li><b>포스·카드 매출 직접 대조</b><br />점주가 정리한 매출 요약이 아니라 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 직접 대조합니다. 취소·환불과 배달앱 정산이 어떻게 잡혀 있는지도 함께 봅니다.</li>' +
           '<li><b>순수익 계산에서 빠진 비용 확인</b><br />점포 사용료·관리비·공과금, 인건비(점주 본인 몫 포함 여부), 재료비, 배달 수수료, 본사 로열티·가맹비가 어디까지 반영됐는지 항목별로 확인합니다.</li>' +
-          '<li><b>점포 예치금·점포 사용료 기준 시점</b><br />두 금액이 어느 시점 기준인지, 인수 뒤 인상되거나 재계약 때 조건이 바뀌는지 확인합니다.</li>' +
-          '<li><b>계약 조건·실제 운영 범위 미확인 항목 점검</b><br />시설·영업권에 포함되는 집기 목록, 본사 승계 조건, 직원 승계와 근무 조건, 영업 허가 형태, 잔여 계약 기간처럼 아직 확인하지 못한 항목을 적어 두고 계약 전에 하나씩 확인합니다.</li>' +
+          '<li><b>보증금·점포 사용료 기준 시점</b><br />두 금액이 어느 시점 기준인지, 인수 뒤 인상되거나 재계약 때 조건이 바뀌는지 확인합니다.</li>' +
+          '<li><b>계약 조건·실제 운영 범위 미확인 항목 점검</b><br />권리금에 포함되는 집기 목록, 본사 승계 조건, 직원 승계와 근무 조건, 영업 허가 형태, 잔여 계약 기간처럼 아직 확인하지 못한 항목을 적어 두고 계약 전에 하나씩 확인합니다.</li>' +
         '</ul>' +
       '</section>' +
       (deals ? '<section class="modal-section"><h4>상담 시 추가 안내</h4><div class="private-list">' + deals + '</div></section>' : '');
@@ -3450,9 +3451,9 @@
         '</div>' +
       '</div>',
       '<div class="summary-tiles">' +
-        '<div class="tile accent"><span>시설·영업권</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
+        '<div class="tile accent"><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
           (cost.noPremium ? '무권리 매장 · ' : '') + '초기 인수 비용 합계 ' + esc(L.initial_cost.label) + '</small></div>' +
-        '<div class="tile"><span>점포 예치금</span><b>' + esc(cost.depositLabel) + '</b><small>시설·영업권과 별도</small></div>' +
+        '<div class="tile"><span>보증금</span><b>' + esc(cost.depositLabel) + '</b><small>권리금과 별도</small></div>' +
         '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
       '</div>' +
@@ -4144,8 +4145,8 @@
           '</div>' +
           '<p class="mini-reason">' + esc(reason) + '</p>' +
           '<div class="mini-figures">' +
-            fig('시설·영업권', costPartsOf(L).premiumLabel) +
-            fig('점포 예치금', costPartsOf(L).depositLabel) +
+            fig('권리금', costPartsOf(L).premiumLabel) +
+            fig('보증금', costPartsOf(L).depositLabel) +
             fig('월 매출', L.monthly_sales.label.replace('월 평균 ', '')) +
             fig('예상 순수익', L.profit.label.replace('월 ', '')) +
           '</div>' +
@@ -4790,9 +4791,9 @@
         ['이름', payload.owner_name],
         ['브랜드 / 지역', (payload.brand || '') + ' · ' + (payload.area || '')],
         ['월 매출', manwonLabel(payload.monthly_sales_manwon)],
-        ['점포 예치금', manwonLabel(payload.deposit_manwon)],
+        ['보증금', manwonLabel(payload.deposit_manwon)],
         ['월 임차료 · 관리비', manwonLabel(rentTotal)],
-        ['희망 시설·영업권', manwonLabel(payload.premium_manwon)],
+        ['희망 권리금', manwonLabel(payload.premium_manwon)],
         ['연락처', payload.contact.phone]
       ];
     } else {
@@ -4857,10 +4858,10 @@
       else if (applyNum('applySellPyeong') === null) problem = '실평수를 숫자로 입력해 주세요.';
       else if (!applyText('applySellFloor')) problem = '층수를 입력해 주세요. (예: 1층)';
       else if (applyNum('applySellSales') === null) problem = '월 매출을 만 원 단위로 입력해 주세요.';
-      else if (applyNum('applySellDeposit') === null) problem = '점포 예치금을 입력해 주세요. (없으면 0)';
+      else if (applyNum('applySellDeposit') === null) problem = '보증금을 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellRent') === null) problem = '월 임차료를 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellMaintenance') === null) problem = '관리비를 입력해 주세요. (없으면 0)';
-      else if (applyNum('applySellPremium') === null) problem = '희망 시설·영업권 금액을 입력해 주세요. (없으면 0)';
+      else if (applyNum('applySellPremium') === null) problem = '희망 권리금 금액을 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellProfit') === null) problem = '월 순수익을 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellLabor') === null) problem = '인건비를 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellMaterial') === null) problem = '재료비 비율(%)을 입력해 주세요. (없으면 0)';
@@ -4916,10 +4917,10 @@
       line('실평수', pyeong + '평');
       line('층수', floor);
       line('월 매출', manwonLabel(sales));
-      line('점포 예치금', manwonLabel(deposit));
+      line('보증금', manwonLabel(deposit));
       line('월 임차료', manwonLabel(rent));
       line('관리비', manwonLabel(maintenance));
-      line('희망 시설·영업권', manwonLabel(premium));
+      line('희망 권리금', manwonLabel(premium));
       line('월 순수익', manwonLabel(profit));
       line('인건비', manwonLabel(labor));
       line('재료비', material + '%');
@@ -4952,7 +4953,7 @@
         area: area,
         phone: phone,
         monthly_sales: '월 ' + manwonLabel(sales),
-        key_money: '시설·영업권 ' + manwonLabel(premium) + ' / 예치금 ' + manwonLabel(deposit) + ' / 월 ' + manwonLabel(rentTotal),
+        key_money: '권리금 ' + manwonLabel(premium) + ' / 보증금 ' + manwonLabel(deposit) + ' / 월 ' + manwonLabel(rentTotal),
         monthly_sales_manwon: Math.round(sales),
         premium_manwon: Math.round(premium),
         deposit_manwon: Math.round(deposit),

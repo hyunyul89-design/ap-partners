@@ -601,7 +601,7 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .card-brand i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .75; }
 .card-region { position: relative; z-index: 1; color: inherit; margin-top: auto; }
 .card-region span { display: block; font-size: 10.5px; letter-spacing: .14em; color: var(--bc-ink-2, rgba(255,255,255,.72)); margin-bottom: 4px; }
-.card-region strong { font-size: 17.5px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; }
+.card-region strong { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.32; text-shadow: 0 2px 12px rgba(0, 0, 0, .75); }
 .card-code {
   font-size: 10.5px; letter-spacing: .08em; font-weight: 700; color: var(--bc-ink, #fff);
   border: 1px solid var(--bc-line, rgba(255,255,255,.3)); background: var(--bc-wash, rgba(255,255,255,.09));
@@ -621,6 +621,13 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 }
 
 .card-body { padding: 18px 20px 18px; display: flex; flex-direction: column; flex: 1; }
+/* 카드 본문 맨 위 지역(주소) 한 줄 — 사진 위 표기와 별개로 목록에서 바로 눈에 들어오게 합니다. */
+.card-loc {
+  display: flex; align-items: center; gap: 4px;
+  margin: 0 0 4px; font-size: 13.5px; font-weight: 700; color: var(--navy);
+  letter-spacing: -.02em; line-height: 1.45; word-break: keep-all;
+}
+.card-loc span { font-size: 12px; line-height: 1; flex: none; }
 .card-title { font-size: 16.5px; font-weight: 600; color: var(--navy); letter-spacing: -0.025em;
   display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 1px; }
 /* 브랜드명과 뒤따르는 지역·설명은 '·' 구분자로 나눈 별도 조각으로 두어 서로 붙어 보이지 않게 합니다. */
@@ -644,8 +651,8 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
 .card-figures b { font-size: 15.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.035em; line-height: 1.32; word-break: keep-all; }
 .card-figures b.gold { color: var(--gold-deep); }
 
-/* 초기 인수 비용 — 시설·영업권과 점포 예치금을 나란히 (2026-12-01)
-   시설·영업권을 크게 앞세우고, 점포 예치금을 바로 옆에, 합계는 보조 한 줄로 둡니다. */
+/* 초기 인수 비용 — 권리금과 보증금을 나란히 (2026-12-01)
+   권리금을 크게 앞세우고, 보증금을 바로 옆에, 합계는 보조 한 줄로 둡니다. */
 .card-figures.has-cost { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 7px; }
 .card-figures > .card-cost {
   grid-column: 1 / -1;
@@ -2674,7 +2681,7 @@ body.compare-on .toast { bottom: 100px; }
 .card-visual.is-photo .card-top,
 .card-visual.is-photo .card-region,
 .card-visual.is-photo .card-badges { position: relative; z-index: 1; }
-.card-visual.is-photo .card-region strong { text-shadow: 0 1px 12px rgba(0, 0, 0, .25); }
+.card-visual.is-photo .card-region strong { text-shadow: 0 2px 12px rgba(0, 0, 0, .78); }
 
 /* 사진 위 흰색 알약 딱지 — 지점 사진이 아닌 '브랜드 참고 이미지'임을 알립니다. */
 .photo-tag {
@@ -2719,7 +2726,8 @@ body.compare-on .toast { bottom: 100px; }
 .reco-track::-webkit-scrollbar { display: none; }
 .reco-card { flex: 0 0 calc((100% - 32px) / 3); scroll-snap-align: start; min-width: 0; }
 .reco-card .card-visual { min-height: 176px; }
-.reco-card .card-region strong { font-size: 16px; }
+.reco-card .card-region strong { font-size: 17px; }
+.reco-card .card-loc { font-size: 12.5px; margin-bottom: 3px; }
 .reco-card .card-body { padding: 15px 16px 15px; }
 .reco-card .card-title { font-size: 15px; }
 .reco-card .card-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
@@ -2804,7 +2812,7 @@ body.compare-on .toast { bottom: 100px; }
 }
 @media (max-width: 640px) {
   .card-visual.is-photo { min-height: 178px; }
-  .card-visual.is-photo .card-region strong { font-size: 16px; }
+  .card-visual.is-photo .card-region strong { font-size: 17px; }
   .section-reco { padding: 32px 0 28px; }
   .reco-head { align-items: flex-start; }
   .reco-head h2 { font-size: 20px; }
