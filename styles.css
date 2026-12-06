@@ -3460,6 +3460,8 @@ body { background: var(--page); color: #334155; }
   -webkit-tap-highlight-color: transparent;
 }
 .region-map .map-region { cursor: pointer; outline: none; }
+.region-map .mr-leader { stroke: #4A6285; stroke-width: .7; stroke-linecap: round; pointer-events: none; }
+.region-map .mr-callout, .region-map .mr-callout .mr-name, .region-map .mr-callout .mr-num { pointer-events: auto; }
 .region-map .mr-shape {
   stroke: #fff; stroke-width: .9; stroke-linejoin: round;
   transition: fill .16s ease;
@@ -3529,7 +3531,7 @@ body { background: var(--page); color: #334155; }
 .region-card:hover { background: #F4F7FB; }
 .region-card .rc-name { font-size: 12.5px; font-weight: 600; color: #3C4658; letter-spacing: -.02em; }
 .region-card .rc-bar { display: block; height: 6px; border-radius: 999px; background: #EDF1F6; overflow: hidden; }
-.region-card .rc-bar-fill { display: block; height: 100%; border-radius: 999px; background: #A8B9D0; transition: width .3s ease; }
+.region-card .rc-bar-fill { display: block; height: 100%; border-radius: 999px; background: #8FA6C4; transition: width .3s ease; }
 .region-card .rc-count { font-size: 13px; font-weight: 700; color: #0F1E36; text-align: right; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .region-card .rc-count em { font-style: normal; font-size: 10.5px; font-weight: 500; color: #8A94A6; margin-left: 1px; }
 .region-card[aria-pressed="true"] { background: #0F1E36; }
