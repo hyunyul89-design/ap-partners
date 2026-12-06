@@ -2294,6 +2294,8 @@ body.compare-on .toast { bottom: 100px; }
 
 /* hidden 속성이 display 규칙에 밀리지 않도록 (권한별 탭 숨김) */
 .admin-tab[hidden] { display: none !important; }
+/* hidden 속성은 항상 숨김 — .btn 의 display 규칙이 덮어쓰지 않도록 (예: 일반 계정의 점주 DB CSV 버튼) */
+.btn[hidden] { display: none !important; }
 
 @media (max-width: 720px) {
   /* 좁은 화면에서는 헤더의 '사이트 보기'를 숨겨 '내 비밀번호' 버튼까지 한 줄에 담습니다. */
