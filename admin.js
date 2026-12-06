@@ -943,6 +943,12 @@
       if (state.deepCode) focusStoreByCode(state.deepCode);
       /* 비공개 지점명·원가는 최종관리자 화면에서만 받습니다(직급이 낮아 권한 안내가 뜨지 않게). */
       if (isMaster()) syncBranchBadges();
+      /* 최종관리자: 계정 목록을 한 번 새로 받아 담당자 칩에 새로 만든 팀원까지 바로 나오게 */
+      if (isMaster()) {
+        refreshAccountsFromServer().then(function (ok) {
+          if (ok) { renderAccounts(); renderStores(); }
+        });
+      }
       /* 📞 점주 연락처 DB 탭 배지·건수를 로그인 직후에도 맞춰 둡니다(관리자 이상 + 연동 키·세션). */
       if (canOwnerDb() && (cardConfig().secret || sessionToken())) ownerLoad(false);
       /* 🛡️ 접속 기록 탭 배지 — 최종관리자이고 연동 키가 있을 때만 미리 받아 둡니다. */
