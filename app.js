@@ -4331,7 +4331,8 @@
     var max = 1;
     keys.forEach(function (r) { if ((counts[r] || 0) > max) max = counts[r]; });
     var html = '<button class="region-card" type="button" data-region="" aria-pressed="false">' +
-      '<span class="rc-name">전체</span><span class="rc-bar" aria-hidden="true"></span>' +
+      '<span class="rc-name">전체</span>' +
+      '<span class="rc-bar" aria-hidden="true"><span class="rc-bar-fill" style="width:100%"></span></span>' +
       '<span class="rc-count">' + total + '<em>곳</em></span></button>';
     html += keys.map(function (r) {
       var c = counts[r] || 0;
