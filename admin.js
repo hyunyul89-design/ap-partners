@@ -1220,6 +1220,8 @@
 
   function sourceLabel(key) {
     if (!key) return '';
+    /* 네이버 블로그 게시글 번호가 utm_source 로 찍힌 경우('blog318972528000')는 읽을 수 있게 바꿉니다. */
+    if (/^blog\d{5,}$/.test(String(key))) return '네이버 블로그(게시글 링크)';
     return SOURCE_LABELS[key] || String(key);
   }
 
