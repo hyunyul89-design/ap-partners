@@ -3460,8 +3460,11 @@ body { background: var(--page); color: #334155; }
   -webkit-tap-highlight-color: transparent;
 }
 .region-map .map-region { cursor: pointer; outline: none; }
-.region-map .mr-leader { stroke: #4A6285; stroke-width: .7; stroke-linecap: round; pointer-events: none; }
+.region-map .mr-leader { stroke: #5C6F8C; stroke-width: .8; stroke-linecap: round; pointer-events: none; }
 .region-map .mr-callout, .region-map .mr-callout .mr-name, .region-map .mr-callout .mr-num { pointer-events: auto; }
+/* 지시선 라벨은 지도 밖 바다 위에 놓이므로 단계 색과 상관없이 진한 글자로 둡니다. */
+.region-map .map-region .mr-callout .mr-name, .region-map .map-region .mr-callout .mr-num { fill: #16243C; }
+.region-map .map-region:hover .mr-callout .mr-name, .region-map .map-region:hover .mr-callout .mr-num { fill: #16243C; }
 .region-map .mr-shape {
   stroke: #fff; stroke-width: .9; stroke-linejoin: round;
   transition: fill .16s ease;
