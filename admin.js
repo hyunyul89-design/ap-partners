@@ -783,10 +783,17 @@
     if (!who) return;
     if (!account) { who.hidden = true; who.textContent = ''; return; }
     who.hidden = false;
-    var role = roleLabel(account.role);
-    /* 좁은 화면에서는 아이디·역할(<em>)을 숨기고 이름만 보입니다. */
-    who.innerHTML = '<b>' + esc(account.name) + '</b><em> · ' + esc(account.id) + ' · ' + esc(role) + '</em>';
-    who.title = account.name + ' · ' + account.id + ' · ' + role;
+    /* 최종관리자만 직급 이름을 봅니다. 그 외에는 모두 '이름 컨설턴트 · 아이디'로 보여
+       본인 화면에서 직급 등급(관리자/컨설턴트) 차이가 드러나지 않게 합니다. */
+    var isM = normalizeRole(account.role) === 'master';
+    var tag = isM ? roleLabel(account.role) : '컨설턴트';
+    if (isM) {
+      who.innerHTML = '<b>' + esc(account.name) + '</b><em> · ' + esc(account.id) + ' · ' + esc(tag) + '</em>';
+      who.title = account.name + ' · ' + account.id + ' · ' + tag;
+    } else {
+      who.innerHTML = '<b>' + esc(account.name) + ' ' + esc(tag) + '</b><em> · ' + esc(account.id) + '</em>';
+      who.title = account.name + ' ' + tag + ' · ' + account.id;
+    }
   }
 
   function enterApp() {
@@ -882,7 +889,7 @@
     setAuthed(account, token);
     if (keep && token) saveRemember(account, token); else clearRemember();
     enterApp();
-    toast(account.name + '님(' + roleLabel(account.role) + ') 관리자 화면을 열었습니다.');
+    toast(account.name + (normalizeRole(account.role) === 'master' ? '님, 관리자 화면을 열었습니다.' : ' 컨설턴트님, 관리자 화면을 열었습니다.'));
     if (account.must_change) {
       toast('아직 최초·임시 비밀번호입니다. 오른쪽 위 "내 비밀번호"에서 바로 바뀌 주세요.');
     }
@@ -1167,7 +1174,7 @@
     var modal = $('#pwModal');
     if (!modal) return;
     var who = $('#pwWho');
-    if (who) who.textContent = me.name + ' · ' + me.id + ' · ' + roleLabel(me.role);
+    if (who) who.textContent = me.name + ' · ' + me.id + ' · ' + (normalizeRole(me.role) === 'master' ? roleLabel(me.role) : '컨설턴트');
     ['#pwCur', '#pwNew', '#pwNew2'].forEach(function (id) { var el = $(id); if (el) el.value = ''; });
     var err = $('#pwError'); if (err) { err.hidden = true; err.textContent = ''; }
     var res = $('#pwResult'); if (res) { res.hidden = true; res.textContent = ''; }
@@ -1787,9 +1794,7 @@
 
   function selectTab(index) {
     if (TABS[index] && !canUseTab(TABS[index])) {
-      toast(TABS[index].roles && TABS[index].roles.indexOf('manager') !== -1
-        ? '이 메뉴는 관리자 이상만 사용할 수 있습니다.'
-        : '이 메뉴는 최종관리자만 사용할 수 있습니다.');
+      toast('이 메뉴를 사용할 권한이 없습니다.');
       index = 0;
     }
     TABS.forEach(function (t, j) {
@@ -1852,7 +1857,7 @@
       var tabEl = $(t.tab);
       if (!tabEl) return;
       tabEl.addEventListener('click', function () {
-        if (!canUseTab(t)) { toast(t.roles && t.roles.indexOf('manager') !== -1 ? '이 메뉴는 관리자 이상만 사용할 수 있습니다.' : '이 메뉴는 최종관리자만 사용할 수 있습니다.'); return; }
+        if (!canUseTab(t)) { toast('이 메뉴를 사용할 권한이 없습니다.'); return; }
         selectTab(i);
       });
     });

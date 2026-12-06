@@ -1142,7 +1142,11 @@
   var OWNER_DEFAULT = { id: 'hyunyul89', name: '김현율' };
   function ownerOfListing(L) {
     if (L && L.consultant_id) {
-      return { id: String(L.consultant_id), name: String(L.consultant_name || L.consultant_id) };
+      return {
+        id: String(L.consultant_id),
+        name: String(L.consultant_name || L.consultant_id),
+        phone: String(L.consultant_phone || '')
+      };
     }
     return OWNER_DEFAULT;
   }
@@ -1197,6 +1201,7 @@
     var owner = ownerOfListing((ctx && (ctx.store || (ctx.stores && ctx.stores[0]))) || null);
     payload.owner_id = owner.id;
     payload.owner_name = owner.name;
+    if (owner.phone) payload.owner_phone = owner.phone;
     if (ctx && ctx.stores && ctx.stores.length) {
       /* 텔레그램 알림에 문의 대상 매물의 고유번호와 관리자 페이지 링크가 실리도록
          문자열마다 '[AP-005] 우지커피 · 서울 서초구 주거상권 (https://…/admin.html?id=AP-005)' 형태로 적고,
@@ -3490,6 +3495,7 @@
         var owner = ownerOfListing(L);
         payload.owner_id = owner.id;
         payload.owner_name = owner.name;
+        if (owner.phone) payload.owner_phone = owner.phone;
         /* 내역서 요청을 마치면 이 기기의 잠금도 함께 풀어, 바로 이 매물의
            임대 조건(보증금)과 세부 지출을 볼 수 있게 합니다. */
         saveLead(payload);

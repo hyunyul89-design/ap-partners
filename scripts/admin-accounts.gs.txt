@@ -208,10 +208,31 @@ function aasActor_(obj) {
   return null;
 }
 
-/* ---------------- 담당자(손님 문의 귀속) ---------------- */
+/* ---------------- 담당자(손님 문의 귀속) ----------------
+   담당자 아이디(owner_id/consultant_id)가 없으면 담당자 상담 전화번호(owner_phone/consultant_phone)로
+   계정을 찾아 연결합니다. 둘 다 없으면 공통 문의 → 최종관리자(hyunyul89). */
+var AAS_PHONE_MAP_CACHE = null;
+function aasPhoneMap_() {
+  if (AAS_PHONE_MAP_CACHE) return AAS_PHONE_MAP_CACHE;
+  var map = {};
+  var list = aasReadAccounts_().accounts;
+  for (var i = 0; i < list.length; i++) {
+    var d = String((list[i] && list[i].phone) || '').replace(/[^0-9]/g, '');
+    if (d) map[d] = String(list[i].id).toLowerCase();
+  }
+  AAS_PHONE_MAP_CACHE = map;
+  return map;
+}
+
 function aasOwnerIdOf_(rec) {
   var id = String((rec && (rec.owner_id || rec.consultant_id)) || '').trim().toLowerCase();
-  return id || AAS_DEFAULT_OWNER;
+  if (id) return id;
+  var phone = String((rec && (rec.owner_phone || rec.consultant_phone)) || '').replace(/[^0-9]/g, '');
+  if (phone) {
+    var map = aasPhoneMap_();
+    if (map[phone]) return map[phone];
+  }
+  return AAS_DEFAULT_OWNER;
 }
 
 function aasOwnerOfLead_(lead) { return aasOwnerIdOf_(lead); }
@@ -309,6 +330,7 @@ function aasHandleAction_(body) {
   if (action === 'adminLogin') return aasLogin_(body);
   if (action === 'adminSession') return aasSession_(body);
   if (action === 'adminBootstrap') return aasBootstrap_(body);
+  if (action === 'adminDevicePassword') return aasDevicePassword_(body);
 
   if (action.indexOf('admin') !== 0) {
     /* 관리자 화면이 세션 토큰으로 보내는 접수 저장·삭제만 역할을 확인합니다.
@@ -320,22 +342,6 @@ function aasHandleAction_(body) {
   var actor = aasActor_(body);
   if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
   if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
-
-  /* 이 기기에 저장된 비밀번호로 서버 계정 비밀번호를 맞춥니다 — 연동 키를 가진 기기(=현율님 PC)만. */
-  if (action === 'adminDevicePassword') {
-    if (actor.kind !== 'key') return cardJson_({ ok: false, reason: 'forbidden_role' });
-    if (!aasClientHashOk_(body.password_hash)) return cardJson_({ ok: false, reason: 'bad_password' });
-    var lockD = aasLock_();
-    try {
-      var dD = aasReadAccounts_();
-      var accD = aasFind_(dD.accounts, body.id);
-      if (!accD) return cardJson_({ ok: false, reason: 'not_found' });
-      accD.pass = aasPassHash_(accD.id, body.password_hash);
-      accD.password_changed_at = new Date().toISOString();
-      aasSaveAccounts_(dD);
-      return cardJson_({ ok: true, account: aasPublic_(accD) });
-    } finally { aasUnlock_(lockD); }
-  }
 
   if (action === 'adminAccounts') {
     if (actor.role !== 'master') return cardJson_({ ok: false, reason: 'forbidden_role' });
@@ -602,3 +608,19 @@ function aasOwnerPostGate_(body) {
 }
 
 function aasFileOrNull_(name) { return aasDriveFile_(name); }
+
+/* 이 기기에 저장된 비밀번호로 서버 계정 비밀번호를 맞춥니다 — 연동 키를 가진 기기(=현율님 PC)만. */
+function aasDevicePassword_(body) {
+  if (!cardKeyOk_(body && body.key)) return cardJson_({ ok: false, reason: 'unauthorized' });
+  if (!aasClientHashOk_(body.password_hash)) return cardJson_({ ok: false, reason: 'bad_password' });
+  var lock = aasLock_();
+  try {
+    var d = aasReadAccounts_();
+    var acc = aasFind_(d.accounts, body.id);
+    if (!acc) return cardJson_({ ok: false, reason: 'not_found' });
+    acc.pass = aasPassHash_(acc.id, body.password_hash);
+    acc.password_changed_at = new Date().toISOString();
+    aasSaveAccounts_(d);
+    return cardJson_({ ok: true, account: aasPublic_(acc) });
+  } finally { aasUnlock_(lock); }
+}
