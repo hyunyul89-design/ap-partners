@@ -1952,6 +1952,13 @@
       /* .filter-select 의 display 가 [hidden] 을 덮어써서 인라인 스타일로 함께 감춥니다. */
       consSel.parentElement.style.display = isMaster() ? '' : 'none';
     }
+    /* 필터 줄 칸 수도 감춘 드롭다운에 맞게 (초기화 버튼이 늘어나지 않게) */
+    var sFilters = $('#storeFilters');
+    if (sFilters) {
+      sFilters.style.gridTemplateColumns = isMaster()
+        ? ''
+        : 'minmax(200px, 1.7fr) repeat(3, minmax(110px, 1fr)) auto';
+    }
     if (!isMaster()) {
       state.storeFilters.consultant = '';
       if (state.storeFilters.mine === null) state.storeFilters.mine = true;
