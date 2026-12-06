@@ -777,12 +777,6 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   border-top: 1px solid var(--line); box-shadow: 0 -12px 26px -24px rgba(15,30,54,.55);
 }
 .modal-foot .modal-actions, .modal-foot .form-actions { margin-top: 0; padding-top: 0; border-top: 0; }
-/* 모달 하단에서는 '비교 담기'도 다른 버튼과 같은 모양·폭으로 맞춥니다. */
-.modal-foot .modal-actions .compare-btn {
-  flex: 1 1 160px; justify-content: center; border-radius: var(--radius-sm);
-  padding: 11px 18px; font-size: 14.5px;
-}
-.modal-foot .modal-actions .compare-btn .ico { width: 15px; height: 15px; }
 .modal-foot .modal-sample-line { margin-top: 10px; }
 .modal-hours { margin: 0 0 10px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
 .modal-hours b { color: var(--ink-2); font-weight: 600; }
@@ -893,6 +887,28 @@ body.modal-open { overflow: hidden; }
 
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
 .modal-actions .btn { flex: 1 1 160px; }
+
+/* 상세 모달 하단 (담백한 3줄): 담당자 한 줄 + 메인 2버튼 + 카톡 보조 링크
+   ① 담당자·상담 가능 시간과 작은 '비교 담기' 링크 ② 전화 상담 / 내역서 요청 50:50 ③ 카톡 ID 복사 */
+.modal-consult { display: flex; align-items: center; gap: 9px; padding: 0 2px 10px; }
+.modal-consult img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid rgba(15, 30, 54, .1); }
+.modal-consult-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 1px; min-width: 0; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; }
+.modal-consult-text span { white-space: nowrap; }
+.modal-consult-text b { font-size: 12.5px; font-weight: 700; color: var(--navy); white-space: nowrap; }
+.modal-consult-text .sep { margin: 0 1px; }
+.modal-consult-links { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
+.modal-link {
+  border: 0; background: none; padding: 0; font-family: inherit; font-size: 11.5px; font-weight: 500;
+  color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.modal-link:hover { color: var(--navy); }
+.modal-link.is-on { color: var(--gold-deep); font-weight: 600; text-decoration: none; }
+.modal-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modal-cta-row .btn { width: 100%; min-height: 46px; padding: 11px 12px; font-size: 15px; font-weight: 700; border-radius: 8px; }
+.modal-cta-row .btn .emo { font-size: 15px; line-height: 1; }
+.modal-kakao-line { margin: 9px 0 0; font-size: 11.5px; line-height: 1.5; color: #9AA1AE; text-align: center; }
+.modal-kakao-line .modal-link { font-size: 11.5px; color: #8A7351; }
+.modal-kakao-line .modal-link:hover { color: var(--navy); }
 .modal-sample-line { margin-top: 14px; font-size: 11.5px; color: #9AA1AE; text-align: center; }
 
 /* modal form */
@@ -1038,7 +1054,13 @@ body.pwa-on .toast { bottom: 98px; }
   .modal-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
   .modal-foot .modal-actions .btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
   .modal-foot .modal-actions .btn:first-child { flex: 1 1 100%; }
-  .modal-foot .modal-actions .compare-btn { flex: 1 1 calc(50% - 4px); padding: 12px 10px; font-size: 13.5px; }
+  .modal-cta-row .btn { min-height: 44px; padding: 11px 10px; font-size: 14.5px; }
+  /* 좁은 화면에서는 담당자 이름과 상담 시간을 두 줄로 나누고 가운데 점(·)을 뺀다.
+     오른쪽 작은 링크는 자리가 모자라면 다음 줄로 내려간다. */
+  .modal-consult { flex-wrap: wrap; row-gap: 4px; }
+  .modal-consult-text { flex: 1 1 60%; }
+  .modal-consult-text .sep { display: none; }
+  .modal-kakao-line { margin-top: 8px; }
   .modal-foot .form-actions .btn { flex: 1 1 calc(50% - 4px); }
   .modal-hours { font-size: 11px; margin-bottom: 8px; }
   .summary-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1117,6 +1139,7 @@ body.pwa-on .toast { bottom: 98px; }
   .modal-hero h3 { font-size: 19px; }
   .field-row { grid-template-columns: 1fr; }
   .modal-actions .btn { flex: 1 1 100%; }
+  .modal-cta-row .btn { padding: 11px 6px; font-size: 14px; }
   .footer-links { gap: 14px; font-size: 12px; }
   .toast { font-size: 12.5px; }
 }
@@ -1760,7 +1783,6 @@ body.gate-open { overflow: hidden; }
 .compare-btn .ico { width: 13px; height: 13px; flex: none; }
 .compare-btn:hover { border-color: var(--gold); color: #8C6F32; }
 .compare-btn.is-on { background: #FBF3E2; border-color: #E3CE9F; color: #8C6F32; }
-.compare-btn.compact { flex: 0 0 auto; padding: 10px 13px; font-size: 13px; }
 
 /* ---------- 비교 바 ---------- */
 .compare-bar {

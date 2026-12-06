@@ -2290,9 +2290,9 @@
 
   function inCompare(id) { return state.compare.indexOf(id) !== -1; }
 
-  function compareButtonHTML(L, compact) {
+  function compareButtonHTML(L) {
     var on = inCompare(L.id);
-    return '<button type="button" class="compare-btn' + (on ? ' is-on' : '') + (compact ? ' compact' : '') + '"' +
+    return '<button type="button" class="compare-btn' + (on ? ' is-on' : '') + '"' +
       ' data-compare="' + esc(L.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
       ' aria-label="' + esc(L.area + ' ' + L.brand) + (on ? ' 비교에서 빼기' : ' 비교에 담기') + '">' +
       '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M4 7h6M4 17h6M17 4v16M13 4h4M13 20h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
@@ -3349,6 +3349,32 @@
       '<a href="' + PHONE_TEL + '">010-2885-5553</a>' +
     '</div>';
 
+  /* 상세 모달 아래 고정 띠 — 담당자 한 줄(오른쪽에 작은 '비교 담기') · 메인 2버튼 · 카톡 보조 링크.
+     버튼을 두 개로 줄이고 전화번호는 본문 한 곳에서만 보이게 해, 광고처럼 보이지 않게 합니다. */
+  function modalFootDetailHTML(L, unlocked) {
+    var on = inCompare(L.id);
+    return '<div class="modal-consult">' +
+        '<img src="assets/consultant-hyun.jpg" alt="" width="30" height="30" loading="lazy" />' +
+        '<p class="modal-consult-text">' +
+          '<b>에이피파트너 김현율 팀장</b>' +
+          '<span class="sep" aria-hidden="true">·</span>' +
+          '<span>평일·주말 09:00~21:00</span>' +
+        '</p>' +
+        '<div class="modal-consult-links">' +
+          (unlocked ? '<button type="button" class="modal-link" data-view-lead>내 입력 정보</button>' : '') +
+          '<button type="button" class="modal-link' + (on ? ' is-on' : '') + '"' +
+            ' data-compare="' + esc(L.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+            (on ? ' title="비교에서 빼기"' : '') + '>' + (on ? '✓ 비교 담김' : '비교 담기') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-cta-row">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
+        '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
+      '</div>' +
+      '<p class="modal-kakao-line">전화가 부담스러우시면 · ' +
+        '<button type="button" class="modal-link" data-copy-kakao>카톡 ID 복사 (' + esc(KAKAO_ID) + ')</button></p>';
+  }
+
   /* 모달 골격 — 위(제목) · 가운데(스크롤) · 아래(고정 버튼). */
   function modalShell(hero, content, foot) {
     return hero +
@@ -3479,14 +3505,7 @@
         '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
       '</div>' +
       '<p class="modal-sample-line">현장 실사 완료 · 지점명과 상세 위치는 상담에서 안내합니다. 표시 수치는 점주 제시 자료 기준이며, 월 평균 매출은 50만 원 단위로 올려 표시했습니다. (' + esc(bandLabel(band)) + ' 구간)</p>',
-      MODAL_HOURS +
-      '<div class="modal-actions">' +
-        '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 ' + '010-2885-5553' + '</a>' +
-        '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '">상세 자료 요청</button>' +
-        '<button class="btn btn-quiet" type="button" data-copy-kakao>카톡 ID 복사</button>' +
-        compareButtonHTML(L, true) +
-        (unlocked ? '<button class="btn btn-quiet" type="button" data-view-lead>내 입력 정보</button>' : '') +
-      '</div>'
+      modalFootDetailHTML(L, unlocked)
     );
   }
 
@@ -3494,7 +3513,7 @@
     return modalShell(
       '<div class="modal-hero">' +
         '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST DETAILS</p>' +
-        '<h3 id="modalTitle">상세 자료 요청</h3>' +
+        '<h3 id="modalTitle">내역서 요청</h3>' +
         '<p>No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + ' · ' + esc(L.initial_cost.label) + '</p>' +
         '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(codeOf(L)) + '</span><span class="gold">현장 실사 완료</span><span>' + esc(L.category) + '</span></div>' +
       '</div>',
