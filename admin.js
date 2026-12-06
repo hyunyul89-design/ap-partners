@@ -317,6 +317,8 @@
       name: (found && found.name) || s.name || String(s.id),
       role: normalizeRole(s.role || (found && found.role)),
       phone: (found && found.phone) || s.phone || '',
+      /* 내 고유번호 구간 — 서버가 로그인 때 실어 준 값(없으면 0) */
+      code_start: Number((found && found.code_start) || s.code_start) || 0,
       must_change: !!(found && found.must_change)
     };
   }
@@ -613,7 +615,9 @@
       if (stored > 0) return stored;
       return 1 + i * CODE_SPAN;
     }
-    /* 목록에 없는 계정이면 마지막 다음 구간을 빈 번호대로 씁니다. */
+    /* 계정 목록을 못 받는 기기(관리자·컨설턴트)는 로그인 세션에 실린 값, 없으면 목록 다음 구간 */
+    var me = currentAccount();
+    if (me && String(me.id).toLowerCase() === id && Number(me.code_start) > 0) return Number(me.code_start);
     return 1 + list.length * CODE_SPAN;
   }
 
@@ -728,6 +732,7 @@
     if (account) {
       writeSession(AUTH_KEY, JSON.stringify({
         id: account.id, name: account.name, role: normalizeRole(account.role), phone: account.phone || '',
+        code_start: Number(account.code_start) || 0,
         token: token || '', at: new Date().toISOString()
       }));
     } else {
@@ -1831,7 +1836,8 @@
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
     { tab: '#tabSell', panel: '#panelSell', roles: ['master', 'manager'] },
     { tab: '#tabAccounts', panel: '#panelAccounts', roles: ['master'] },
-    { tab: '#tabNotify', panel: '#panelNotify' },
+    /* 알림 설정(물건카드 연동 키·텔레그램)은 최종관리자 전용 — manager·컨설턴트는 세션 토큰으로 카드를 불러옵니다. */
+    { tab: '#tabNotify', panel: '#panelNotify', roles: ['master'] },
     { tab: '#tabAccess', panel: '#panelAccess', roles: ['master'] }
   ];
 
@@ -1908,7 +1914,11 @@
     if (chips) chips.hidden = false;
     /* 담당 컨설턴트 드롭다운은 최종관리자 전용 — 일반 관리자·컨설턴트는 위 칩으로 바꿉니다. */
     var consSel = $('#storeFilterConsultant');
-    if (consSel && consSel.parentElement) consSel.parentElement.hidden = !isMaster();
+    if (consSel && consSel.parentElement) {
+      consSel.parentElement.hidden = !isMaster();
+      /* .filter-select 의 display 가 [hidden] 을 덮어써서 인라인 스타일로 함께 감춥니다. */
+      consSel.parentElement.style.display = isMaster() ? '' : 'none';
+    }
     if (!isMaster()) {
       state.storeFilters.consultant = '';
       if (state.storeFilters.mine === null) state.storeFilters.mine = true;
@@ -5696,7 +5706,8 @@
     if (!L) return;
     var code = codeOf(L);
     state.wl.pickCode = code;
-    selectTab(2);
+    var wlIdx = tabIndexOf('#tabWaitlist');
+    selectTab(wlIdx >= 0 ? wlIdx : 4);
     wlRenderPickOptions();
     var sel = $('#wlPickListing');
     if (sel) sel.value = code;
