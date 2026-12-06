@@ -322,6 +322,37 @@ function aasPostLeads_(action, body) {
   return cardJson_({ ok: true, count: saved.count, updated: saved.updated });
 }
 
+/* ---------------- 대기 손님(고객 조건) 저장 — 본인 담당만 ---------------- */
+function aasPostWaitlist_(body) {
+  var actor = aasActor_(body);
+  if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
+  if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
+  var me = actor.account ? String(actor.account.id).toLowerCase() : '';
+
+  if (body.delete_id) {
+    var W = apwReadCustomers_();
+    var found = null;
+    for (var i = 0; i < W.customers.length; i++) {
+      if (W.customers[i] && String(W.customers[i].id) === String(body.delete_id)) { found = W.customers[i]; break; }
+    }
+    if (!found) return cardJson_({ ok: false, reason: 'not_found' });
+    if (actor.role !== 'master' && aasOwnerOfCustomer_(found) !== me) return cardJson_({ ok: false, reason: 'forbidden_owner' });
+    var del = apwDeleteCustomer_(body.delete_id);
+    return cardJson_({ ok: true, count: del.count, updated: del.updated_at });
+  }
+
+  var cust = body.customer || null;
+  if (!cust) return cardJson_({ ok: false, reason: 'bad_request' });
+  if (actor.role !== 'master') {
+    cust.owner_id = me;
+    cust.owner_name = String(actor.account.name || me);
+  } else if (!cust.owner_id) {
+    cust.owner_id = AAS_DEFAULT_OWNER;
+  }
+  var up = apwUpsertCustomer_(cust);
+  return cardJson_({ ok: true, count: up.count, updated: up.updated_at, customer: up.customer });
+}
+
 /* ---------------- doPost 진입부 ---------------- */
 function aasHandleAction_(body) {
   if (!body || !body.action) return null;
@@ -336,6 +367,7 @@ function aasHandleAction_(body) {
     /* 관리자 화면이 세션 토큰으로 보내는 접수 저장·삭제만 역할을 확인합니다.
        토큰이 없으면 예전(연동 키) 경로가 그대로 처리합니다. */
     if (body.token && (action === 'saveLeads' || action === 'deleteLead')) return aasPostLeads_(action, body);
+    if (body.token && action === 'saveWaitlist') return aasPostWaitlist_(body);
     return null;
   }
 
