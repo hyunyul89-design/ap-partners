@@ -651,15 +651,17 @@
     return 1 + list.length * CODE_SPAN;
   }
 
-  /* 구간 안에서 가장 낮은 빈 번호 — 구간을 다 채우면 다음 3,000번대 구간으로 넘어갑니다. */
+  /* 구간 안에서 마지막 번호 다음 번호 — 지운 번호(예: AP-118)를 다시 쓰지 않고, 구간을 다 채우면 다음 3,000번대 구간으로 넘어갑니다. */
   function nextFreeCode(startId, isUsed) {
     var start = codeStartOf(startId);
     for (var block = 0; block < 40; block++) {
       var s = start + block * CODE_SPAN;
-      for (var n = s; n < s + CODE_SPAN; n++) {
-        var code = formatCode(n);
-        if (!isUsed(code)) return code;
+      var last = s - 1;
+      for (var n = s; n <= s + CODE_SPAN - 1; n++) {
+        if (isUsed(formatCode(n))) last = n;
       }
+      var next = last + 1;
+      if (next <= s + CODE_SPAN - 1) return formatCode(next);
     }
     return '';
   }
