@@ -1664,13 +1664,13 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <meta property="og:title" content="{esc(title)}" />
 <meta property="og:description" content="{esc(description)}" />
 <meta property="og:url" content="{esc(canonical)}" />
-<meta property="og:image" content="{BASE_URL}/assets/og-cover.png" />
+<meta property="og:image" content="{BASE_URL}/assets/og-cover.png?v={ASSET_VERSION}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="{esc(title)}" />
 <meta name="twitter:description" content="{esc(description)}" />
-<meta name="twitter:image" content="{BASE_URL}/assets/og-cover.png" />
+<meta name="twitter:image" content="{BASE_URL}/assets/og-cover.png?v={ASSET_VERSION}" />
 <link rel="icon" href="../favicon.ico" sizes="any" />
 <link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="../assets/brand-colors.css?v={ASSET_VERSION}" />
