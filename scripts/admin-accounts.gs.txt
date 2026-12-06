@@ -619,7 +619,11 @@ function aasOwnerPostGate_(body) {
   if (!acc) return cardJson_({ ok: false, reason: 'session_expired' });
   var role = aasRole_(acc.role);
   if (role === 'consultant') return cardJson_({ ok: false, reason: 'forbidden_role' });
-  if (role === 'master') return null;
+  if (role === 'master') {
+    /* 연동 키가 없는 기기(휴대폰 등)는 여기서 직접 저장합니다. */
+    if (!cardKeyOk_(body.key)) return aasSaveOwnerContacts_(body);
+    return null;
+  }
 
   var json = body.data || {};
   var incoming = (json.contacts instanceof Array) ? json.contacts : [];
@@ -636,7 +640,41 @@ function aasOwnerPostGate_(body) {
     var id = list[j] && list[j].id;
     if (id && !have[String(id)]) return cardJson_({ ok: false, reason: 'forbidden_delete', id: String(id) });
   }
+  /* 연동 키가 없는 기기(관리자·휴대폰)의 저장은 여기서 직접 처리합니다. */
+  if (!cardKeyOk_(body.key)) return aasSaveOwnerContacts_(body);
   return null;
+}
+
+/* 점주 연락처 DB 저장 — 연동 키 없이 세션 토큰으로 온 요청을 처리합니다. */
+function aasSaveOwnerContacts_(body) {
+  var json = body && body.data;
+  if (!json || typeof json !== 'object' || !(json.contacts instanceof Array)) {
+    return cardJson_({ ok: false, reason: 'bad_data' });
+  }
+  var folder = cardFolder_();
+  if (!folder) return cardJson_({ ok: false, reason: 'folder_unavailable' });
+  var lock = aasLock_();
+  try {
+    var out = {
+      schema: json.schema || 'ap-owner-contacts/1',
+      updated_at: new Date().toISOString(),
+      source_note: json.source_note || '',
+      contacts: json.contacts
+    };
+    var text = JSON.stringify(out, null, 2);
+    var file = ownerContactsFile_();
+    var fileId, updated;
+    if (file) {
+      file.setContent(text);
+      fileId = file.getId();
+      updated = file.getLastUpdated().toISOString();
+    } else {
+      var created = folder.createFile('ap-owner-contacts.json', text, 'application/json');
+      fileId = created.getId();
+      updated = created.getLastUpdated().toISOString();
+    }
+    return cardJson_({ ok: true, count: out.contacts.length, fileId: fileId, updated: updated });
+  } finally { aasUnlock_(lock); }
 }
 
 function aasFileOrNull_(name) { return aasDriveFile_(name); }

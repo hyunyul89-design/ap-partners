@@ -340,7 +340,8 @@
     var out = {};
     var tok = sessionToken();
     if (tok) out.token = tok;
-    else if (cardConfig().secret) out.key = cardConfig().secret;
+    /* 연동 키가 저장된 기기(현율님 PC)는 키도 함께 보내 예전 경로(물건카드·블로그 등)가 그대로 동작하게 합니다. */
+    if (cardConfig().secret) out.key = cardConfig().secret;
     return out;
   }
 
