@@ -605,7 +605,35 @@
   }
 
   /* 계정의 번호 구간 시작값 — 서버가 준 code_start 가 있으면 그 값,
-     없으면(서버 반영 전) 계정 목록 순서(만든 순)으로 1 · 3001 · 6001 … 을 씁니다. */
+     없으면(서버 반영 전) 계정 목록 순서(만든 순)으로 1 · 3001 · 6001 … 을 씁니다.
+     관리자·컨설턴트 기기처럼 계정 목록이 없는 곳은 기기에 기억한 번호대(apAdminCodeStarts)를 씁니다. */
+  var CODE_START_KEY = 'apAdminCodeStarts';
+
+  function readCodeStarts() {
+    var o = safeParse(readStore(CODE_START_KEY));
+    return (o && typeof o === 'object' && !(o instanceof Array)) ? o : {};
+  }
+
+  /* 번호대 시작값 기억 — 1 · 3001 · 6001 … 꼴만 받습니다. */
+  function rememberCodeStart(id, start) {
+    var n = Number(start);
+    if (!id || !(n > 0) || (n - 1) % CODE_SPAN !== 0) return false;
+    var map = readCodeStarts();
+    var key = String(id).toLowerCase();
+    if (Number(map[key]) === n) return true;
+    map[key] = n;
+    writeStore(CODE_START_KEY, JSON.stringify(map));
+    return true;
+  }
+
+  /* 팀원 기기 설정용 주소: admin.html?cs=6001 → 로그인한 담당자의 번호대로 기억 */
+  function adoptCodeStartFromUrl(id) {
+    if (!id) return false;
+    var raw = '';
+    try { raw = new URLSearchParams(location.search || '').get('cs') || ''; } catch (e) { raw = ''; }
+    return raw ? rememberCodeStart(id, raw) : false;
+  }
+
   function codeStartOf(idOrAccount) {
     var id = String(((idOrAccount && typeof idOrAccount === 'object') ? idOrAccount.id : idOrAccount) || '').toLowerCase();
     var list = readAccounts();
@@ -615,9 +643,11 @@
       if (stored > 0) return stored;
       return 1 + i * CODE_SPAN;
     }
-    /* 계정 목록을 못 받는 기기(관리자·컨설턴트)는 로그인 세션에 실린 값, 없으면 목록 다음 구간 */
+    /* 계정 목록을 못 받는 기기(관리자·컨설턴트)는 로그인 세션에 실린 값, 기기에 기억한 값, 없으면 목록 다음 구간 순서 */
     var me = currentAccount();
     if (me && String(me.id).toLowerCase() === id && Number(me.code_start) > 0) return Number(me.code_start);
+    var saved = Number(readCodeStarts()[id]);
+    if (saved > 0) return saved;
     return 1 + list.length * CODE_SPAN;
   }
 
@@ -854,6 +884,9 @@
   function enterApp() {
     var account = currentAccount();
     if (!account) { showLogin(); return; }
+    /* `admin.html?cs=6001` 로 한 번 열면 이 기기가 그 담당자의 번호대를 기억합니다.
+       (서버가 code_start 를 실어 주기 전에도 새 기기에서 맞는 번호대를 쓰게 하는 장치) */
+    adoptCodeStartFromUrl(account.id);
     /* 보안이 강화되어 예전(토큰 없는) 로그인은 한 번만 다시 받습니다. */
     if (!sessionToken()) {
       showLogin();
