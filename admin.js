@@ -1988,19 +1988,16 @@
     /* 매장 DB 담당자 칩 — 최종관리자는 전체/담당자별, 그 외는 내 매물/전체 매물 전환 */
     var chips = $('#storeOwnerChips');
     if (chips) chips.hidden = false;
+    /* 담당자 칩 줄 — 휴대폰에서는 최종관리자만 드롭다운을 쓰므로 칩 줄을 감춥니다.
+       (일반 관리자·컨설턴트는 드롭다운이 없어 내 매물/전체 매물 칩을 그대로 씁니다.) */
+    var ownerRow = $('#storeOwnerRow');
+    if (ownerRow) ownerRow.classList.toggle('is-master-owner', isMaster());
     /* 담당 컨설턴트 드롭다운은 최종관리자 전용 — 일반 관리자·컨설턴트는 위 칩으로 바꿉니다. */
     var consSel = $('#storeFilterConsultant');
     if (consSel && consSel.parentElement) {
       consSel.parentElement.hidden = !isMaster();
       /* .filter-select 의 display 가 [hidden] 을 덮어써서 인라인 스타일로 함께 감춥니다. */
       consSel.parentElement.style.display = isMaster() ? '' : 'none';
-    }
-    /* 필터 줄 칸 수도 감춘 드롭다운에 맞게 (초기화 버튼이 늘어나지 않게) */
-    var sFilters = $('#storeFilters');
-    if (sFilters) {
-      sFilters.style.gridTemplateColumns = isMaster()
-        ? ''
-        : 'minmax(200px, 1.7fr) repeat(3, minmax(110px, 1fr)) auto';
     }
     if (!isMaster()) {
       state.storeFilters.consultant = '';
@@ -3317,6 +3314,7 @@
     if (state.storeFilters.region && regions.indexOf(state.storeFilters.region) === -1) state.storeFilters.region = '';
     fillFilterSelect($('#storeFilterRegion'), regions.map(function (r) { return { value: r, label: r }; }),
       '전체 지역', state.storeFilters.region);
+    renderStoreRegionChips(regions);
 
     var cats = ['카페', '디저트', '음식점', '치킨', '기타'];
     state.listings.forEach(function (L) {
@@ -3335,7 +3333,71 @@
       return { value: o.id, label: consultantLabel(o.name) };
     }), '매장 전체', state.storeFilters.consultant);
 
+    /* 상태 드롭다운(휴대폰)도 칩과 같은 상태를 보여 주도록 값을 맞춥니다. */
+    var statusSel = $('#storeFilterStatus');
+    if (statusSel) statusSel.value = state.storeFilters.status || '';
+
+    renderStoreStatusChips();
     renderStoreOwnerChips();
+  }
+
+  /* 매장 DB 칩 건수 — 다른 조건(검색어·담당자·내 매물)은 그대로 두고
+     그 칩만 골랐을 때 몇 곳인지 세어 칩 옆 숫자로 보여 줍니다. */
+  function storeCountFor(patch) {
+    var f = state.storeFilters;
+    var prev = {};
+    Object.keys(patch).forEach(function (k) { prev[k] = f[k]; f[k] = patch[k]; });
+    var n = filteredListings().length;
+    Object.keys(patch).forEach(function (k) { f[k] = prev[k]; });
+    return n;
+  }
+
+  /* 매장 DB 지역 칩 — PC 원클릭(휴대폰은 같은 상태를 드롭다운이 보여 줍니다).
+     같은 칩을 한 번 더 누르거나 전체를 누르면 풀립니다. */
+  function renderStoreRegionChips(regions) {
+    var box = $('#storeRegionChips');
+    if (!box) return;
+    var cur = String(state.storeFilters.region || '');
+    var items = [{ value: '', label: '전체' }].concat((regions || []).map(function (r) {
+      return { value: r, label: r };
+    }));
+    box.innerHTML = items.map(function (it) {
+      var n = storeCountFor({ region: it.value });
+      return '<button class="chip" type="button" data-store-region="' + esc(it.value) + '" aria-pressed="' +
+        (cur === it.value ? 'true' : 'false') + '">' + esc(it.label) + ' <b>' + n + '</b></button>';
+    }).join('');
+    $all('[data-store-region]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-store-region') || '';
+        state.storeFilters.region = (v && cur === v) ? '' : v;
+        renderStores();
+      });
+    });
+  }
+
+  /* 매장 DB 상태 칩 — 전체 · 노출 중 · 거래완료 · 비공개전용 */
+  var STORE_STATUS_CHIPS = [
+    { value: '', label: '전체' },
+    { value: 'live', label: '노출 중' },
+    { value: 'closed', label: '거래완료' },
+    { value: 'private', label: '비공개전용' }
+  ];
+  function renderStoreStatusChips() {
+    var box = $('#storeStatusChips');
+    if (!box) return;
+    var cur = String(state.storeFilters.status || '');
+    box.innerHTML = STORE_STATUS_CHIPS.map(function (it) {
+      var n = storeCountFor({ status: it.value });
+      return '<button class="chip" type="button" data-store-status="' + esc(it.value) + '" aria-pressed="' +
+        (cur === it.value ? 'true' : 'false') + '">' + esc(it.label) + ' <b>' + n + '</b></button>';
+    }).join('');
+    $all('[data-store-status]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-store-status') || '';
+        state.storeFilters.status = (v && cur === v) ? '' : v;
+        renderStores();
+      });
+    });
   }
 
   /* 매장 DB 담당자 칩
@@ -3344,6 +3406,10 @@
   function renderStoreOwnerChips() {
     var box = $('#storeOwnerChips');
     if (!box) return;
+    /* 칩 줄 라벨 — 최종관리자는 담당자별 칩, 그 외는 내 매물/전체 매물 전환이라 '보기' */
+    var ownerRowEl = $('#storeOwnerRow');
+    var ownerRowLabel = ownerRowEl ? ownerRowEl.querySelector('.store-chip-label') : null;
+    if (ownerRowLabel) ownerRowLabel.textContent = isMaster() ? '담당자' : '보기';
     var me = currentAccount() || {};
     var meId = String(me.id || '').toLowerCase();
     var mineCount = state.listings.filter(function (L) {

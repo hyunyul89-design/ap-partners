@@ -3708,3 +3708,50 @@ body { background: var(--page); color: #334155; }
   /* 9번째 브랜드 링크부터는 접힌 상태에서만 감춥니다(DOM에는 그대로 남김 — SEO 유지). */
   .store-index-brands:not(.is-open) a:nth-child(n+9) { display: none; }
 }
+
+/* ==========================================================================
+   2026-12-06 — /admin 사용성 2가지
+   ① 휴대폰(768px 이하) 상단 요약 카드 5개를 가로 1줄 스와이프로 — 바로 아래
+      탭과 매장 목록이 한눈에 올라오게 합니다. PC는 기존 4/5열 그리드 그대로.
+   ② 매장 DB 지역·상태·담당자 필터 — PC(769px 이상)는 원클릭 칩, 휴대폰은 기존
+      드롭다운. 두 컨트롤은 admin.js 의 같은 상태(state.storeFilters)를 공유합니다.
+   ========================================================================== */
+@media (max-width: 768px) {
+  .admin-stats {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 18px;
+    padding-bottom: 2px;
+  }
+  .admin-stats::-webkit-scrollbar { display: none; }
+  .admin-stat { flex: 0 0 138px; }
+}
+
+/* 매장 DB 필터 칩 줄 — 점주 연락처 DB(.oc-chip-row)와 같은 모양 */
+.store-chip-rows { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+.store-chip-row { display: flex; align-items: flex-start; gap: 10px; }
+.store-chip-label { flex: none; width: 34px; padding-top: 5px; font-size: 11.5px; color: #8a94a6; letter-spacing: .02em; white-space: nowrap; }
+.store-chip-row .oc-chips { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+
+@media (min-width: 769px) {
+  /* PC는 지역·상태·담당자 칩이 그 자리를 맡으므로 드롭다운 3개를 숨깁니다. (검색·업종·초기화는 그대로) */
+  #storeFilters .filter-select.is-chip-backed { display: none; }
+  #storeFilters { grid-template-columns: minmax(220px, 1.6fr) minmax(140px, .9fr) auto; }
+}
+@media (min-width: 769px) and (max-width: 1080px) {
+  /* 좁은 PC는 검색창이 한 줄을 차지하므로 남은 칸을 2열로 */
+  #storeFilters { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+}
+@media (max-width: 768px) {
+  /* 휴대폰은 드롭다운만 — 지역·상태 칩은 숨기고,
+     담당자 칩은 드롭다운이 없는(일반 관리자·컨설턴트) 계정에서 내 매물/전체 매물 전환으로만 남깁니다. */
+  .store-chip-row.is-desktop { display: none; }
+  .store-chip-row.is-master-owner { display: none; }
+  #storeFilters .filter-select.is-chip-backed { display: flex; }
+  .store-chip-row .oc-chips .chip { padding: 5px 9px; font-size: 11.5px; }
+}

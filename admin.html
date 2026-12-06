@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="AP 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120655" />
+<link rel="stylesheet" href="styles.css?v=2026120658" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -478,14 +478,29 @@
           비공개 지점명·원가를 아직 받지 않았습니다.
         </p>
 
-        <div class="lead-filters owner-chips store-owner-chips" role="group" aria-label="매장 DB 담당자 필터" id="storeOwnerChips" hidden></div>
+        <!-- PC(769px 이상)는 원클릭 칩, 휴대폰(768px 이하)은 아래 드롭다운을 씁니다.
+             두 컨트롤은 같은 필터 상태(admin.js state.storeFilters)를 공유해 어느 쪽을 눌러도 결과가 같이 움직입니다. -->
+        <div class="store-chip-rows" id="storeChipRows">
+          <div class="store-chip-row is-desktop">
+            <span class="store-chip-label" aria-hidden="true">지역</span>
+            <div class="chips owner-chips oc-chips" role="group" aria-label="매장 DB 지역 필터" id="storeRegionChips"></div>
+          </div>
+          <div class="store-chip-row is-desktop">
+            <span class="store-chip-label" aria-hidden="true">상태</span>
+            <div class="chips owner-chips oc-chips" role="group" aria-label="매장 DB 상태 필터" id="storeStatusChips"></div>
+          </div>
+          <div class="store-chip-row owner-row" id="storeOwnerRow">
+            <span class="store-chip-label" aria-hidden="true">담당자</span>
+            <div class="chips owner-chips oc-chips store-owner-chips" role="group" aria-label="매장 DB 담당자 필터" id="storeOwnerChips" hidden></div>
+          </div>
+        </div>
 
         <div class="admin-filters" id="storeFilters" role="group" aria-label="매장 DB 필터">
           <label class="filter-search">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <input id="storeSearch" type="search" placeholder="매장명 · 지역 · 업종 · 지점명 · 고유번호 검색" autocomplete="off" />
           </label>
-          <div class="filter-select">
+          <div class="filter-select is-chip-backed">
             <select id="storeFilterRegion" aria-label="지역 필터">
               <option value="">전체 지역</option>
             </select>
@@ -495,7 +510,7 @@
               <option value="">전체 업종</option>
             </select>
           </div>
-          <div class="filter-select">
+          <div class="filter-select is-chip-backed">
             <select id="storeFilterStatus" aria-label="상태 필터">
               <option value="">전체 상태</option>
               <option value="live">노출 중</option>
@@ -503,7 +518,7 @@
               <option value="private">비공개전용</option>
             </select>
           </div>
-          <div class="filter-select consultant">
+          <div class="filter-select consultant is-chip-backed">
             <select id="storeFilterConsultant" aria-label="담당 컨설턴트 필터">
               <option value="">매장 전체</option>
             </select>
@@ -1301,6 +1316,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120655"></script>
+<script src="admin.js?v=2026120658"></script>
 </body>
 </html>
