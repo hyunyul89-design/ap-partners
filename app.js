@@ -1541,17 +1541,75 @@
     return { under1: '1억 미만', '1': '1억대', '2': '2억대', over3: '3억 이상' }[band] || '';
   }
 
-  /* ---- 매장 규모 · 한줄평 ---------------------------------------------
-     store_spec 은 '1층 · 13평', area_note 는 특징·한줄평 문장이다.
-     비어 있는 기본값('상담 시 안내')은 화면에서 숨긴다.
+  /* ---- 매장 규모 표기 ---------------------------------------------------
+     공개 화면에는 구체적인 평수·면적·층수를 싣지 않고 규모 구분만 씁니다.
+     (2026-12-06 지시) 15평 미만 소형 / 15~30평 중형 / 30평 이상 대형.
+     원본 store_spec('1층 · 13평 (42.98㎡) · 좌석 26석')은 데이터·관리자 화면과
+     잠금을 해제한 상세 내역에서만 씁니다.
      ---------------------------------------------------------------------- */
+  function storePyeong(L) {
+    var m = String((L && L.store_spec) || '').match(/(\d+(?:\.\d+)?)\s*평/);
+    if (m) return parseFloat(m[1]);
+    var n = Number(L && L.store_pyeong);
+    return n > 0 ? n : null;
+  }
+  function storeSeatText(L) {
+    var m = String((L && L.store_spec) || '').match(/좌석\s*약?\s*(\d+)\s*석/);
+    return m ? '좌석 ' + m[1] + '석' : '';
+  }
+  function storeSizeLabel(L) {
+    var p = storePyeong(L);
+    if (p === null) return '';
+    if (p < 15) {
+      var hint = String((L && L.area_note) || '') + ' ' + String((L && L.keywords) || '');
+      return /테이크아웃/.test(hint) ? '소형 매장(테이크아웃형)' : '소형 매장';
+    }
+    return p < 30 ? '중형 매장' : '대형 매장';
+  }
   function storeSpecText(L) {
+    return [storeSizeLabel(L), storeSeatText(L)].filter(Boolean).join(' · ');
+  }
+  /* 카드에 한 줄로 붙는 상권 요약 — area_note 의 첫 구절만 씁니다. */
+  function storeFeatureText(L) {
+    var n = String((L && L.area_note) || '').trim();
+    if (!n || n === '상담 시 상권 설명') return '';
+    var first = n.split(/\s+·\s+/)[0].trim();
+    /* 지역 줄에 이미 들어 있는 말이면 같은 내용을 두 번 쓰지 않습니다. */
+    if (String((L && L.area) || '').indexOf(first) !== -1) return '';
+    return first.length > 14 ? first.slice(0, 13) + '…' : first;
+  }
+  /* 매장 특징 문장에 섞인 '1층 13평 (42.98㎡)' 표기를 공개 화면에서 규모 구분으로 바꿉니다. */
+  function publicPointText(text) {
+    var t = String(text || '');
+    function band(v) {
+      var n = parseFloat(v);
+      return n < 15 ? '소형' : (n < 30 ? '중형' : '대형');
+    }
+    t = t.replace(/\d+\s*층\s*(\d+(?:\.\d+)?)\s*평(?:\s*\([^)]*㎡\))?\s*매장/g, function (_, p) { return band(p) + ' 매장'; });
+    t = t.replace(/(\d+(?:\.\d+)?)\s*평(?:\s*\([^)]*㎡\))?/g, function (_, p) { return band(p) + ' 매장'; });
+    t = t.replace(/\s*\([^)]*㎡\)/g, '');
+    t = t.replace(/(^|[^\d])\d+\s*층/g, function (_, pre) { return pre; });
+    t = t.replace(/\s+([,·])/g, '$1');
+    return t.replace(/\s{2,}/g, ' ').trim();
+  }
+
+  /* 잠금 해제 후 상세 내역에서만 보이는 원본 표기 */
+  function storeSpecRaw(L) {
     var s = String((L && L.store_spec) || '').trim();
     return (s && s !== '상담 시 안내') ? s : '';
   }
   function storeNoteText(L) {
     var s = String((L && L.area_note) || '').trim();
-    return (s && s !== '상담 시 상권 설명') ? s : '';
+    if (!s || s === '상담 시 상권 설명') return '';
+    /* 상권 한 줄에 섞인 '1층 78평' 같은 면적·층 표기는 공개하지 않습니다. */
+    s = s.replace(/\d+\s*층\s*\d+(?:\.\d+)?\s*평(?:\s*\([^)]*\))?/g, '')
+         .replace(/\d+\s*층/g, '')
+         .replace(/\d+(?:\.\d+)?\s*평(?:\s*\([^)]*\))?/g, '')
+         .replace(/(?:\s*·\s*){2,}/g, ' · ')
+         .replace(/^\s*·\s*|\s*·\s*$/g, '')
+         .replace(/\s{2,}/g, ' ')
+         .trim();
+    return s;
   }
   function storeLineText(L) {
     return [storeSpecText(L), storeNoteText(L)].filter(Boolean).join(' · ') || '상담 시 안내';
@@ -1834,7 +1892,7 @@
         : '조건에 맞는 후보의 매칭 이유와 상세 내용을 바로 확인합니다.';
     return '' +
       '<div class="gate-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>상세 비용 확인 · 4가지 입력</p>' +
+        '<p class="modal-kicker">상세 비용 확인 · 4가지 입력</p>' +
         '<h3 id="gateTitle">4가지만 남기면 바로 열립니다</h3>' +
         '<p>' + sub + '</p>' +
         '<ol class="gate-steps">' +
@@ -2410,7 +2468,7 @@
 
     return modalShell(
       '<div class="modal-hero compare-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>COMPARE · ' + stores.length + ' STORES</p>' +
+        '<p class="modal-kicker">비교</p>' +
         '<h3 id="compareTitle">담은 점포 ' + stores.length + '곳을 나란히 비교합니다</h3>' +
         '<p>표시 수치는 점주 제시 자료 기준입니다. 세부 원자료와 정확한 위치는 상담에서 확인하세요.</p>' +
       '</div>',
@@ -2420,7 +2478,7 @@
           '<thead>' + head + '</thead>' +
           '<tbody>' +
             row('권리금', premium) +
-            (unlocked ? row('보증금', deposit) + row('초기 인수 비용 합계', cost) : '') +
+            (unlocked ? row('점포 예치금', deposit) + row('초기 인수 비용 합계', cost) : '') +
             row('월 평균 매출', sales) +
             row('예상 순수익', profit) +
             row('상권 · 위치', place) +
@@ -2467,7 +2525,7 @@
     state.lastFocus = document.activeElement;
     $('#modalBody').innerHTML = modalShell(
       '<div class="modal-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
+        '<p class="modal-kicker">접수 완료</p>' +
         '<h3 id="modalTitle">비교 상담 신청이 접수됐습니다</h3>' +
         '<p>' + stores.length + '곳을 한 번에 정리해 연락드립니다.</p>' +
       '</div>',
@@ -2549,7 +2607,7 @@
   function sellFormHTML() {
     return modalShell(
       '<div class="modal-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>SELL YOUR STORE</p>' +
+        '<p class="modal-kicker">내 매장 양도 접수</p>' +
         '<h3 id="sellTitle">내 매장 양도 의뢰</h3>' +
         '<p>브랜드·지역·매출·희망 권리금을 남겨 주시면 실사 일정과 조건을 정리해 연락드립니다.</p>' +
       '</div>',
@@ -2586,7 +2644,7 @@
     var smsHref = PHONE_SMS + '?body=' + encodeURIComponent(smsBody);
     return modalShell(
       '<div class="modal-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
+        '<p class="modal-kicker">접수 완료</p>' +
         '<h3 id="sellTitle">양도 의뢰가 접수됐습니다</h3>' +
         '<p>접수번호 <b style="color:#E7D6B0">' + esc(displayReceiptNo(payload.request_id)) + '</b></p>' +
       '</div>',
@@ -2858,69 +2916,50 @@
   }
 
   function cardHTML(L) {
-    /* 카드에는 지역명이 이미 있으므로, 상권 표기에서는 앞의 시·도 이름을 덜어냅니다.
-       '세종 상권'처럼 시·도를 떼면 알맹이가 남지 않으면 원래 표기를 그대로 씁니다. */
-    var areaRaw = String(L.area || '');
-    var areaShort = areaRaw.replace(/^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*/, '').trim();
-    if (areaShort.length < 3 || areaShort === '상권') areaShort = areaRaw;
-    var note = storeLineText(L);
-    /* 띠의 규모 배지는 짧게 — '1층 · 13평 (42.98㎡)' 에서 면적 표기는 뺀다. */
-    var spec = storeSpecText(L).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    var c = costPartsOf(L);
+    var spec = storeSizeLabel(L);
+    var feature = storeFeatureText(L);
+    /* 지역 줄은 '시·도'를 덜어 카드 안에서 한 줄에 들어가게 합니다. */
+    var areaShort = String(L.area || '').replace(/^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*/, '').trim();
+    if (areaShort.length < 3) areaShort = String(L.area || '');
+    var regionLine = [areaShort, L.category].filter(Boolean).join(' · ');
     return '' +
       '<article class="listing-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
         'aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +
-        cardVisualHTML(L, areaShort, spec) +
+        cardVisualHTML(L) +
         '<div class="card-body">' +
-          '<p class="card-loc"><span aria-hidden="true">📍</span> ' + esc(L.area) + '</p>' +
-          '<h3 class="card-title">' + esc(L.brand) +
-            (L.brand_note ? '<em>· ' + esc(L.brand_note) + '</em>' : '') +
-          '</h3>' +
-          (note ? '<p class="card-note">' + esc(note) + '</p>' : '') +
-          '<div class="card-figures has-cost">' +
-            cardCostHTML(L) +
-            '<div><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b></div>' +
-            '<div><span>예상 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
+          '<p class="card-loc">' + esc(regionLine) + '</p>' +
+          '<h3 class="card-title">' + esc(L.brand) + '</h3>' +
+          (spec || feature ? '<p class="card-note">' + esc([spec, feature].filter(Boolean).join(' · ')) + '</p>' : '') +
+          '<div class="card-figures">' +
+            '<div class="card-price">' +
+              '<span>권리금</span>' +
+              '<b>' + esc(c.premiumLabel) + (c.noPremium ? '<em class="cost-zero">무권리</em>' : '') + '</b>' +
+            '</div>' +
+            '<div class="card-metrics">' +
+              '<div><span>월 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
+              '<div><span>월 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b></div>' +
+            '</div>' +
           '</div>' +
           '<div class="card-footer">' +
-            '<span class="card-more">상세 보기 ' +
-              '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-            '</span>' +
             compareButtonHTML(L) +
           '</div>' +
         '</div>' +
       '</article>';
   }
 
-  /* 카드 상단 — 브랜드 공식 매장 사진이 있으면 사진 + '브랜드 매장 참고 이미지' 딱지,
-     없으면 기존 브랜드 컬러 띠(assets/brand-colors.css)로 대체합니다. */
-  function cardVisualHTML(L, areaShort, spec) {
+  /* 카드 상단 — 브랜드 공식 매장 사진. 사진 위에는 고유번호와 작은 참고 이미지 캡션만 남깁니다. */
+  function cardVisualHTML(L) {
     var photo = brandPhotoSrc(L.brand);
-    var top = photo
-      ? '<span class="photo-tag">브랜드 매장 참고 이미지</span>'
-      : '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>';
-    var badges = photo
-      ? '<span class="card-brand"><i aria-hidden="true"></i>' + esc(L.brand) + '</span>'
-      : '';
+    var code = '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>';
     return '<div class="card-visual' + (photo ? ' is-photo' : '') + '" data-brand="' + esc(L.brand) + '">' +
       (photo
         ? '<img class="card-photo" src="' + esc(photo) + '" alt="' + esc(L.brand) + ' 매장 참고 이미지" ' +
             'width="1000" height="625" loading="lazy" decoding="async" />' +
-          '<span class="card-scrim" aria-hidden="true"></span>'
-        : '') +
-      '<div class="card-top">' +
-        top +
-        '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>' +
-      '</div>' +
-      '<div class="card-region">' +
-        '<span>' + esc(L.region.toUpperCase()) + ' · ' + esc(L.category) + '</span>' +
-        '<strong>' + esc(areaShort) + '</strong>' +
-      '</div>' +
-      '<div class="card-badges">' +
-        badges +
-        (spec ? '<span class="card-badge">' + esc(spec) + '</span>' : '') +
-        '<span class="card-badge is-solid">현장 실사 완료</span>' +
-        (L.private_only ? '<span class="card-flag">비공개전용</span>' : '') +
-      '</div>' +
+          '<span class="card-scrim" aria-hidden="true"></span>' +
+          code +
+          '<span class="card-photo-note">브랜드 참고 이미지</span>'
+        : '<span class="card-brand">' + esc(L.brand) + '</span>' + code) +
     '</div>';
   }
 
@@ -3183,29 +3222,7 @@
   var recoPaused = false;    /* 사용자가 일시정지 버튼을 누른 상태 */
 
   function recoCardHTML(L) {
-    var areaRaw = String(L.area || '');
-    var areaShort = areaRaw.replace(/^(서울|경기|인천|대전|충남|대구|부산|광주|울산|세종|강원|충북|전북|전남|경북|경남|제주)\s*/, '').trim();
-    if (areaShort.length < 3 || areaShort === '상권') areaShort = areaRaw;
-    return '' +
-      '<article class="listing-card reco-card" role="button" tabindex="0" data-id="' + esc(L.id) + '" ' +
-        'aria-label="' + esc(L.area + ' ' + L.brand + ' 추천 매물 상세 보기') + '">' +
-        cardVisualHTML(L, areaShort, '') +
-        '<div class="card-body">' +
-          '<p class="card-loc"><span aria-hidden="true">📍</span> ' + esc(L.area) + '</p>' +
-          '<h3 class="card-title">' + esc(L.brand) +
-          '</h3>' +
-          '<div class="card-figures has-cost">' +
-            cardCostHTML(L) +
-            '<div><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b></div>' +
-            '<div><span>예상 순수익</span><b>' + esc(L.profit.label.replace(/^월\s*(약\s*)?/, '')) + '</b></div>' +
-          '</div>' +
-          '<div class="card-footer">' +
-            '<span class="card-more">상세 보기 ' +
-              '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-            '</span>' +
-          '</div>' +
-        '</div>' +
-      '</article>';
+    return cardHTML(L).replace('class="listing-card"', 'class="listing-card reco-card"');
   }
 
   function renderReco() {
@@ -3390,7 +3407,7 @@
 
   function detailSectionsHTML(L) {
     var costItems = L.initial_cost.items.map(function (it) {
-      return '<div><span>' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
+      return '<div><span>' + esc(String(it.label).replace('보증금', '점포 예치금')) + '</span><b>' + esc(it.value) + '</b></div>';
     }).join('');
     var bars = L.expenses.map(function (ex) {
       var pct = expensePct(L, ex);
@@ -3414,15 +3431,16 @@
           (share ? '<span class="bar-share">' + share + '</span>' : '') +
         '</div>';
     }).join('');
-    var points = (L.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    var points = (L.points || []).map(function (p) { return '<li>' + esc(publicPointText(p)) + '</li>'; }).join('');
     var deals = (L.private_deals || []).map(function (d) {
       return '<div class="private-deal"><div><strong>' + esc(d.label) + '</strong><span>' + esc(d.detail) + '</span></div><span class="pill">비공개</span></div>';
     }).join('');
 
     return '' +
+      (storeSpecRaw(L) ? '<p class="modal-spec-line"><b>매장 규모</b> ' + esc(storeSpecRaw(L)) + '</p>' : '') +
       '<section class="modal-section">' +
         '<h4>초기 인수 비용 구성</h4>' +
-        '<p class="section-mini">권리금과 보증금·임대 조건을 나누어 안내합니다. 목록의 예산 필터와 정렬은 권리금 기준입니다.</p>' +
+        '<p class="section-mini">권리금과 점포 예치금·점포 사용 조건을 나누어 안내합니다. 목록의 예산 필터와 정렬은 권리금 기준입니다.</p>' +
         '<div class="cost-list">' + costItems +
           '<div class="cost-total"><span>초기 인수 비용 합계</span><b>' + esc(L.initial_cost.label) + '</b></div>' +
         '</div>' +
@@ -3444,7 +3462,7 @@
         '<ul class="check-list risk-list">' +
           '<li><b>포스·카드 매출 직접 대조</b><br />점주가 정리한 매출 요약이 아니라 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 직접 대조합니다. 취소·환불과 배달앱 정산이 어떻게 잡혀 있는지도 함께 봅니다.</li>' +
           '<li><b>순수익 계산에서 빠진 비용 확인</b><br />점포 사용료·관리비·공과금, 인건비(점주 본인 몫 포함 여부), 재료비, 배달 수수료, 본사 로열티·가맹비가 어디까지 반영됐는지 항목별로 확인합니다.</li>' +
-          '<li><b>보증금·점포 사용료 기준 시점</b><br />두 금액이 어느 시점 기준인지, 인수 뒤 인상되거나 재계약 때 조건이 바뀌는지 확인합니다.</li>' +
+          '<li><b>점포 예치금·점포 사용료 기준 시점</b><br />두 금액이 어느 시점 기준인지, 인수 뒤 인상되거나 재계약 때 조건이 바뀌는지 확인합니다.</li>' +
           '<li><b>계약 조건·실제 운영 범위 미확인 항목 점검</b><br />권리금에 포함되는 집기 목록, 본사 승계 조건, 직원 승계와 근무 조건, 영업 허가 형태, 잔여 계약 기간처럼 아직 확인하지 못한 항목을 적어 두고 계약 전에 하나씩 확인합니다.</li>' +
         '</ul>' +
       '</section>' +
@@ -3486,17 +3504,15 @@
       '<div class="modal-hero' + (photo ? ' has-photo' : '') + '">' +
         (photo
           ? '<img class="modal-hero-photo" src="' + esc(photo) + '" alt="' + esc(L.brand) + ' 매장 참고 이미지" width="1000" height="625" decoding="async" />' +
-            '<span class="photo-tag modal-photo-tag">브랜드 매장 참고 이미지</span>'
+            '<span class="modal-photo-note">브랜드 참고 이미지</span>'
           : '') +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>STORE DETAIL</p>' +
         '<h3 id="modalTitle">' + esc(L.area) + ' · ' + esc(L.brand) + '</h3>' +
         '<p>' + storeLineHTML(L) + '</p>' +
         '<div class="modal-hero-tags">' +
           '<span class="modal-code">No. ' + esc(codeOf(L)) + '</span>' +
-          '<span class="gold">현장 실사 완료</span>' +
+          '<span>' + esc(L.category) + '</span>' +
           '<span>상세 위치 비공개</span>' +
           (L.private_only ? '<span>비공개 전용</span>' : '') +
-          '<span>' + esc(L.category) + '</span>' +
         '</div>' +
       '</div>',
       '<div class="summary-tiles">' +
@@ -3504,9 +3520,9 @@
           (cost.noPremium ? '무권리 매장' : '시설·영업 기반을 넘겨받는 값') + '</small></div>' +
         '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
-        '<div class="tile"><span>' + (unlocked ? '보증금' : '임대 조건') + '</span><b>' +
+        '<div class="tile"><span>' + (unlocked ? '점포 예치금' : '임대 조건') + '</span><b>' +
           (unlocked ? esc(cost.depositLabel) : '상담 안내') + '</b><small>' +
-          (unlocked ? '월 임대료는 상담에서 안내' : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
+          (unlocked ? '월 점포 사용료는 상담에서 안내' : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
       '</div>' +
       (shortsURL(L)
         ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
@@ -3556,7 +3572,6 @@
     var budget = bandLabel(budgetBand(c.premiumManwon));
     return modalShell(
       '<div class="modal-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST DETAILS</p>' +
         '<h3 id="modalTitle">내역서 요청</h3>' +
         '<p>No. ' + esc(codeOf(L)) + ' · ' + esc(L.area) + ' · ' + esc(L.brand) + ' · 권리금 ' + esc(c.premiumLabel) + '</p>' +
         '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(codeOf(L)) + '</span><span class="gold">현장 실사 완료</span><span>' + esc(L.category) + '</span></div>' +
@@ -3613,7 +3628,7 @@
 
     return modalShell(
       '<div class="modal-hero">' +
-        '<p class="eyebrow"><span class="eyebrow-line"></span>REQUEST RECEIVED</p>' +
+        '<p class="modal-kicker">접수 완료</p>' +
         '<h3 id="modalTitle">상담 요청이 접수되었습니다</h3>' +
         '<p>접수번호 <b style="color:#E7D6B0">' + esc(no) + '</b></p>' +
       '</div>',
@@ -4235,7 +4250,7 @@
           '<p class="mini-reason">' + esc(reason) + '</p>' +
           '<div class="mini-figures">' +
             fig('권리금', costPartsOf(L).premiumLabel) +
-            fig('보증금', costPartsOf(L).depositLabel) +
+            fig('점포 예치금', costPartsOf(L).depositLabel) +
             fig('월 매출', L.monthly_sales.label.replace('월 평균 ', '')) +
             fig('예상 순수익', L.profit.label.replace('월 ', '')) +
           '</div>' +
@@ -4880,7 +4895,7 @@
         ['이름', payload.owner_name],
         ['브랜드 / 지역', (payload.brand || '') + ' · ' + (payload.area || '')],
         ['월 매출', manwonLabel(payload.monthly_sales_manwon)],
-        ['보증금', manwonLabel(payload.deposit_manwon)],
+        ['점포 예치금', manwonLabel(payload.deposit_manwon)],
         ['월 임차료 · 관리비', manwonLabel(rentTotal)],
         ['희망 권리금', manwonLabel(payload.premium_manwon)],
         ['연락처', payload.contact.phone]
@@ -4944,10 +4959,10 @@
       if (applyText('applySellName').length < 1) problem = '이름을 입력해 주세요.';
       else if (brand.length < 2) problem = '브랜드나 업종을 입력해 주세요.';
       else if (area.length < 2) problem = '지역과 지점명을 입력해 주세요. (예: 서울 마포구 ○○점)';
-      else if (applyNum('applySellPyeong') === null) problem = '실평수를 숫자로 입력해 주세요.';
-      else if (!applyText('applySellFloor')) problem = '층수를 입력해 주세요. (예: 1층)';
+      else if (applyNum('applySellPyeong') === null) problem = '매장 규모(평)를 숫자로 입력해 주세요.';
+      else if (!applyText('applySellFloor')) problem = '매장 위치를 입력해 주세요. (예: 지상)';
       else if (applyNum('applySellSales') === null) problem = '월 매출을 만 원 단위로 입력해 주세요.';
-      else if (applyNum('applySellDeposit') === null) problem = '보증금을 입력해 주세요. (없으면 0)';
+      else if (applyNum('applySellDeposit') === null) problem = '점포 예치금을 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellRent') === null) problem = '월 임차료를 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellMaintenance') === null) problem = '관리비를 입력해 주세요. (없으면 0)';
       else if (applyNum('applySellPremium') === null) problem = '희망 권리금 금액을 입력해 주세요. (없으면 0)';
@@ -5006,7 +5021,7 @@
       line('실평수', pyeong + '평');
       line('층수', floor);
       line('월 매출', manwonLabel(sales));
-      line('보증금', manwonLabel(deposit));
+      line('점포 예치금', manwonLabel(deposit));
       line('월 임차료', manwonLabel(rent));
       line('관리비', manwonLabel(maintenance));
       line('희망 권리금', manwonLabel(premium));
@@ -5042,7 +5057,7 @@
         area: area,
         phone: phone,
         monthly_sales: '월 ' + manwonLabel(sales),
-        key_money: '권리금 ' + manwonLabel(premium) + ' / 보증금 ' + manwonLabel(deposit) + ' / 월 ' + manwonLabel(rentTotal),
+        key_money: '권리금 ' + manwonLabel(premium) + ' / 점포 예치금 ' + manwonLabel(deposit) + ' / 월 ' + manwonLabel(rentTotal),
         monthly_sales_manwon: Math.round(sales),
         premium_manwon: Math.round(premium),
         deposit_manwon: Math.round(deposit),

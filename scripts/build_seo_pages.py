@@ -83,7 +83,8 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120607 — 상단 히어로 화이트·아이보리 톤(태블릿 2열), 공개 지역 표기를 시·구 단위로 통일 · 캐시 갱신
 # 2026120604 — 공개 화면 권리금 전용(임대 조건은 잠금 해제 후)·내역서 요청 슬림화·양도 의뢰 미처리/완료 분리 · 캐시 갱신
 # 2026120603 — 상세 모달 하단 2버튼 슬림화(담당자 한 줄 + 전화 상담·내역서 요청 + 카톡 보조 링크) · 캐시 갱신
-ASSET_VERSION = "2026120608"
+# 2026120612 — AI 티 제거·가독성 대정비(히어로 압축, 카드 위계) · 공개 화면 평수·층수→소형/중형/대형 · 캐시 갱신
+ASSET_VERSION = "2026120612"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -169,11 +170,11 @@ GUIDE_BRANDS = [
         "brand": "텐퍼센트커피",
         "short": "텐퍼센트",
         "category": "저가·테이크아웃 카페",
-        "note": "작은 평수에서 테이크아웃 중심으로 운영하는 저가 커피",
+        "note": "작은 매장 규모에서 테이크아웃 중심으로 운영하는 저가 커피",
         "intro": "텐퍼센트커피는 소형 매장에서 테이크아웃 중심으로 운영하는 저가 커피 브랜드입니다. 객단가가 낮은 대신 회전이 빠르기 때문에, 점포 사용료와 유동 인구가 수익을 크게 가릅니다.",
         "fit": "혼자 또는 1~2명으로 짧게 운영하며 회전을 보는 쪽을 원하는 분에게 맞습니다.",
         "checkpoints": [
-            ("평수와 제조 동선", "테이크아웃 중심이라 매장이 좁고 제조 동선이 짧습니다. 인수 후 키오스크·제빙기·그라인더 배치를 바꿀 수 있는지, 창고 공간이 있는지 확인합니다."),
+            ("매장 규모와 제조 동선", "테이크아웃 중심이라 매장이 좁고 제조 동선이 짧습니다. 인수 후 키오스크·제빙기·그라인더 배치를 바꿀 수 있는지, 창고 공간이 있는지 확인합니다."),
             ("점포 사용료 비중", "저가 커피는 객단가가 낮아 점포 사용료가 수익을 크게 좌우합니다. 최근 12개월 고지서로 사용료·관리비·공과금을 확인하고 매출 대비 비중을 계산합니다."),
             ("유동 인구와 임차 조건", "역세권·대학가·오피스 상권은 시간대별 유동 차이가 큽니다. 평일·주말, 오전·점심·오후 매출을 나눠 보고 임차 계약 잔여 기간과 재계약 조건을 확인합니다."),
             ("1~2인 운영 구조", "점주가 직접 서는 것을 전제로 한 매장이 많습니다. 피크 시간에 몇 명이 필요한지, 매니저를 두면 인건비가 얼마인지 실제 근무표로 확인합니다."),
@@ -218,7 +219,7 @@ GUIDE_BRANDS = [
         ],
         "faq": (
             "빽다방과 다른 저가 커피 브랜드는 무엇이 다른가요?",
-            "메뉴 구성과 매장 형태가 브랜드마다 다릅니다. 같은 저가 커피라도 홀 비중, 부가 메뉴, 평수에 따라 필요한 인력과 점포 사용료 부담이 달라지므로, 인수할 매장의 실제 매출 구조를 기준으로 비교해야 합니다.",
+            "메뉴 구성과 매장 형태가 브랜드마다 다릅니다. 같은 저가 커피라도 홀 비중, 부가 메뉴, 매장 규모에 따라 필요한 인력과 점포 사용료 부담이 달라지므로, 인수할 매장의 실제 매출 구조를 기준으로 비교해야 합니다.",
         ),
     },
     {
@@ -265,7 +266,7 @@ GUIDE_BRANDS = [
         "short": "바나프레소",
         "category": "저가·테이크아웃 카페",
         "note": "시그니처 바나나 음료로 알려진 테이크아웃 커피",
-        "intro": "바나프레소는 바나나우유를 활용한 시그니처 음료로 알려진 테이크아웃 중심 커피 브랜드입니다. 소형 매장이 많아 평수와 동선, 시그니처 재료 관리가 수익을 가릅니다.",
+        "intro": "바나프레소는 바나나우유를 활용한 시그니처 음료로 알려진 테이크아웃 중심 커피 브랜드입니다. 소형 매장이 많아 매장 규모와 동선, 시그니처 재료 관리가 수익을 가릅니다.",
         "fit": "작은 매장에서 빠르게 회전하는 운영을 원하고, 혼자 서는 시간이 많은 구조를 감당할 수 있는 분에게 맞습니다.",
         "checkpoints": [
             ("시그니처 재료 관리", "바나나우유 등 시그니처 재료는 유통기한과 공급 주기가 정해져 있습니다. 발주 단위와 폐기 기준, 남은 재료 처리 방식을 확인합니다."),
@@ -363,17 +364,17 @@ GUIDE_BRANDS = [
 BRAND_BRIEFS = {
     "메가커피": {
         "intro": "메가커피는 큰 용량과 낮은 가격을 앞세워 소형 매장에서 테이크아웃 중심으로 운영하는 커피 브랜드입니다. "
-                 "키오스크 주문 비중이 높고 점주가 직접 서는 매장이 많아, 평수와 동선, 시간대별 유동이 수익을 가릅니다.",
+                 "키오스크 주문 비중이 높고 점주가 직접 서는 매장이 많아, 매장 규모와 동선, 시간대별 유동이 수익을 가릅니다.",
         "fit": "짧은 시간에 회전을 내는 운영을 좋아하고, 1~2인 체제로 매장을 직접 돌릴 분에게 맞습니다.",
         "checkpoints": [
             ("키오스크·주문 시스템 승계",
              "키오스크 대수와 결제 단말, 주문·적립 시스템을 그대로 인수할 수 있는지 확인합니다. "
              "기기 임차나 유지보수 계약이 남아 있으면 월 비용과 승계 조건을 함께 확인해야 합니다."),
-            ("소형 평수와 제조 동선",
+            ("소형 매장 규모와 제조 동선",
              "매장이 좁고 제조 동선이 짧은 구조라 기기 배치가 매출 회전을 좌우합니다. "
              "인수 후 배치를 바꿀 수 있는지, 창고와 컵 적재 공간이 있는지 확인합니다."),
             ("점포 사용료와 면적",
-             "같은 브랜드라도 평수와 층, 위치에 따라 점포 사용료 부담이 크게 다릅니다. "
+             "같은 브랜드라도 매장 규모와 층, 위치에 따라 점포 사용료 부담이 크게 다릅니다. "
              "최근 고지서로 점포 사용료·관리비·공과금을 확인하고 매출 대비 비중을 계산합니다."),
             ("시간대별 유동과 상권",
              "대학가·오피스·주거 상권에 따라 몰리는 시간대가 다릅니다. "
@@ -394,7 +395,7 @@ BRAND_BRIEFS = {
             ("객단가와 회전 구조",
              "객단가가 낮아 매출이 주문 건수로 만들어집니다. 시간대별 주문 건수와 피크에 몇 명이 서는지 실제 근무표로 확인합니다."),
             ("초소형 매장의 동선",
-             "10평 전후 매장이 많아 제조대와 진열 위치가 회전을 좌우합니다. 기기 교체나 배치 변경이 가능한지, 창고가 있는지 확인합니다."),
+             "소형 매장이 많아 제조대와 진열 위치가 회전을 좌우합니다. 기기 교체나 배치 변경이 가능한지, 창고가 있는지 확인합니다."),
             ("컵·재료 재고 공간",
              "테이크아웃 비중이 높아 컵과 뚜껑, 시럽 재고가 많이 쌓입니다. 적재 공간과 본사 발주 단위, 최소 주문 수량을 확인합니다."),
             ("점포 사용료 비중",
@@ -409,7 +410,7 @@ BRAND_BRIEFS = {
         "fit": "홀 손님 응대와 디저트 진열·폐기 관리까지 직접 챙길 수 있는 분에게 맞습니다.",
         "checkpoints": [
             ("넓은 면적의 사용료·관리비",
-             "40평을 넘는 매장이 많은 브랜드라 점포 사용료와 관리비, 냉난방 비용이 매출에서 차지하는 몫이 큽니다. "
+             "대형 매장이 많은 브랜드라 점포 사용료와 관리비, 냉난방 비용이 매출에서 차지하는 몫이 큽니다. "
              "최근 12개월 고지서로 항목별 금액과 인상 이력을 확인합니다."),
             ("케이크·디저트 진열과 폐기",
              "케이크와 디저트는 유통기한이 짧아 진열량과 폐기량이 수익에 직결됩니다. "
@@ -419,7 +420,7 @@ BRAND_BRIEFS = {
             ("시설·인테리어 연식과 리뉴얼",
              "좌석과 인테리어가 손님 체류에 영향을 주는 브랜드입니다. 다음 리뉴얼 시점과 비용 부담, 최근 집기 교체 이력을 확인합니다."),
             ("층·위치에 따른 유동 차이",
-             "1층과 2층 매장의 유동과 체류가 다릅니다. 층별 접근성(계단·엘리베이터·간판 노출)과 시간대별 좌석 점유를 확인합니다."),
+             "지상과 위층 매장은 유동과 체류가 다릅니다. 매장 접근성(계단·엘리베이터·간판 노출)과 시간대별 좌석 점유를 확인합니다."),
         ],
     },
     "파리바게뜨": {
@@ -441,7 +442,7 @@ BRAND_BRIEFS = {
     },
     "본죽": {
         "intro": "본죽은 죽과 간편식을 중심으로 운영하는 소형 매장 브랜드입니다. "
-                 "평수가 작고 포장·배달 비중이 있어, 점심 수요와 배달 구조가 매출을 가릅니다.",
+                 "매장 규모가 작고 포장·배달 비중이 있어, 점심 수요와 배달 구조가 매출을 가릅니다.",
         "fit": "소규모 매장을 소수 인력으로 운영하며 포장·배달을 꼼꼼히 챙길 분에게 맞습니다.",
         "checkpoints": [
             ("배달·포장 비중과 수수료",
@@ -547,9 +548,9 @@ BRAND_BRIEFS = {
         "fit": "넓은 홀 운영과 계절별 매출 변동을 감당할 수 있는 분에게 맞습니다.",
         "checkpoints": [
             ("넓은 면적의 비용 부담",
-             "70평을 넘는 매장도 있어 점포 사용료·관리비·냉난방 비용이 큽니다. 최근 고지서로 매출 대비 비중과 인상 조건을 확인합니다."),
+             "대형 매장도 있어 점포 사용료·관리비·냉난방 비용이 큽니다. 최근 고지서로 매출 대비 비중과 인상 조건을 확인합니다."),
             ("층·접근성·주차",
-             "2층·3층 매장은 계단과 엘리베이터, 간판 노출, 주차 편의가 유동을 가릅니다. 같은 상권의 1층 매장과 매출 구조를 비교해 봅니다."),
+             "위층 매장은 계단과 엘리베이터, 간판 노출, 주차 편의가 유동을 가릅니다. 같은 상권의 지상 매장과 매출 구조를 비교해 봅니다."),
             ("계절 매출 차이",
              "차가운 디저트 비중이 커 여름과 겨울 매출 차이가 큽니다. 최근 12개월 월별 매출로 성수기와 비수기 폭을 확인합니다."),
             ("홀 인력과 주말 대기",
@@ -560,11 +561,11 @@ BRAND_BRIEFS = {
     },
     "한솥도시락": {
         "intro": "한솥도시락은 도시락과 덮밥을 포장·배달 중심으로 운영하는 소형 매장 브랜드입니다. "
-                 "평수가 작고 메뉴 회전이 빠른 대신, 점심 피크 처리 속도가 매출을 가릅니다.",
+                 "매장 규모가 작고 메뉴 회전이 빠른 대신, 점심 피크 처리 속도가 매출을 가릅니다.",
         "fit": "점심 피크에 집중해 소수 인력으로 운영하는 구조를 원하는 분에게 맞습니다.",
         "checkpoints": [
             ("소형 주방과 포장 동선",
-             "10평 전후 매장이 많아 조리대와 포장대 배치가 속도를 좌우합니다. 주방 동선과 포장 공간, 인수 후 배치 변경 가능성을 확인합니다."),
+             "소형 매장이 많아 조리대와 포장대 배치가 속도를 좌우합니다. 주방 동선과 포장 공간, 인수 후 배치 변경 가능성을 확인합니다."),
             ("점심 피크 인력",
              "점심에 주문이 몰리는 구조입니다. 피크 시간에 필요한 인력과 조리·포장 분담을 근무표로 확인합니다."),
             ("포장·배달 비중",
@@ -611,11 +612,11 @@ BRAND_BRIEFS = {
     },
     "하삼동커피": {
         "intro": "하삼동커피는 부산에서 시작해 영남권을 중심으로 매장을 늘린 저가 테이크아웃 커피 브랜드입니다. "
-                 "10평형 표준 인테리어에 테이크아웃 바를 두는 구조가 기본이라, 평수와 제조 동선, 시간대 회전이 수익을 가릅니다.",
+                 "소형 매장 표준 인테리어에 테이크아웃 바를 두는 구조가 기본이라, 매장 규모와 제조 동선, 시간대 회전이 수익을 가릅니다.",
         "fit": "소형 매장을 소수 인력으로 돌리며 회전을 내는 운영을 원하는 분에게 맞습니다.",
         "checkpoints": [
             ("소형 매장 동선과 테이크아웃 바",
-             "10평형 표준 인테리어는 테이크아웃 바를 포함합니다. 매장 앞 동선과 주정차 가능 여부, 제조대 배치가 피크 회전을 가르므로 인수 후 배치를 바꿀 수 있는지 확인합니다."),
+             "소형 매장 표준 인테리어는 테이크아웃 바를 포함합니다. 매장 앞 동선과 주정차 가능 여부, 제조대 배치가 피크 회전을 가르므로 인수 후 배치를 바꿀 수 있는지 확인합니다."),
             ("본사 승계와 가맹 비용",
              "가맹비·교육비·로열티는 본사 기준으로 정해집니다. 승계 심사와 재교육 일정, 인수 뒤 새로 드는 비용을 가맹사업 정보공개서 원본으로 확인합니다."),
             ("임차 기간과 점포 사용료",
@@ -649,7 +650,7 @@ BRAND_BRIEFS = {
         "fit": "홀 응대와 예약 관리, 주방 인력 운영을 함께 챙길 수 있는 분에게 맞습니다.",
         "checkpoints": [
             ("층과 접근성",
-             "지하층이나 2층 매장은 계단·엘리베이터·간판 노출과 주차 편의가 손님 유입을 가릅니다. 같은 건물 안 다른 층 매장과 유동을 비교해 봅니다."),
+             "지하나 위층 매장은 계단·엘리베이터·간판 노출과 주차 편의가 손님 유입을 가릅니다. 같은 건물 안 다른 위치의 매장과 유동을 비교해 봅니다."),
             ("환기와 냄새·소음",
              "한식 조리는 냄새와 연기가 많이 납니다. 주방 후드와 배기 설비 상태, 건물 내 민원 가능성을 확인합니다."),
             ("예약·단체 수요",
@@ -682,8 +683,8 @@ BRAND_BRIEFS = {
                  "매장이 매우 작아 제조 동선과 1인 운영 구조, 아침·간식 시간대 수요가 매출을 가릅니다.",
         "fit": "작은 매장에서 혼자 조리하고 포장하는 운영을 원하는 분에게 맞습니다.",
         "checkpoints": [
-            ("초소형 평수와 동선",
-             "10평 미만 매장이 많아 조리대와 포장대 배치가 속도를 좌우합니다. 기기 배치와 창고 공간, 인수 후 변경 가능성을 확인합니다."),
+            ("초소형 매장 규모와 동선",
+             "소형 매장이 많아 조리대와 포장대 배치가 속도를 좌우합니다. 기기 배치와 창고 공간, 인수 후 변경 가능성을 확인합니다."),
             ("아침·간식 시간대 수요",
              "아침과 오후 간식 시간대 주문 비중이 큽니다. 시간대별 매출과 주말·평일 차이를 확인합니다."),
             ("1인 운영 구조",
@@ -789,7 +790,7 @@ def profit_basis_html(as_of: str, scope: str = "store") -> str:
     if scope == "brand":
         rows.append(("범위 읽는 법",
                      "브랜드 페이지의 금액 범위는 공개된 매장 가운데 가장 낮은 값과 가장 높은 값입니다. "
-                     "브랜드 전체 평균이 아니며, 매장마다 평수·상권·시설 상태에 따라 달라집니다."))
+                     "브랜드 전체 평균이 아니며, 매장마다 매장 규모·상권·시설 상태에 따라 달라집니다."))
     elif scope == "compare":
         rows.append(("범위 읽는 법",
                      "두 브랜드의 금액 범위는 각 브랜드 공개 점포 가운데 가장 낮은 값과 가장 높은 값입니다. "
@@ -996,6 +997,79 @@ def deposit_of(L: dict) -> int:
                 return 0
             return parse_manwon(raw) or 0
     return 0
+
+
+
+# ---------------------------------------------------------------- 공개 규모 표기
+# 2026-12-06 — 공개 화면에서는 구체적인 매장 규모·면적·층수를 싣지 않고 규모 구분만 씁니다.
+# 원본 store_spec 은 data/listings.json 과 관리자 화면에 그대로 남깁니다.
+SIZE_BANDS = ("소형", "중형", "대형")
+
+
+def store_pyeong(L: dict):
+    """매장 매장 규모(숫자) — store_pyeong 우선, 없으면 store_spec 에서 읽습니다."""
+    n = L.get("store_pyeong")
+    try:
+        if n:
+            return float(n)
+    except (TypeError, ValueError):
+        pass
+    m = re.search(r"(\d+(?:\.\d+)?)\s*평", str(L.get("store_spec", "")))
+    return float(m.group(1)) if m else None
+
+
+def store_size_base(L: dict) -> str:
+    """소형(15평 미만) / 중형(15~30평) / 대형(30평 이상)."""
+    p = store_pyeong(L)
+    if p is None:
+        return ""
+    if p < 15:
+        return "소형"
+    return "중형" if p < 30 else "대형"
+
+
+def store_size_band(L: dict) -> str:
+    base = store_size_base(L)
+    if not base:
+        return ""
+    if base == "소형":
+        hint = str(L.get("area_note", "")) + " " + " ".join(str(k) for k in L.get("keywords", []))
+        if "테이크아웃" in hint:
+            return "소형 매장(테이크아웃형)"
+    return f"{base} 매장"
+
+
+def store_seat_text(L: dict) -> str:
+    m = re.search(r"좌석\s*약?\s*(\d+)\s*석", str(L.get("store_spec", "")))
+    return f"좌석 {m.group(1)}석" if m else ""
+
+
+def public_area_note(text: str) -> str:
+    """상권 한 줄에서 '1층 78평' 같은 면적·층 표기만 덜어 냅니다(공개용)."""
+    t = str(text or "")
+    t = re.sub(r"\d+\s*층\s*\d+(?:\.\d+)?\s*평(?:\s*\([^)]*\))?", "", t)
+    t = re.sub(r"\d+\s*층", "", t)
+    t = re.sub(r"\d+(?:\.\d+)?\s*평(?:\s*\([^)]*\))?", "", t)
+    t = re.sub(r"(?:\s*·\s*){2,}", " · ", t)
+    t = re.sub(r"^\s*·\s*|\s*·\s*$", "", t)
+    t = re.sub(r"\s{2,}", " ", t)
+    return t.strip()
+
+
+def public_spec(L: dict) -> str:
+    """공개용 매장 규모 표기 — '중형 매장 · 좌석 26석'."""
+    return " · ".join(x for x in [store_size_band(L), store_seat_text(L)] if x) or "규모 상담 안내"
+
+
+def size_mix_text(items: list) -> str:
+    """브랜드·지역 묶음의 규모 분포 — '소형 6곳, 중형 2곳'."""
+    counts = {k: 0 for k in SIZE_BANDS}
+    for L in items:
+        base = store_size_base(L)
+        if base:
+            counts[base] += 1
+    parts = [f"{k} {v}곳" for k, v in counts.items() if v]
+    return ", ".join(parts)
 
 
 def public_safe_listings(listings: list) -> list:
@@ -1329,7 +1403,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026120608"
+BRAND_PHOTO_VER = "2026120612"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1472,6 +1546,32 @@ def build_brand_colors_css() -> str:
     return "\n".join(lines)
 
 
+def public_point_text(text: str) -> str:
+    """매장 특징 문장에 섞인 '1층 13평 (42.98㎡)' 같은 면적·층 표기를 규모 구분으로 바꿉니다.
+    원본 문장은 data/listings.json 에 그대로 두고, 공개 화면에만 이 변환본을 씁니다."""
+    def band(val):
+        v = float(val)
+        return "소형" if v < 15 else ("중형" if v < 30 else "대형")
+
+    t = str(text or "")
+    t = re.sub(r"\d+\s*층\s*(\d+(?:\.\d+)?)\s*평(?:\s*\([^)]*㎡\))?\s*매장",
+               lambda m: band(m.group(1)) + " 매장", t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*평(?:\s*\([^)]*㎡\))?", lambda m: band(m.group(1)) + " 매장", t)
+    t = re.sub(r"\s*\([^)]*㎡\)", "", t)
+    t = re.sub(r"(?<!\d)\d+\s*층", "", t)
+    t = re.sub(r"\s+([,·])", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t)
+    return t.strip()
+
+
+AREA_KEYWORD = re.compile(r"\d+(?:\.\d+)?\s*평|\d+(?:\.\d+)?\s*㎡|(?:지하\s*)?\d+\s*층")
+
+
+def public_keywords(L: dict) -> list:
+    """공개 키워드 칩 — '10평', '지하1층'처럼 면적·층수를 드러내는 말은 빼고 보여 줍니다."""
+    return [k for k in (L.get("keywords") or []) if not AREA_KEYWORD.search(str(k))]
+
+
 def safe_points(listing: dict) -> list:
     out = []
     for point in listing.get("points") or []:
@@ -1479,7 +1579,7 @@ def safe_points(listing: dict) -> list:
             continue
         if "상세 지출 내역과 실제 위치는" in point:
             continue
-        out.append(point)
+        out.append(public_point_text(point))
     return out
 
 
@@ -1719,7 +1819,7 @@ FTC_DATA = {
     "파리바게뜨": ("2026.10.30", 2025, 3293, 59, 5, 88, 729505, 280600, 13000, 75500, ""),
     "배스킨라빈스": ("2026.10.08", 2025, 1713, 45, 1, 37, 443651, 278950, 8800, 69300, ""),
     "서브웨이": ("2026.11.25", 2025, 677, 50, 0, 6, 901313, 1097200, 22000, 304000,
-              "창업비용 합계는 기준점포면적 353㎡(약 107평) 기준이고, 인테리어 3억 400만 원이 들어 있습니다."),
+              "창업비용 합계는 정보공개서 기준점포 면적을 기준으로 한 값이고, 인테리어 3억 400만 원이 들어 있습니다."),
     "더벤티": ("2026.09.04", 2025, 1287, 150, 57, 36, 221807, 81405, 5500, 17600, ""),
     "할리스커피": ("2026.09.21", 2025, 372, 23, 33, 20, 358255, 262650, 11000, 100000, ""),
     "공차": ("2026.09.04", 2025, 812, 56, 0, 80, 286519, 159000, 11000, 43000, ""),
@@ -1994,7 +2094,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
     description = (
         f"{area} {brand} {L['category']} 실사 매장. {premium_sentence(L)}, "
         f"{sales['label']}, 예상 순수익 {profit['label']}. "
-        f"{L.get('store_spec', '')} 규모.{shorts_note} 상세 지출과 정확한 위치는 상담에서 안내합니다."
+        f"{public_spec(L)}.{shorts_note} 상세 지출과 정확한 위치는 상담에서 안내합니다."
     )
     keywords = ",".join(unique([
         f"{brand} 양도양수", f"{brand} 창업", f"{brand} {L['category']} 창업",
@@ -2023,9 +2123,9 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
     points = safe_points(L)
     points_html = "".join(f"<li>{esc(p)}</li>" for p in points)
     if not points_html:
-        points_html = f"<li>{esc(area_note_brief(L.get('area_note', '')))}</li>"
+        points_html = f"<li>{esc(area_note_brief(public_area_note(L.get('area_note', ''))))}</li>"
 
-    kw_chips = "".join(f'<span class="sx-chip">{esc(k)}</span>' for k in L.get("keywords", []))
+    kw_chips = "".join(f'<span class="sx-chip">{esc(k)}</span>' for k in public_keywords(L))
 
     same_brand = [S for S in siblings if S["id"] != L["id"]][:3]
     if same_brand:
@@ -2059,14 +2159,14 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       <div class="sx-tags">
         <span>현장 실사 완료</span>
         <span>{esc(L['region'])} · {esc(L['category'])}</span>
-        <span>{esc(L.get('store_spec', ''))}</span>
+        <span>{esc(public_spec(L))}</span>
         <span>상세 위치 비공개</span>
       </div>
       <div class="sx-facts">
         <div class="sx-fact"><span>권리금</span><b class="gold">{esc(premium_display(L))}</b></div>
         <div class="sx-fact"><span>월 평균 매출 (50만 원 단위 올림)</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
         <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit['label'])}</b></div>
-        <div class="sx-fact"><span>매장 규모</span><b>{esc(L.get('store_spec', '-'))}</b></div>
+        <div class="sx-fact"><span>매장 규모</span><b>{esc(public_spec(L))}</b></div>
         <div class="sx-fact"><span>회수 기간 (권리금 기준)</span><b>{esc(payback_label(premium_of(L), profit['avg_manwon']))}</b></div>
         <div class="sx-fact"><span>임대 조건</span><b>상담 안내</b></div>
       </div>
@@ -2091,7 +2191,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       <div class="sx-kw">{kw_chips}</div>
 
       <h2>상권과 규모</h2>
-      <p class="sx-para">{esc(area)} · {esc_keep_parens(L.get('area_note', '') )}</p>
+      <p class="sx-para">{esc(area)} · {esc_keep_parens(public_area_note(L.get('area_note', '')) )}</p>
 
       {risk_checklist_html('계약 전 리스크 체크리스트', '아래 네 가지는 계약서에 서명하기 전에 직접 확인해야 할 항목입니다. 확인한 자료는 날짜와 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다.')}
 
@@ -2125,7 +2225,6 @@ def brand_snapshot_text(brand: str, items: list, as_of: str) -> str:
     st = brand_stats(items)
     prems_all = [premium_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
-    py = pyeong_stats(items)
     cheap = min(items, key=lambda L: premium_of(L))
     pricey = max(items, key=lambda L: premium_of(L))
 
@@ -2133,12 +2232,9 @@ def brand_snapshot_text(brand: str, items: list, as_of: str) -> str:
     parts = [
         f"에이피파트너가 현장 실사를 마치고 공개한 {brand} 매장 {st['n']}곳은 {where}에 있습니다."
     ]
-    if py:
-        lo, hi, med = py
-        if lo == hi:
-            parts.append(f"매장 면적은 {lo}평이고 층 구성은 {floor_summary(items)}입니다.")
-        else:
-            parts.append(f"매장 면적은 {lo}~{hi}평(중앙값 {med}평)이고 층 구성은 {floor_summary(items)}입니다.")
+    mix = size_mix_text(items)
+    if mix:
+        parts.append(f"공개 매장의 규모는 {mix}입니다.")
     parts.append(
         f"권리금은 {range_label(min(prems_all), max(prems_all))}이고 중앙값은 {fmt_manwon(st['prem_med'])}입니다. "
         f"월 평균 매출 중앙값은 {fmt_manwon(st['sales_med'])}, 예상 순수익 중앙값은 월 약 {fmt_manwon(st['profit_med'])}이고, "
@@ -2159,7 +2255,7 @@ def brand_store_table_html(brand: str, items: list) -> str:
         rows.append(
             f'<tr><th scope="row"><a href="../stores/{esc(L["id"])}.html">No. {esc(L["code"])}</a></th>'
             f'<td data-label="지역">{esc(L["district"])}</td>'
-            f'<td data-label="규모">{esc(L.get("store_spec", "-"))}</td>'
+            f'<td data-label="규모">{esc(public_spec(L))}</td>'
             f'<td data-label="권리금">{esc(premium_display(L))}</td></tr>'
         )
     return (
@@ -2225,13 +2321,13 @@ def brand_faqs(brand: str, items: list, as_of: str) -> list:
         sise += f" (중간 50% 구간 {range_label(st['prem_lo'], st['prem_hi'])})"
     sise += (
         f"입니다. 예상 월 순수익 중앙값은 약 {fmt_manwon(st['profit_med'])}입니다. "
-        f"권리금은 매장 시설과 영업 기반을 넘겨받는 값이고, 같은 브랜드라도 평수·상권·시설 상태에 따라 달라집니다."
+        f"권리금은 매장 시설과 영업 기반을 넘겨받는 값이고, 같은 브랜드라도 매장 규모·상권·시설 상태에 따라 달라집니다."
     )
     return [
         (f"{brand} 양도 시세는 어느 정도인가요?", sise),
         (f"{brand} 양도양수 권리금은 얼마인가요?",
          f"지금 공개된 {brand} 매장은 {n}곳이고, 권리금은 {range_label(min(prems), max(prems))}입니다. "
-         f"같은 브랜드라도 평수·상권·시설 상태에 따라 달라지며, 매장별 권리금은 각 점포 상세 페이지에서 확인할 수 있습니다. "
+         f"같은 브랜드라도 매장 규모·상권·시설 상태에 따라 달라지며, 매장별 권리금은 각 점포 상세 페이지에서 확인할 수 있습니다. "
          f"임대 조건과 항목별 지출은 희망 조건을 한 번 남기면 바로 확인하실 수 있습니다."),
         (f"{brand} 매장은 어느 지역에 있나요?",
          f"공개된 {brand} 매장 {n}곳은 {region_summary(st)}에 있고, 지역은 {district_text}입니다. "
@@ -2266,29 +2362,19 @@ def brand_faqs_extra(brand: str, items: list, st: dict) -> list:
     else:
         out.append((
             f"{brand} 매장 중 권리금이 가장 낮은 곳은 얼마인가요?",
-            f"공개 {n}곳 가운데 권리금이 가장 낮은 매장은 {cheap['district']} {cheap.get('store_spec', '')}의 "
+            f"공개 {n}곳 가운데 권리금이 가장 낮은 매장은 {cheap['district']} {public_spec(cheap)}의 "
             f"No. {cheap['code']}로 {premium_display(cheap)}입니다. "
-            f"가장 높은 매장은 {pricey['district']} {pricey.get('store_spec', '')}의 No. {pricey['code']}로 "
-            f"{premium_display(pricey)}입니다. 같은 브랜드라도 평수와 상권, 시설 상태에 따라 차이가 큽니다.",
+            f"가장 높은 매장은 {pricey['district']} {public_spec(pricey)}의 No. {pricey['code']}로 "
+            f"{premium_display(pricey)}입니다. 같은 브랜드라도 매장 규모와 상권, 시설 상태에 따라 차이가 큽니다.",
         ))
 
-    py = pyeong_stats(items)
-    if py:
-        lo, hi, med = py
-        size = f"{lo}평" if lo == hi else f"{lo}~{hi}평"
-        floors = floor_summary(items)
-        has_low = any(str(L.get('store_floor', '')).startswith(('1', '지')) for L in items)
-        if not has_low:
-            floor_note = "모든 매장이 2층 이상이라 건물 출입 동선과 계단·엘리베이터, 간판 노출을 먼저 확인해야 합니다."
-        elif any(str(L.get('store_floor', '')).startswith(('2', '3')) for L in items):
-            floor_note = "1층 매장은 유동과 접근성이 유리하고, 2층 이상 매장은 점포 사용료와 간판 노출을 함께 봐야 합니다."
-        else:
-            floor_note = "전부 1층 매장이라 출입 동선이 단순한 대신, 간판 노출과 앞 유동을 직접 확인해야 합니다."
-        size_text = f"면적은 {size}" if lo == hi else f"면적은 {size}(중앙값 {med}평)"
+    mix = size_mix_text(items)
+    if mix:
         out.append((
             f"{brand} 매장 규모는 어느 정도인가요?",
-            f"{count_phrase(n)}의 {size_text}이고 층 구성은 {floors}입니다. "
-            f"{floor_note} 면적과 층에 따라 필요한 인력과 점포 사용료가 달라지므로, 같은 브랜드라도 매장별로 계산해 보는 것이 좋습니다.",
+            f"{count_phrase(n)}의 규모는 {mix}입니다. "
+            f"매장 규모에 따라 필요한 인력과 점포 사용료가 달라지므로, 같은 브랜드라도 매장별로 계산해 보는 것이 좋습니다. "
+            f"정확한 면적과 구조는 상담에서 안내합니다.",
         ))
 
     out.append((
@@ -2328,11 +2414,7 @@ def brand_faqs_extra(brand: str, items: list, st: dict) -> list:
 # ---------------------------------------------------------------- cards
 def store_card(L: dict) -> str:
     """홈 카드와 같은 톤 — 브랜드 컬러 띠 + 고유번호 + 지역 + 핵심 수치."""
-    spec = " · ".join(
-        x for x in [L.get("store_floor", ""),
-                    (str(L.get("store_pyeong", "")) + "평") if L.get("store_pyeong") else ""]
-        if x
-    ) or L.get("store_spec", "-")
+    spec = public_spec(L)
     area_title = area_short(L['area'])
     region = str(L.get("region", "") or "")
     # '세종 상권' 아래 '세종 · 카페'처럼 같은 지역명이 카드에서 두 번 붙어 나오지 않게 합니다.
@@ -2434,20 +2516,16 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     districts = unique([L["district"] for L in items])
     categories = unique([L["category"] for L in items])
     note = items[0].get("brand_note", "")
-    kw_all = unique([k for L in items for k in L.get("keywords", [])])
+    kw_all = unique([k for L in items for k in public_keywords(L)])
     brief = brand_brief(brand)
-    py = pyeong_stats(items)
-
     # 제목: 브랜드 + 양도양수·창업비용·시세를 앞에 두고, 업종과 실사 매장 수를 붙입니다.
     if n > 1:
         title = f"{brand} 양도양수 창업비용·시세 — {', '.join(categories)} 실사 매장 {n}곳 | 에이피파트너"
     else:
         title = (f"{brand} 양도양수 창업비용·시세 — {items[0]['district']} "
                  f"{', '.join(categories)} 실사 매장 1곳 | 에이피파트너")
-    size_text = ""
-    if py:
-        lo, hi, med = py
-        size_text = f"매장 면적 {lo}평" if lo == hi else f"매장 면적 {lo}~{hi}평"
+    size_text = size_mix_text(items)
+    size_text = f"규모 {size_text}" if size_text else ""
     description = (
         f"{brand}{('(' + note + ')') if note else ''} 양도양수 시세·비용 — 실사 매장 {n}곳. "
         f"권리금 {range_label(st['prem_min'], st['prem_max'])}(중앙값 {fmt_manwon(st['prem_med'])}), "
@@ -2626,7 +2704,7 @@ def guide_faqs(B: dict) -> list:
         (f"{brand} 인수 전에 가장 먼저 확인할 것은 무엇인가요?",
          f"{first_head}입니다. {first_body}"),
         (f"{brand} 가맹비·로열티·교육비는 얼마인가요?",
-         f"{brand} 가맹비와 로열티, 교육비는 가맹 시점과 평수, 계약 조건에 따라 달라 본사 기준을 확인해야 합니다. "
+         f"{brand} 가맹비와 로열티, 교육비는 가맹 시점과 매장 규모, 계약 조건에 따라 달라 본사 기준을 확인해야 합니다. "
          f"금액은 본사 가맹사업 정보공개서와 가맹계약서로 확인하는 것이 정확하고, "
          f"에이피파트너는 확인되지 않은 금액을 게시하지 않습니다. 인수 상담에서는 승계 시점 기준으로 어떤 비용이 남는지 정리해 드립니다."),
         B["faq"],
@@ -2746,7 +2824,7 @@ def build_guide_page(B: dict, store_links: list, guide_links: list, as_of: str =
 
       <h2>{esc(brand)} 창업, 이런 점포주에게 맞습니다</h2>
       <p class="sx-para">{esc(B['fit'])}</p>
-      <p class="sx-para">같은 브랜드라도 상권·평수·인력 운영에 따라 수익 구조가 달라집니다. 아래 절차대로 후보를 좁히고, 확인한 자료를 문서로 남기는 것이 안전합니다.</p>
+      <p class="sx-para">같은 브랜드라도 상권·매장 규모·인력 운영에 따라 수익 구조가 달라집니다. 아래 절차대로 후보를 좁히고, 확인한 자료를 문서로 남기는 것이 안전합니다.</p>
 
       <h2>양도양수 진행 절차</h2>
       <ul class="sx-list">
@@ -2831,7 +2909,7 @@ def compare_faqs(a: str, ma: dict, b: str, mb: dict) -> list:
     faqs = [
         (f"{a}{josa(a, '과', '와')} {b}의 권리금은 얼마나 차이 나나요?",
          f"공개된 점포 기준으로 {a} {ma['n']}곳은 {ma['cost']}, {b} {mb['n']}곳은 {mb['cost']}입니다. "
-         f"이 범위는 매장마다 평수·상권·시설 상태가 달라 생긴 차이라, 낮은 금액 하나만 보고 고르기보다 "
+         f"이 범위는 매장마다 매장 규모·상권·시설 상태가 달라 생긴 차이라, 낮은 금액 하나만 보고 고르기보다 "
          f"같은 예산 안에서 매출과 예상 순수익을 함께 놓고 비교하는 편이 좋습니다."),
         (f"{a}{josa(a, '과', '와')} {b}의 매출·순수익은 어떻게 비교하나요?",
          f"{a} 공개 점포의 월 평균 매출은 {ma['sales']}, {b}{josa(b, '은', '는')} {mb['sales']}이고, "
@@ -3208,7 +3286,7 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
          f"권리금은 매장 시설과 영업 기반을 넘겨받는 값이고, 금액은 점주 제시 자료 기준입니다. "
          f"임대 조건과 항목별 지출은 연락처를 남기면 상세 내역에서 확인할 수 있습니다."),
         (f"{name}에서 권리금이 가장 낮은 점포는 어디인가요?",
-         f"No. {cheapest['code']} {cheapest['brand']}({cheapest['area']}, {cheapest['store_spec']})로 "
+         f"No. {cheapest['code']} {cheapest['brand']}({cheapest['area']}, {public_spec(cheapest)})로 "
          f"권리금 {premium_display(cheapest)}입니다. "
          f"{compare_sentence}"),
     ]
@@ -3987,7 +4065,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"브랜드 {len(GUIDE_BRANDS) + len(groups)}개의 인수 전 확인 항목을 정리했습니다.",
         "",
         "에이피파트너는 카페·디저트·치킨·패스트푸드·판매·서비스 프랜차이즈 매장의 양도양수(점포 인수)를 "
-        "중개하고 상담하는 1인 컨설팅 사무소입니다. 지점명과 상세 위치는 점주 보호를 위해 "
+        "양도양수 컨설팅을 하는 1인 사무소입니다. 지점명과 상세 위치는 점주 보호를 위해 "
         "공개하지 않고 상담에서 안내하며, 게시된 수치는 점주 제시 자료를 기준으로 정리한 값입니다. "
         "확인되지 않은 가맹비·로열티·매출 수치는 게시하지 않습니다.",
         "",
@@ -4091,7 +4169,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
             f"### No. {L['code']} · {L['brand']} · {L['area']}",
             "",
             f"- 업종: {L['category']}" + (f" ({L['brand_note']})" if L.get("brand_note") else ""),
-            f"- 규모: {L.get('store_spec', '-')}",
+            f"- 규모: {public_spec(L)}",
             f"- 권리금: {premium_display(L)}",
             f"- 지역 허브: {BASE_URL}/regions/{REGION_SLUG.get(L['region'], '')}.html"
             + (f" · {BASE_URL}/regions/{district_hub_slug(L['region'], region_unit(L))}.html"
