@@ -280,22 +280,22 @@ function aasPostLeads_(action, body) {
     var dl = apwDeleteLead_(leadId);
     return cardJson_({ ok: true, count: dl.count, updated: dl.updated_at });
   }
-  /* saveLeads — 본인 담당 건만 저장할 수 있습니다. */
+  /* saveLeads — 본인 담당 건만 저장할 수 있습니다(저장된 원본의 담당자를 기준으로 확인). */
   var items = body.leads instanceof Array ? body.leads : (body.lead ? [body.lead] : []);
   if (actor.role !== 'master') {
     var me = String(actor.account.id).toLowerCase();
-    var kept = [];
+    var stored = apwReadLeads_().leads;
     for (var j = 0; j < items.length; j++) {
       var one = items[j] || {};
       var id2 = String(one.lead_id || '').trim();
-      var owner = aasOwnerIdOf_(one);
-      if (!id2) continue;
+      if (!id2) return cardJson_({ ok: false, reason: 'bad_request' });
       var cur = null;
-      for (var k = 0; k < apwReadLeads_().leads.length; k++) { }
-      kept.push(one);
+      for (var k = 0; k < stored.length; k++) {
+        if (stored[k] && String(stored[k].lead_id) === id2) { cur = stored[k]; break; }
+      }
+      var owner = cur ? aasOwnerOfLead_(cur) : aasOwnerIdOf_(one);
       if (owner !== me) return cardJson_({ ok: false, reason: 'forbidden_owner', lead_id: id2 });
     }
-    items = kept;
   }
   var saved = apwMergeLeads_(items);
   return cardJson_({ ok: true, count: saved.count, updated: saved.updated });
@@ -545,7 +545,7 @@ function aasDoGet_(p, cb) {
   }
 
   if (action === 'getSell') {
-    if (role === 'consultant') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
+    /* 양도 의뢰는 일반 권한 — 모든 직급이 조회할 수 있습니다. */
     return cardOut_(apwGetSellResponse_(), cb);
   }
 
