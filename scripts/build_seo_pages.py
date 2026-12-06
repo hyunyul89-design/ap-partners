@@ -1332,12 +1332,19 @@ PHOTO_TAG = "브랜드 매장 참고 이미지"
 BRAND_PHOTO_VER = "2026120608"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
+# 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
+REFERENCE_ONLY_BRANDS = {"무인 스터디카페"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이 아닙니다"
+PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
 
 
 def photo_caption(brand: str) -> str:
-    return PHOTO_CAPTION_OWN if brand in OWN_SHOT_BRANDS else PHOTO_CAPTION_HQ
+    if brand in OWN_SHOT_BRANDS:
+        return PHOTO_CAPTION_OWN
+    if brand in REFERENCE_ONLY_BRANDS:
+        return PHOTO_CAPTION_REF
+    return PHOTO_CAPTION_HQ
 
 
 def brand_photo(brand: str, prefix: str = "../") -> str:
