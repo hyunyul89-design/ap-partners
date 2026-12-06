@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="AP 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120645" />
+<link rel="stylesheet" href="styles.css?v=2026120653" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -221,6 +221,18 @@
   .oc-filters select { width: 100%; }
   .oc-filters .btn-filter-reset { margin-left: auto; }
   .oc-filter-hint { margin: -6px 0 10px; font-size: 11.5px; color: #8a94a6; }
+  .oc-chip-rows { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+  .oc-chip-row { display: flex; align-items: flex-start; gap: 10px; }
+  .oc-chip-label { flex: none; width: 34px; padding-top: 7px; font-size: 11.5px; color: #8a94a6; letter-spacing: .02em; }
+  .oc-chip-row .oc-chips { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+  .oc-chips .chip { padding: 5px 11px; font-size: 12px; white-space: nowrap; }
+  .oc-chips .chip b { font-weight: 700; margin-left: 4px; color: #8a94a6; }
+  .oc-chips .chip[aria-pressed="true"] b { color: #fff; }
+  @media (max-width: 620px) {
+    .oc-chip-row { gap: 6px; }
+    .oc-chip-label { width: 28px; padding-top: 6px; font-size: 11px; }
+    .oc-chips .chip { padding: 5px 9px; font-size: 11.5px; }
+  }
   @media (max-width: 620px) {
     .oc-filters .filter-select { flex: 1 1 calc(50% - 4px); }
     .oc-filters .btn-filter-reset { margin-left: 0; }
@@ -753,20 +765,20 @@
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <input id="ownerSearch" type="search" placeholder="브랜드 · 매장명 · 구/동 · 대표자/담당자 · 전화번호 검색" autocomplete="off" />
           </label>
-          <div class="filter-select">
-            <select id="ownerFilterRegion" aria-label="점주 DB 지역 필터">
-              <option value="">전체 지역</option>
-            </select>
-          </div>
-          <div class="filter-select">
-            <select id="ownerFilterBrand" aria-label="점주 DB 브랜드 필터">
-              <option value="">전체 브랜드</option>
-            </select>
-          </div>
           <span class="oc-count" id="ownerCountLabel">0곳</span>
           <button class="btn btn-quiet btn-filter-reset" type="button" id="ownerSearchReset">초기화</button>
         </div>
-        <p class="oc-filter-hint">지역·브랜드를 함께 골라 조회할 수 있습니다. 괄호 안 숫자는 지금 조건에 맞는 건수입니다.</p>
+        <div class="oc-chip-rows">
+          <div class="oc-chip-row">
+            <span class="oc-chip-label">지역</span>
+            <div class="chips owner-chips oc-chips" role="group" aria-label="점주 DB 지역 필터" id="ownerRegionChips"></div>
+          </div>
+          <div class="oc-chip-row">
+            <span class="oc-chip-label">브랜드</span>
+            <div class="chips owner-chips oc-chips" role="group" aria-label="점주 DB 브랜드 필터" id="ownerBrandChips"></div>
+          </div>
+        </div>
+        <p class="oc-filter-hint">칩을 한 번 누르면 바로 걸러지고, 같은 칩을 한 번 더 누르거나 <b>전체</b>를 누르면 풀립니다. 숫자는 지금 조건에 맞는 건수입니다.</p>
 
         <div class="oc-list" id="ownerList"></div>
         <div class="admin-empty" id="ownerEmpty" hidden>
@@ -1263,6 +1275,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120652"></script>
+<script src="admin.js?v=2026120653"></script>
 </body>
 </html>

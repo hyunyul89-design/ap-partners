@@ -5939,14 +5939,15 @@
   /* 지역 순서 — 수집을 시작한 수도권·충청 순서. 이후 지역은 건수 많은 순. */
   var OWNER_REGION_ORDER = ['서울', '경기', '인천', '대전', '세종', '충북', '충남'];
 
-  /* 지역·브랜드 드롭다운을 실제 점주 DB에서 뽑아 채웁니다.
-     · 지역 건수 = 검색어 + 고른 브랜드에 맞는 건수
-     · 브랜드 건수 = 검색어 + 고른 지역에 맞는 건수
-     이렇게 하면 '서울'을 고르는 순간 브랜드마다 서울 건수가 바로 보입니다. */
+  /* 지역·브랜드 원클릭 칩을 실제 점주 DB에서 뽑아 채웁니다.
+     · 지역 칩 건수 = 검색어 + 고른 브랜드에 맞는 건수
+     · 브랜드 칩 건수 = 검색어 + 고른 지역에 맞는 건수
+     이렇게 하면 '서울'을 누르는 순간 브랜드마다 서울 건수가 바로 보입니다.
+     칩을 다시 누르거나 '전체'를 누르면 해제됩니다. */
   function renderOwnerFilters(q) {
-    var regionSel = $('#ownerFilterRegion');
-    var brandSel = $('#ownerFilterBrand');
-    if (!regionSel || !brandSel) return;
+    var regionBox = $('#ownerRegionChips');
+    var brandBox = $('#ownerBrandChips');
+    if (!regionBox || !brandBox) return;
     var f = state.ownerFilters || (state.ownerFilters = { region: '', brand: '' });
     var all = ownerList();
     var regions = [];
@@ -5986,16 +5987,18 @@
       return (brandCount[b] || 0) - (brandCount[a] || 0) || String(a).localeCompare(String(b), 'ko');
     });
 
-    regionSel.innerHTML = '<option value="">전체 지역 (' + ownerNum(regionTotal) + ')</option>' +
+    function chipHtml(value, label, n, on) {
+      return '<button class="chip" type="button" data-owner-chip="' + esc(value) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        esc(label) + ' <b>' + ownerNum(n) + '</b></button>';
+    }
+    regionBox.innerHTML = chipHtml('', '전체', regionTotal, !f.region) +
       regions.map(function (r) {
-        return '<option value="' + esc(r) + '">' + esc(r) + ' (' + ownerNum(regionCount[r] || 0) + ')</option>';
+        return chipHtml(r, r, regionCount[r] || 0, f.region === r);
       }).join('');
-    regionSel.value = f.region;
-    brandSel.innerHTML = '<option value="">전체 브랜드 (' + ownerNum(brandTotal) + ')</option>' +
+    brandBox.innerHTML = chipHtml('', '전체', brandTotal, !f.brand) +
       brands.map(function (b) {
-        return '<option value="' + esc(b) + '">' + esc(b) + ' (' + ownerNum(brandCount[b] || 0) + ')</option>';
+        return chipHtml(b, b, brandCount[b] || 0, f.brand === b);
       }).join('');
-    brandSel.value = f.brand;
   }
 
   function ownerCardHtml(c) {
@@ -6362,16 +6365,20 @@
     if (add) add.addEventListener('click', function () { ownerOpenForm(null, false); });
     var search = $('#ownerSearch');
     if (search) search.addEventListener('input', ownerRender);
-    var fRegion = $('#ownerFilterRegion');
-    if (fRegion) fRegion.addEventListener('change', function () {
-      state.ownerFilters.region = fRegion.value || '';
-      ownerRender();
-    });
-    var fBrand = $('#ownerFilterBrand');
-    if (fBrand) fBrand.addEventListener('change', function () {
-      state.ownerFilters.brand = fBrand.value || '';
-      ownerRender();
-    });
+    /* 원클릭 칩 — 같은 칩을 다시 누르거나 '전체'를 누르면 해제 */
+    function bindOwnerChips(box, key) {
+      if (!box) return;
+      box.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-owner-chip]') : null;
+        if (!btn || !box.contains(btn)) return;
+        var val = btn.getAttribute('data-owner-chip') || '';
+        if (!state.ownerFilters) state.ownerFilters = { region: '', brand: '' };
+        state.ownerFilters[key] = state.ownerFilters[key] === val ? '' : val;
+        ownerRender();
+      });
+    }
+    bindOwnerChips($('#ownerRegionChips'), 'region');
+    bindOwnerChips($('#ownerBrandChips'), 'brand');
     var reset = $('#ownerSearchReset');
     if (reset) reset.addEventListener('click', function () {
       if (search) search.value = '';
