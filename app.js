@@ -4298,7 +4298,89 @@
     if (budget) budget.value = f.budget || '';
     var region = $('#filterRegion');
     if (region) region.value = f.region || '';
+    var category = $('#filterCategory');
+    if (category) category.value = f.category || '';
+    syncListingChips();
     syncRegionBoard();
+  }
+
+  /* ---------------- 목록 필터 칩 (PC) --------------
+     2026-12-06 추가: #listings 의 지역·업종·예산을 PC(769px 이상)에서는 원클릭 칩으로,
+     휴대폰(768px 이하)에서는 기존 드롭다운으로 씁니다. 두 컨트롤은 같은 state.filters 를
+     고치므로 어느 쪽을 눌러도 목록·건수·초기화·위쪽 빠른 조건 칩이 함께 움직입니다. */
+  function syncListingChips() {
+    var box = $('#filterChips');
+    if (!box) return;
+    var f = state.filters;
+    $all('#filterChips .opt-chip').forEach(function (chip) {
+      var group = chip.getAttribute('data-chip');
+      var val = chip.getAttribute('data-value') || '';
+      var on = false;
+      if (group === 'region') on = val ? f.region === val : !f.region;
+      else if (group === 'category') on = (f.category || '') === val;
+      else if (group === 'budget') on = (f.budget || '') === val;
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    fillRegionChipCounts();
+  }
+
+  /* 지역 칩 옆 건수 — 다른 조건(업종·예산·빠른 조건·검색어)을 건 상태에서 그 지역이
+     몇 곳 남는지를 보여 줍니다. 누르기 전에 결과가 얼마나 될지 보이게 하려는 것입니다. */
+  function regionChipCounts() {
+    var f = state.filters;
+    var q = String(f.q || '').trim().toLowerCase();
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var counts = {};
+    var total = 0;
+    state.listings.forEach(function (L) {
+      if (L.visible === false || L.status === 'closed') return;
+      if (f.region && L.region !== f.region) return;
+      if (f.category && L.category !== f.category) return;
+      if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return;
+      if (!matchesQuickFilters(L)) return;
+      if (tokens.length) {
+        var blob = searchBlob(L);
+        for (var i = 0; i < tokens.length; i++) {
+          if (blob.indexOf(tokens[i]) === -1) return;
+        }
+      }
+      var r = L.region || '기타';
+      counts[r] = (counts[r] || 0) + 1;
+      total++;
+    });
+    return { counts: counts, total: total };
+  }
+
+  function fillRegionChipCounts() {
+    var res = regionChipCounts();
+    $all('#filterChips .opt-chip[data-chip="region"]').forEach(function (chip) {
+      var n = chip.querySelector('.chip-n');
+      if (!n) return;
+      var val = chip.getAttribute('data-value') || '';
+      n.textContent = String(val ? (res.counts[val] || 0) : res.total);
+    });
+  }
+
+  function initListingChips() {
+    var box = $('#filterChips');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var chip = e.target.closest('.opt-chip');
+      if (!chip) return;
+      var group = chip.getAttribute('data-chip');
+      var val = chip.getAttribute('data-value') || '';
+      var f = state.filters;
+      if (group === 'region') {
+        f.region = (f.region === val) ? '' : val;
+        if (f.region) f.metro = false;
+      } else if (group === 'category') {
+        f.category = (f.category === val) ? '' : val;
+      } else if (group === 'budget') {
+        f.budget = (f.budget === val) ? '' : val;
+      }
+      state.limit = LIST_PAGE;
+      renderListings();
+    });
   }
 
   function syncRegionBoard() {
@@ -4750,6 +4832,7 @@
     initConcierge();
     initAiJump();
     initListingFilters();
+    initListingChips();
     initListMore();
     initReco();
     initConsultFloat();

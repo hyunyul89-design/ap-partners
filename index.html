@@ -9,9 +9,9 @@
 <meta name="keywords" content="양도양수 창업, 프랜차이즈 양도양수, 카페 창업, 메가커피 양도양수, 컴포즈커피 양도양수, 투썸플레이스 창업, 교촌치킨 양도양수, 우지커피 창업, 백억커피 양도양수, 맘스터치 창업, 카페 인수, 프랜차이즈 창업비용" />
 <link rel="canonical" href="https://apchangup.com/" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120642" />
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120642" />
-<link rel="icon" href="favicon.ico?v=2026120642" sizes="any" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120656" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120656" />
+<link rel="icon" href="favicon.ico?v=2026120656" sizes="any" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="AP파트너" />
@@ -25,17 +25,17 @@
 <meta property="og:description" content="실사 마친 프랜차이즈 매장 152곳의 권리금·월 매출·예상 순수익을 비교합니다. 카페 창업·메가커피 양도양수·컴포즈커피 양도양수·교촌치킨 양도양수 상담." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://apchangup.com/" />
-<meta property="og:image" content="https://apchangup.com/assets/og-cover.png?v=2026120642" />
+<meta property="og:image" content="https://apchangup.com/assets/og-cover.png?v=2026120656" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="에이피파트너 AP PARTNERS 로고" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="프랜차이즈 양도양수 창업 · 실사 매장 152곳 비교 | 에이피파트너" />
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 권리금·월 매출·예상 순수익 비교, 1:1 상담." />
-<meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png?v=2026120642" />
-<link rel="stylesheet" href="styles.css?v=2026120642" />
-<link rel="stylesheet" href="assets/brand-colors.css?v=2026120642" />
-<script src="track.js?v=2026120642" defer></script>
+<meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png?v=2026120656" />
+<link rel="stylesheet" href="styles.css?v=2026120656" />
+<link rel="stylesheet" href="assets/brand-colors.css?v=2026120656" />
+<script src="track.js?v=2026120656" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,7 +44,7 @@
   "alternateName": "AP PARTNERS",
   "url": "https://apchangup.com/",
   "logo": "https://apchangup.com/assets/icon-512.png",
-  "image": "https://apchangup.com/assets/og-cover.png?v=2026120642",
+  "image": "https://apchangup.com/assets/og-cover.png?v=2026120656",
   "description": "프랜차이즈 양도양수·창업 상담. 현장 실사를 마친 카페·디저트·치킨·패스트푸드·판매·서비스 매장의 권리금과 월 매출·예상 순수익을 공개합니다.",
   "telephone": "+82-10-2885-5553",
   "founder": { "@type": "Person", "name": "김현율" },
@@ -78,7 +78,7 @@
 <header class="site-header" id="top">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="에이피파트너 홈">
-      <img class="logo-img" src="assets/ap-logo.png?v=2026120642" alt="" width="40" height="40" />
+      <img class="logo-img" src="assets/ap-logo.png?v=2026120656" alt="" width="40" height="40" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
@@ -196,6 +196,45 @@
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" class="ico"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <label class="visually-hidden" for="searchInput">키워드 검색</label>
           <input id="searchInput" type="search" placeholder="지역·업종·특징·고유번호로 검색 (예: 종로 카페, 주차, AP-005)" />
+        </div>
+        <!-- PC(769px 이상)는 원클릭 칩, 휴대폰(768px 이하)은 아래 드롭다운을 씁니다.
+             두 컨트롤은 같은 필터 상태를 공유해 어느 쪽을 눌러도 결과·건수가 같이 움직입니다. -->
+        <div class="filter-chips" id="filterChips">
+          <div class="chip-line" role="group" aria-label="지역">
+            <span class="chip-label" aria-hidden="true">지역</span>
+            <button class="opt-chip" type="button" data-chip="region" data-value="" aria-pressed="true">전체<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="서울" aria-pressed="false">서울<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="경기" aria-pressed="false">경기<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="인천" aria-pressed="false">인천<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="대구" aria-pressed="false">대구<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="대전" aria-pressed="false">대전<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="충남" aria-pressed="false">충남<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="충북" aria-pressed="false">충북<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="경북" aria-pressed="false">경북<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="경남" aria-pressed="false">경남<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="전북" aria-pressed="false">전북<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="광주" aria-pressed="false">광주<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="부산" aria-pressed="false">부산<em class="chip-n"></em></button>
+            <button class="opt-chip" type="button" data-chip="region" data-value="세종" aria-pressed="false">세종<em class="chip-n"></em></button>
+          </div>
+          <div class="chip-line" role="group" aria-label="업종">
+            <span class="chip-label" aria-hidden="true">업종</span>
+            <button class="opt-chip" type="button" data-chip="category" data-value="" aria-pressed="true">전체</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="카페" aria-pressed="false">카페</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="디저트" aria-pressed="false">디저트</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="음식점" aria-pressed="false">음식점</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="패스트푸드" aria-pressed="false">패스트푸드</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="치킨" aria-pressed="false">치킨</button>
+            <button class="opt-chip" type="button" data-chip="category" data-value="판매·서비스" aria-pressed="false">판매·서비스</button>
+          </div>
+          <div class="chip-line" role="group" aria-label="권리금 예산">
+            <span class="chip-label" aria-hidden="true">예산</span>
+            <button class="opt-chip" type="button" data-chip="budget" data-value="" aria-pressed="true">전체</button>
+            <button class="opt-chip" type="button" data-chip="budget" data-value="under1" aria-pressed="false">1억 미만</button>
+            <button class="opt-chip" type="button" data-chip="budget" data-value="1" aria-pressed="false">1억대</button>
+            <button class="opt-chip" type="button" data-chip="budget" data-value="2" aria-pressed="false">2억대</button>
+            <button class="opt-chip" type="button" data-chip="budget" data-value="over3" aria-pressed="false">3억 이상</button>
+          </div>
         </div>
         <div class="filter-selects">
           <label class="select-wrap">
@@ -1997,7 +2036,7 @@
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
-      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120642" alt="" width="44" height="44" loading="lazy" />
+      <img class="logo-img logo-img--light" src="assets/ap-logo.png?v=2026120656" alt="" width="44" height="44" loading="lazy" />
       <div>
         <strong>AP PARTNERS · 에이피파트너</strong>
         <p>Your Successful Business Partner</p>
@@ -2127,6 +2166,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026120642"></script>
+<script src="app.js?v=2026120656"></script>
 </body>
 </html>

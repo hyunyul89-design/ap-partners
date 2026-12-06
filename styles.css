@@ -3581,3 +3581,67 @@ body { background: var(--page); color: #334155; }
 .region-map .map-region .mr-callout .mr-num,
 .region-map .map-region:hover .mr-callout .mr-name,
 .region-map .map-region:hover .mr-callout .mr-num { fill: #16243C; }
+
+/* ==========================================================================
+   2026-12-06 — #listings 점포 필터: PC(769px 이상)는 원클릭 칩, 휴대폰은 드롭다운
+   · 같은 필터 상태를 두 컨트롤이 공유합니다(어느 쪽을 바꿔도 결과·건수 동일).
+   · 칩은 검색창·초기화 아래 한 덩어리로 놓고, 좁은 화면에서는 기존 드롭다운만 보입니다.
+   ========================================================================== */
+.filter-chips { display: none; }
+
+@media (min-width: 769px) {
+  .filter-bar { row-gap: 8px; }
+  .filter-bar .filter-search { order: 1; }
+  /* PC에서는 드롭다운 3개를 숨기고(초기화 버튼은 남김) 아래 칩이 그 자리를 맡습니다. */
+  .filter-bar .filter-selects { order: 2; }
+  .filter-bar .filter-selects .select-wrap { display: none; }
+  .filter-chips {
+    order: 3;
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .chip-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 5px; }
+  .chip-label {
+    flex: none; width: 30px; padding-top: 7px;
+    font-size: 11.5px; font-weight: 700; color: #8A94A6; letter-spacing: -.01em;
+  }
+  .opt-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: inherit; font-size: 12.5px; font-weight: 500; line-height: 1;
+    padding: 7px 10px; border-radius: 999px;
+    border: 1px solid #DCE2EA; background: #fff; color: #3E4C5F;
+    cursor: pointer;
+    transition: border-color .14s ease, background .14s ease, color .14s ease;
+  }
+  .opt-chip:hover { border-color: var(--navy); color: var(--navy); }
+  .opt-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .opt-chip[aria-pressed="true"] {
+    background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 600;
+  }
+  .opt-chip .chip-n {
+    font-style: normal; font-size: 11px; font-weight: 500;
+    color: #8A94A6; font-variant-numeric: tabular-nums;
+  }
+  .opt-chip .chip-n:empty { display: none; }
+  .opt-chip[aria-pressed="true"] .chip-n { color: rgba(255, 255, 255, .7); }
+}
+
+/* 휴대폰(768px 이하) 첫 화면 빠른 조건 칩 — 줄바꿈 없이 한 줄 가로 스와이프.
+   추천 운영 매물이 첫 화면에서 조금 더 위로 올라오게 합니다. */
+@media (max-width: 768px) {
+  #quickChips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-right: -20px;
+    padding-right: 20px;
+    padding-bottom: 2px;
+  }
+  #quickChips::-webkit-scrollbar { display: none; }
+  #quickChips .quick-chip { flex: 0 0 auto; white-space: nowrap; }
+}
