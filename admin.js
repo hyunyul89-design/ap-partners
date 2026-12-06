@@ -90,6 +90,8 @@
     formCard: null,
     /* 📞 점주 연락처 DB — 비공개 Drive에서 받은 연락처(브라우저 저장소에는 남기지 않음) */
     owner: { contacts: [], updated: '', fileId: '', source_note: '', loaded: false, busy: false, pending: null },
+    /* 점주 DB 지역(시·도)·브랜드 필터 — 통합 검색어와 함께 조합합니다 */
+    ownerFilters: { region: '', brand: '' },
     ownerEditId: null,
     /* 🛡️ 관리자 접속 기록 — 비공개 Drive에서 받은 목록(브라우저 저장소에는 남기지 않음) */
     access: { entries: [], updated: '', loaded: false, busy: false, pending: null },
@@ -5912,6 +5914,90 @@
     return ownerList().length + '곳';
   }
 
+  /* 시·도 — sido 값이 없으면 region 첫 낱말("서울 강동구" → "서울")을 씁니다. */
+  function ownerSido(c) {
+    var s = String((c && c.sido) || '').trim();
+    if (s) return s;
+    return String((c && c.region) || '').trim().split(/\s+/)[0] || '';
+  }
+
+  function ownerBrandName(c) {
+    return String((c && c.brand) || '').trim();
+  }
+
+  /* 검색어와 별개로 지역·브랜드 필터만 비교합니다. */
+  function ownerFilterMatch(c, region, brand) {
+    if (region && ownerSido(c) !== region) return false;
+    if (brand && ownerBrandName(c) !== brand) return false;
+    return true;
+  }
+
+  function ownerNum(n) {
+    return String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* 지역 순서 — 수집을 시작한 수도권·충청 순서. 이후 지역은 건수 많은 순. */
+  var OWNER_REGION_ORDER = ['서울', '경기', '인천', '대전', '세종', '충북', '충남'];
+
+  /* 지역·브랜드 드롭다운을 실제 점주 DB에서 뽑아 채웁니다.
+     · 지역 건수 = 검색어 + 고른 브랜드에 맞는 건수
+     · 브랜드 건수 = 검색어 + 고른 지역에 맞는 건수
+     이렇게 하면 '서울'을 고르는 순간 브랜드마다 서울 건수가 바로 보입니다. */
+  function renderOwnerFilters(q) {
+    var regionSel = $('#ownerFilterRegion');
+    var brandSel = $('#ownerFilterBrand');
+    if (!regionSel || !brandSel) return;
+    var f = state.ownerFilters || (state.ownerFilters = { region: '', brand: '' });
+    var all = ownerList();
+    var regions = [];
+    var brands = [];
+    var regionCount = {};
+    var brandCount = {};
+    var regionTotal = 0;
+    var brandTotal = 0;
+    all.forEach(function (c) {
+      var r = ownerSido(c);
+      var b = ownerBrandName(c);
+      if (r && regions.indexOf(r) === -1) regions.push(r);
+      if (b && brands.indexOf(b) === -1) brands.push(b);
+      if (!ownerMatches(c, q)) return;
+      if (!f.brand || b === f.brand) {
+        regionTotal++;
+        if (r) regionCount[r] = (regionCount[r] || 0) + 1;
+      }
+      if (!f.region || r === f.region) {
+        brandTotal++;
+        if (b) brandCount[b] = (brandCount[b] || 0) + 1;
+      }
+    });
+    /* 데이터가 바뀌어 고른 값이 사라졌으면 전체로 되돌립니다. */
+    if (f.region && regions.indexOf(f.region) === -1) f.region = '';
+    if (f.brand && brands.indexOf(f.brand) === -1) f.brand = '';
+
+    regions.sort(function (a, b) {
+      var ia = OWNER_REGION_ORDER.indexOf(a);
+      var ib = OWNER_REGION_ORDER.indexOf(b);
+      if (ia === -1) ia = OWNER_REGION_ORDER.length;
+      if (ib === -1) ib = OWNER_REGION_ORDER.length;
+      if (ia !== ib) return ia - ib;
+      return (regionCount[b] || 0) - (regionCount[a] || 0) || String(a).localeCompare(String(b), 'ko');
+    });
+    brands.sort(function (a, b) {
+      return (brandCount[b] || 0) - (brandCount[a] || 0) || String(a).localeCompare(String(b), 'ko');
+    });
+
+    regionSel.innerHTML = '<option value="">전체 지역 (' + ownerNum(regionTotal) + ')</option>' +
+      regions.map(function (r) {
+        return '<option value="' + esc(r) + '">' + esc(r) + ' (' + ownerNum(regionCount[r] || 0) + ')</option>';
+      }).join('');
+    regionSel.value = f.region;
+    brandSel.innerHTML = '<option value="">전체 브랜드 (' + ownerNum(brandTotal) + ')</option>' +
+      brands.map(function (b) {
+        return '<option value="' + esc(b) + '">' + esc(b) + ' (' + ownerNum(brandCount[b] || 0) + ')</option>';
+      }).join('');
+    brandSel.value = f.brand;
+  }
+
   function ownerCardHtml(c) {
     var phones = ownerPhones(c);
     var primary = ownerPrimary(c);
@@ -5963,16 +6049,26 @@
     var input = $('#ownerSearch');
     var q = (input && input.value ? String(input.value) : '').trim();
     var all = ownerList();
-    var list = all.filter(function (c) { return ownerMatches(c, q); });
+    var region = state.ownerFilters.region;
+    var brand = state.ownerFilters.brand;
+    var list = all.filter(function (c) {
+      return ownerMatches(c, q) && ownerFilterMatch(c, region, brand);
+    });
+    renderOwnerFilters(q);
+    var filtered = !!(q || region || brand);
     var countEl = $('#ownerCountLabel');
-    if (countEl) countEl.textContent = (q ? '검색 ' + list.length + ' / 전체 ' + all.length : all.length) + '곳';
+    if (countEl) countEl.textContent = (filtered ? '조회 ' + list.length + ' / 전체 ' + all.length : all.length) + '곳';
     var tabEl = $('#tabOwnerCount');
     if (tabEl) tabEl.textContent = String(all.length);
     var empty = $('#ownerEmpty');
     if (empty) {
       empty.hidden = !!list.length;
       var strong = empty.querySelector('strong');
-      if (strong) strong.textContent = q ? '검색 결과가 없습니다' : '아직 등록된 점주 연락처가 없습니다';
+      if (strong) strong.textContent = filtered ? '조건에 맞는 연락처가 없습니다' : '아직 등록된 점주 연락처가 없습니다';
+      var note = empty.querySelector('p');
+      if (note) note.innerHTML = filtered
+        ? '검색어나 지역·브랜드 필터를 비우면 전체 연락처가 다시 보입니다.'
+        : '<b>+ 점주 연락처 추가</b>로 첫 연락처를 저장하면 비공개 Drive에 바로 기록됩니다.';
     }
     box.innerHTML = list.map(ownerCardHtml).join('');
   }
@@ -6217,9 +6313,13 @@
     if (!isMaster()) { toast('점주 DB 전체 다운로드는 최종관리자만 할 수 있습니다.'); return; }
     var input = $('#ownerSearch');
     var q = (input && input.value ? String(input.value) : '').trim();
-    var list = ownerList().filter(function (c) { return ownerMatches(c, q); });
+    var region = state.ownerFilters.region;
+    var brand = state.ownerFilters.brand;
+    var list = ownerList().filter(function (c) {
+      return ownerMatches(c, q) && ownerFilterMatch(c, region, brand);
+    });
     if (!list.length) {
-      toast(ownerList().length ? '검색 결과가 없습니다. 검색어를 비우고 다시 시도해 주세요.' : '내려받을 점주 연락처가 없습니다.');
+      toast(ownerList().length ? '조건에 맞는 연락처가 없습니다. 검색어나 필터를 비우고 다시 시도해 주세요.' : '내려받을 점주 연락처가 없습니다.');
       return;
     }
     var head = ['번호', '브랜드', '매장명', '지역', '동', '주소', '대표자', '담당자', '대표 전화', '번호 이력', '최근 공고일', '출처', '공고 URL', '메모', '등록일', '수정일'];
@@ -6260,12 +6360,25 @@
     if (add) add.addEventListener('click', function () { ownerOpenForm(null, false); });
     var search = $('#ownerSearch');
     if (search) search.addEventListener('input', ownerRender);
+    var fRegion = $('#ownerFilterRegion');
+    if (fRegion) fRegion.addEventListener('change', function () {
+      state.ownerFilters.region = fRegion.value || '';
+      ownerRender();
+    });
+    var fBrand = $('#ownerFilterBrand');
+    if (fBrand) fBrand.addEventListener('change', function () {
+      state.ownerFilters.brand = fBrand.value || '';
+      ownerRender();
+    });
     var reset = $('#ownerSearchReset');
     if (reset) reset.addEventListener('click', function () {
       if (search) search.value = '';
+      state.ownerFilters.region = '';
+      state.ownerFilters.brand = '';
       ownerRender();
       if (search) search.focus();
     });
+    renderOwnerFilters('');
     var form = $('#ownerForm');
     if (form) form.addEventListener('submit', ownerSubmit);
     var close = $('#ownerFormClose');

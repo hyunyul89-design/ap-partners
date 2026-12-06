@@ -7,15 +7,15 @@
 <title>관리자 | 에이피파트너 · 점포·점주 연락처·손님 DB</title>
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0F1F38" />
-<link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2026120642" />
+<link rel="manifest" href="admin-manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2026120642" />
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2026120642" />
 <link rel="icon" href="favicon.ico?v=2026120642" sizes="any" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="AP파트너 관리자" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="AP 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="application-name" content="AP파트너 관리자" />
+<meta name="application-name" content="AP 관리자" />
 <link rel="stylesheet" href="styles.css?v=2026120645" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
@@ -217,7 +217,14 @@
   /* 📞 점주 연락처 DB (비공개 Drive) */
   .oc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .oc-filters .filter-search { flex: 1 1 320px; min-width: 0; }
+  .oc-filters .filter-select { flex: 0 1 176px; min-width: 148px; }
+  .oc-filters select { width: 100%; }
   .oc-filters .btn-filter-reset { margin-left: auto; }
+  .oc-filter-hint { margin: -6px 0 10px; font-size: 11.5px; color: #8a94a6; }
+  @media (max-width: 620px) {
+    .oc-filters .filter-select { flex: 1 1 calc(50% - 4px); }
+    .oc-filters .btn-filter-reset { margin-left: 0; }
+  }
   .oc-count { font-size: 12px; font-weight: 700; color: #0F1F38; white-space: nowrap; }
   .oc-note-err { color: #b4232b; }
   .oc-list { display: grid; gap: 10px; margin-top: 12px; }
@@ -746,9 +753,20 @@
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <input id="ownerSearch" type="search" placeholder="브랜드 · 매장명 · 구/동 · 대표자/담당자 · 전화번호 검색" autocomplete="off" />
           </label>
+          <div class="filter-select">
+            <select id="ownerFilterRegion" aria-label="점주 DB 지역 필터">
+              <option value="">전체 지역</option>
+            </select>
+          </div>
+          <div class="filter-select">
+            <select id="ownerFilterBrand" aria-label="점주 DB 브랜드 필터">
+              <option value="">전체 브랜드</option>
+            </select>
+          </div>
           <span class="oc-count" id="ownerCountLabel">0곳</span>
           <button class="btn btn-quiet btn-filter-reset" type="button" id="ownerSearchReset">초기화</button>
         </div>
+        <p class="oc-filter-hint">지역·브랜드를 함께 골라 조회할 수 있습니다. 괄호 안 숫자는 지금 조건에 맞는 건수입니다.</p>
 
         <div class="oc-list" id="ownerList"></div>
         <div class="admin-empty" id="ownerEmpty" hidden>
@@ -1245,6 +1263,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120650"></script>
+<script src="admin.js?v=2026120651"></script>
 </body>
 </html>
