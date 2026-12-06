@@ -37,7 +37,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-01"
+PAGE_UPDATED = "2026-12-06"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -78,7 +78,7 @@ PAGE_UPDATED = "2026-12-01"
 # 2026120502 — AP-151 메가커피 경기 수원시 장안구(2억 3,000만 · 1층 15평 49.59㎡ 풀오토) 등록(148→149곳) · 캐시 갱신
 # 2026120503 — AP-152 경기 성남시 분당구 무인 스터디카페(1억 6,000만 · 3층 60평) 등록(149→150곳) · 브랜드 비공개 표기 · 캐시 갱신
 # 2026120504 — AP-153 메가커피 인천 서구 청라(1억 6,500만 · 1층 16평 52.89㎡ 테이크아웃) 등록(150→151곳) · 캐시 갱신
-ASSET_VERSION = "2026120504"
+ASSET_VERSION = "2026120601"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -774,6 +774,7 @@ def profit_basis_html(as_of: str, scope: str = "store") -> str:
     rows = [
         ("매출 확인 방식",
          "월 평균 매출은 점주가 제시한 자료를 기준으로 정리했습니다. "
+         "사이트에 표시하는 월 평균 매출은 50만 원 단위로 올린 값이고, 본문에 적은 평균·지출·순수익은 실제 평균 매출로 계산했습니다. "
          "포스 결제 내역·카드사 정산 내역과 실제 근무표 대조는 상담과 현장 실사에서 함께 합니다."),
         ("포함·제외 비용",
          "예상 순수익은 점주가 제시한 월 매출에서 점주가 제시한 경비를 뺀 값입니다. "
@@ -982,6 +983,15 @@ def count_phrase(n: int) -> str:
 def fmt_manwon_any(value) -> str:
     """0 → '0원', 그 밖에는 fmt_manwon."""
     return "0원" if not int(value or 0) else fmt_manwon(value)
+
+
+SHORTS_RE = re.compile(r"^https://www\.youtube\.com/shorts/[A-Za-z0-9_-]+$")
+
+
+def shorts_url(L: dict) -> str:
+    """유튜브 쇼츠(30초 매물 영상) 주소. 실제 발행한 매물에만 shorts_url 이 있다."""
+    url = str((L or {}).get("shorts_url", "") or "").strip()
+    return url if SHORTS_RE.match(url) else ""
 
 
 def pyeong_stats(items: list) -> tuple | None:
@@ -1905,10 +1915,12 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
     profit = L["profit"]
 
     title = f"{brand} 양도양수·창업 · {area} {L['category']} (No. {code}) | 에이피파트너"
+    shorts = shorts_url(L)
+    shorts_note = " 30초 영상으로도 볼 수 있습니다." if shorts else ""
     description = (
         f"{area} {brand} {L['category']} 실사 매장. 시설·영업권 {fmt_manwon_any(premium_of(L))}, "
         f"점포 예치금 {fmt_manwon_any(deposit_of(L))} 별도. {sales['label']}, 예상 순수익 {profit['label']}. "
-        f"{L.get('store_spec', '')} 규모. 상세 지출과 정확한 위치는 상담에서 안내합니다."
+        f"{L.get('store_spec', '')} 규모.{shorts_note} 상세 지출과 정확한 위치는 상담에서 안내합니다."
     )
     keywords = ",".join(unique([
         f"{brand} 양도양수", f"{brand} 창업", f"{brand} {L['category']} 창업",
@@ -1980,10 +1992,11 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
         <div class="sx-fact"><span>시설·영업권</span><b class="gold">{esc(fmt_manwon_any(premium_of(L)))}{' (무권리)' if is_no_premium(L) else ''}</b></div>
         <div class="sx-fact"><span>점포 예치금</span><b>{esc(fmt_manwon_any(deposit_of(L)))}</b></div>
         <div class="sx-fact"><span>초기 인수 비용 합계</span><b>{esc(cost['label'])}</b></div>
-        <div class="sx-fact"><span>월 평균 매출</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
+        <div class="sx-fact"><span>월 평균 매출 (50만 원 단위 올림)</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
         <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit['label'])}</b></div>
         <div class="sx-fact"><span>매장 규모</span><b>{esc(L.get('store_spec', '-'))}</b></div>
       </div>
+      {f'<a class="sx-shorts" href="{esc(shorts)}" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기 <span>YouTube</span></a>' if shorts else ''}
     </div>
   </section>
 {photo_band(brand)}

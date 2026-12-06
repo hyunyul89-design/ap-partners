@@ -156,8 +156,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 3141,
-        "label": "월 평균 3,141만 원"
+        "avg_manwon": 3150,
+        "label": "월 평균 3,150만 원"
       },
       "profit": {
         "label": "월 약 1,242만 원",
@@ -252,8 +252,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 3472,
-        "label": "월 평균 3,472만 원"
+        "avg_manwon": 3500,
+        "label": "월 평균 3,500만 원"
       },
       "profit": {
         "label": "월 약 747만 원",
@@ -443,8 +443,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 2872,
-        "label": "월 평균 2,872만 원"
+        "avg_manwon": 2900,
+        "label": "월 평균 2,900만 원"
       },
       "profit": {
         "label": "월 약 800만 원",
@@ -486,7 +486,7 @@
         }
       ],
       "points": [
-        "매니저 1명이 평일 07:30~18:30, 주말 07:30~12:00 근무하고 점주는 현장에서 빠지는 풀오토 구조입니다",
+        "매니저 1명이 평일 07:30~18:30, 주말 07:30~12:00 근무하고 점주는 현장 운영에서 빠지는 구조입니다",
         "매니저 보수는 시급 11,000원에 주휴수당 별도, 매출 수익의 10% 인센티브를 함께 주는 조건입니다",
         "알바 4명은 12~15시 피크타임에만 집중 배치합니다(주말 12:00~17:00, 금요일은 14:30까지)",
         "배달은 하지 않고 홀·테이크아웃으로 돌아가며, 행사 건만 픽업으로 받습니다",
@@ -497,7 +497,6 @@
       "check_note": "2026년 10월은 4일 휴무와 2일 조기마감이 반영된 2,480만 원입니다. 매니저 인계 조건(매출 수익 10% 인센티브 포함)과 12~15시 피크타임 인력 집중 구조를 실사에서 확인하세요.",
       "keywords": [
         "매니저",
-        "풀오토",
         "테이크아웃",
         "주거",
         "1층",
@@ -534,8 +533,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 5175,
-        "label": "월 평균 5,175만 원"
+        "avg_manwon": 5200,
+        "label": "월 평균 5,200만 원"
       },
       "profit": {
         "label": "월 약 1,326만 원",
@@ -596,7 +595,7 @@
         "대단지 아파트 단지 안 상가 1층, 2면 코너에 자리한 항아리 상권입니다",
         "2025년 12월 24일 개업한 지 1년 된 매장으로 시설 인테리어는 AAAA 등급입니다",
         "에버시스 e4s 전자동 머신을 비롯한 고급 장비가 갖춰져 있어 추가 설비 부담이 적습니다",
-        "직원 1명과 알바 10명 체제로 돌아가고 점주는 발주·관리만 보는 풀오토 구조입니다",
+        "직원 1명과 알바 10명 체제로 돌아가고 점주는 발주·관리만 보는 운영 구조입니다",
         "배달 비중 31.7%로 배달 수수료가 월 490만 원 발생합니다",
         "본사 로열티는 월 20만 원이며 점주 제시 총경비에는 포함되지 않은 별도 비용입니다",
         "양도 사유는 타회사 이직입니다",
@@ -607,7 +606,6 @@
         "주거",
         "항아리상권",
         "2면 코너",
-        "풀오토",
         "배달",
         "서초",
         "1층"
@@ -753,8 +751,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 3916,
-        "label": "월 평균 3,916만 원"
+        "avg_manwon": 3950,
+        "label": "월 평균 3,950만 원"
       },
       "profit": {
         "label": "월 약 1,107만 원",
@@ -832,7 +830,8 @@
         "신규오픈",
         "1층"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/TRBBietlQb8"
     },
     {
       "id": "ap-008",
@@ -926,23 +925,23 @@
         "역세권 상권으로 경쟁업체 입점이 마무리된 자리입니다",
         "배달 비중 5%로 배달 의존도가 낮습니다",
         "키오스크 1대 · 2인석 18석 구성이며 점주 주차 1대가 가능합니다",
-        "정직원 2명(4대 보험)에 평일 알바 2명·주말 알바 3명으로 돌아가고, 점주 메모에는 풀오토 기준 인건비 900만 원이 적혀 있습니다",
+        "정직원 2명(4대 보험)에 평일 알바 2명·주말 알바 3명으로 돌아가고, 점주 메모에는 점주가 직접 운영하지 않는 기준 인건비 900만 원이 적혀 있습니다",
         "계약 기간은 2년이며 점포 사용료 변동은 없습니다",
         "영업시간은 점주 자료에 적혀 있지 않아 상담에서 안내합니다",
         "양도 사유는 건강 악화입니다",
         "상세 지출 내역과 실제 위치는 상담에서 안내합니다"
       ],
-      "check_note": "점주 제시 총경비 2,970만 원은 재료비 35%(약 1,400만 원)·인건비 1,100만 원·매장 고정비 290만 원·제세공과금 100만 원·기타잡비 30만 원·배달 수수료 50만 원을 합한 금액입니다. 인건비 1,100만 원은 정직원 2명·알바 5명 기준이고 점주 메모에는 풀오토 900만 원으로 적혀 있으니, 실제 근무표와 인건비 차이를 실사에서 확인하세요.",
+      "check_note": "점주 제시 총경비 2,970만 원은 재료비 35%(약 1,400만 원)·인건비 1,100만 원·매장 고정비 290만 원·제세공과금 100만 원·기타잡비 30만 원·배달 수수료 50만 원을 합한 금액입니다. 인건비 1,100만 원은 정직원 2명·알바 5명 기준이고 점주 메모에는 점주가 직접 운영하지 않는 기준 900만 원으로 적혀 있으니, 실제 근무표와 인건비 차이를 실사에서 확인하세요.",
       "keywords": [
         "경기",
         "일산",
         "역세권",
         "주차",
         "키오스크",
-        "매니저",
-        "풀오토"
+        "매니저"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/qAI-j7clUyA"
     },
     {
       "id": "ap-009",
@@ -973,8 +972,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 15295,
-        "label": "월 평균 1억 5,295만 원"
+        "avg_manwon": 15300,
+        "label": "월 평균 1억 5,300만 원"
       },
       "profit": {
         "label": "월 약 1,447만 원",
@@ -1033,7 +1032,7 @@
       ],
       "points": [
         "2024년 5월 신규 오픈한 2년차 매장으로 시설 인테리어 등급은 AAA입니다",
-        "점주는 발주만 챙기는 풀오토 운영으로, 매니저 3~4명과 파트타임 7~8명이 오픈 2~3명·미들 3~4명·마감 3~4명으로 돌아갑니다",
+        "점주는 발주만 챙기는 운영 방식으로, 매니저 3~4명과 파트타임 7~8명이 오픈 2~3명·미들 3~4명·마감 3~4명으로 돌아갑니다",
         "배달 비중 65%로 배달 매출의 약 30%가 배달 비용으로 나갑니다",
         "1층 50평에 좌석 약 25석이며 주차는 불가합니다",
         "매장 고정비 600만 원은 점포 사용료이고, 관리비 250만 원(전기·수도·관리)은 점주 제시 총경비에 포함되지 않은 별도 비용입니다",
@@ -1048,11 +1047,11 @@
         "서구",
         "핵심상권",
         "패스트푸드",
-        "풀오토",
         "배달",
         "대형평수"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/xV8MG_V7jss"
     },
     {
       "id": "ap-010",
@@ -1164,7 +1163,8 @@
         "키오스크",
         "1층"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/omeKAmP3ohk"
     },
     {
       "id": "ap-011",
@@ -1195,8 +1195,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 9980,
-        "label": "월 평균 9,980만 원"
+        "avg_manwon": 10000,
+        "label": "월 평균 1억 원"
       },
       "profit": {
         "label": "월 약 2,050만 원",
@@ -1275,7 +1275,8 @@
         "프랜차이즈",
         "심야"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/_I63SK2r1iA"
     },
     {
       "id": "ap-012",
@@ -1306,8 +1307,8 @@
         ]
       },
       "monthly_sales": {
-        "avg_manwon": 3211,
-        "label": "월 평균 3,211만 원"
+        "avg_manwon": 3250,
+        "label": "월 평균 3,250만 원"
       },
       "profit": {
         "label": "월 약 1,071만 원",
@@ -1387,7 +1388,8 @@
         "대형평수",
         "1층"
       ],
-      "visible": true
+      "visible": true,
+      "shorts_url": "https://www.youtube.com/shorts/Fi4VRSwPVV4"
     }
   ];
 
@@ -2833,6 +2835,13 @@
     };
   }
 
+  /* 유튜브 쇼츠(30초 매물 영상) — 실제로 발행된 매물에만 shorts_url 이 들어 있습니다.
+     링크는 유튜브 쇼츠 주소 형식만 통과시킵니다. */
+  function shortsURL(L) {
+    var u = String((L && L.shorts_url) || '').trim();
+    return /^https:\/\/www\.youtube\.com\/shorts\/[A-Za-z0-9_-]+$/.test(u) ? u : '';
+  }
+
   /* 카드용 비용 블록 — 시설·영업권(크게) + 점포 예치금, 합계는 보조 한 줄 */
   function cardCostHTML(L) {
     var c = costPartsOf(L);
@@ -2976,17 +2985,142 @@
   }
 
   function initListingFilters() {
+    var heroForm = $('#heroSearchForm');
+    var heroSearch = $('#heroSearchInput');
+    var heroResults = $('#heroSearchResults');
     var search = $('#searchInput');
     var region = $('#filterRegion');
     var category = $('#filterCategory');
     var budget = $('#filterBudget');
     var reset = $('#filterReset');
 
+    function heroSearchMatches(rawQ) {
+      var q = String(rawQ || '').trim().toLowerCase();
+      if (!q) return [];
+      var codeQ = normalizeCode(q.replace(/\s+/g, ''));
+      if (codeQ) {
+        var codeHits = state.listings.filter(function (L) {
+          return L.visible !== false && L.status !== 'closed' && codeOf(L) === codeQ;
+        });
+        if (codeHits.length) return codeHits;
+      }
+      var intent = operationIntentOf(q);
+      var intentWord = /^(풀오토|완전오토|오토|반오토|매니저|위탁|직영|직접|운영|직접운영|반|풀로)$/;
+      var tokens = q.split(/\s+/).filter(Boolean).filter(function (w) {
+        return !(intent && intentWord.test(w));
+      });
+      var list = state.listings.filter(function (L) {
+        if (L.visible === false || L.status === 'closed') return false;
+        if (tokens.length) {
+          var blob = searchBlob(L);
+          for (var i = 0; i < tokens.length; i++) {
+            if (blob.indexOf(tokens[i]) === -1) return false;
+          }
+        }
+        return true;
+      });
+      if (intent) {
+        list = list.slice().sort(function (a, b) {
+          return operationFit(b, intent).score - operationFit(a, intent).score;
+        });
+      }
+      return list;
+    }
+
+    function renderHeroResults(rawQ) {
+      if (!heroResults) return;
+      var q = String(rawQ || '').trim();
+      if (!q) {
+        heroResults.hidden = true;
+        heroResults.innerHTML = '';
+        return;
+      }
+      var hits = heroSearchMatches(q);
+      var html = '<div class="hero-sr-head">' +
+        '<span>“<b>' + esc(q) + '</b>” 매물 <b>' + hits.length + '</b>건</span>' +
+        (hits.length ? '<button type="button" class="hero-sr-all">전체 목록으로 보기 ↓</button>' : '') +
+        '</div>';
+      if (!hits.length) {
+        html += '<div class="hero-sr-empty">일치하는 매물이 없습니다. 다른 지역이나 브랜드로 입력해 보세요.</div>';
+      } else {
+        html += '<div class="hero-sr-list">';
+        var shown = hits.slice(0, 15);
+        for (var i = 0; i < shown.length; i++) {
+          var L = shown[i];
+          var parts = [];
+          if (L.initial_cost && L.initial_cost.label) parts.push('총비용 ' + L.initial_cost.label);
+          if (L.monthly_sales && L.monthly_sales.label) parts.push('월매출 ' + L.monthly_sales.label);
+          if (L.profit && L.profit.label) parts.push('순수익 ' + L.profit.label);
+          html += '<button type="button" class="hero-sr-item" data-id="' + esc(L.id) + '">' +
+            '<div class="hero-sr-title"><span class="hero-sr-code">' + esc(codeOf(L)) + '</span><span>' + esc(L.title) + '</span></div>' +
+            (parts.length ? '<div class="hero-sr-meta">' + esc(parts.join(' · ')) + '</div>' : '') +
+            '</button>';
+        }
+        html += '</div>';
+      }
+      heroResults.innerHTML = html;
+      heroResults.hidden = false;
+    }
+
+    if (heroSearch) {
+      var ht = null;
+      heroSearch.addEventListener('input', function () {
+        clearTimeout(ht);
+        var v = heroSearch.value;
+        if (search) search.value = v;
+        renderHeroResults(v);
+        ht = setTimeout(function () { state.filters.q = v; state.limit = LIST_PAGE; renderListings(); }, 120);
+      });
+      heroSearch.addEventListener('focus', function () {
+        if (heroSearch.value.trim()) renderHeroResults(heroSearch.value);
+      });
+    }
+    if (heroResults) {
+      heroResults.addEventListener('click', function (e) {
+        var allBtn = e.target.closest('.hero-sr-all');
+        if (allBtn) {
+          heroResults.hidden = true;
+          var target = $('#listingGrid') || $('#listings');
+          if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        var item = e.target.closest('.hero-sr-item');
+        if (item) {
+          var id = item.getAttribute('data-id');
+          var L = state.listings.filter(function (x) { return x.id === id; })[0];
+          if (L) {
+            heroResults.hidden = true;
+            openModal(L, 'detail');
+          }
+        }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      if (heroResults && !heroResults.hidden && !e.target.closest('.hero-search-wrap')) {
+        heroResults.hidden = true;
+      }
+    });
+    if (heroForm) {
+      heroForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = heroSearch ? heroSearch.value : '';
+        if (search) search.value = v;
+        state.filters.q = v;
+        state.limit = LIST_PAGE;
+        renderListings();
+        if (heroResults) heroResults.hidden = true;
+        var target = $('#listingGrid') || $('#listings');
+        if (target && target.scrollIntoView) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
     if (search) {
       var t = null;
       search.addEventListener('input', function () {
         clearTimeout(t);
         var v = search.value;
+        if (heroSearch) heroSearch.value = v;
         t = setTimeout(function () { state.filters.q = v; state.limit = LIST_PAGE; renderListings(); }, 120);
       });
     }
@@ -3010,6 +3144,7 @@
         state.sort = '';
         state.limit = LIST_PAGE;
         if (sort) sort.value = '';
+        if (heroSearch) heroSearch.value = '';
         if (search) search.value = '';
         if (region) region.value = '';
         if (category) category.value = '';
@@ -3318,9 +3453,12 @@
         '<div class="tile accent"><span>시설·영업권</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
           (cost.noPremium ? '무권리 매장 · ' : '') + '초기 인수 비용 합계 ' + esc(L.initial_cost.label) + '</small></div>' +
         '<div class="tile"><span>점포 예치금</span><b>' + esc(cost.depositLabel) + '</b><small>시설·영업권과 별도</small></div>' +
-        '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준') + '</small></div>' +
+        '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
         '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
       '</div>' +
+      (shortsURL(L)
+        ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
+        : '') +
       (unlocked
         ? '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
             (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
@@ -3339,7 +3477,7 @@
         '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
         '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
       '</div>' +
-      '<p class="modal-sample-line">현장 실사 완료 · 지점명과 상세 위치는 상담에서 안내합니다. 표시 수치는 점주 제시 자료 기준입니다. (' + esc(bandLabel(band)) + ' 구간)</p>',
+      '<p class="modal-sample-line">현장 실사 완료 · 지점명과 상세 위치는 상담에서 안내합니다. 표시 수치는 점주 제시 자료 기준이며, 월 평균 매출은 50만 원 단위로 올려 표시했습니다. (' + esc(bandLabel(band)) + ' 구간)</p>',
       MODAL_HOURS +
       '<div class="modal-actions">' +
         '<a class="btn btn-navy" href="' + PHONE_TEL + '">전화 상담 ' + '010-2885-5553' + '</a>' +

@@ -47,6 +47,20 @@
 .sx-fact b { display: block; margin-top: 6px; font-size: 16.5px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
 .sx-fact b.gold { color: var(--gold-soft); }
 
+/* 유튜브 쇼츠 바로가기 — 실제 쇼츠를 올린 매물만 (2026-12-06) */
+.sx-shorts {
+  display: inline-flex; align-items: center; gap: 9px; margin-top: 20px;
+  padding: 11px 20px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--navy);
+  font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none;
+  transition: background .16s ease;
+}
+.sx-shorts:hover { background: #F2E6CC; }
+.sx-shorts span {
+  font-size: 10px; font-weight: 700; letter-spacing: .09em;
+  color: rgba(15, 30, 54, .55); text-transform: uppercase;
+}
+
 /* ---------- body layout ---------- */
 .sx-body {
   display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 44px;

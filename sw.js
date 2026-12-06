@@ -56,7 +56,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.104';
+var SW_VERSION = 'v1.1.105';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
@@ -68,7 +68,7 @@ var PRECACHE_URLS = [
   './index.html',
   './admin.html',
   './styles.css',
-  './brand-colors.css',
+  './assets/brand-colors.css',
   './seo.css',
   './app.js',
   './admin.js',

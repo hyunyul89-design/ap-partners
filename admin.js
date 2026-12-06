@@ -1827,6 +1827,9 @@
       updated_by: authorLabel()
     };
 
+    /* 쇼츠 링크(shorts_url)는 사이트 데이터에서만 넣는 값이라, 매장을 수정해도 지우지 않고 그대로 살립니다. */
+    if (existing && existing.shorts_url) listing.shorts_url = existing.shorts_url;
+
     if (existing) {
       state.listings = state.listings.map(function (L) { return L.id === existing.id ? listing : L; });
     } else {
