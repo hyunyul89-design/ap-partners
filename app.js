@@ -3099,7 +3099,9 @@
       bars = consultExpenseHTML(L, '세부 지출 내역을 지금 바로 불러오지 못했습니다. 상담으로 바로 정리해 드립니다.');
     } else if (detail) {
       /* 상세는 있으나 항목별 지출 데이터가 비어 있는 매물(2026-12-07 기준 155곳 중 121곳). */
-      bars = consultExpenseHTML(L, '점주 제시 자료와 임대 조건을 함께 정리해 문자·전화로 보내 드립니다.');
+      bars = consultExpenseHTML(L,
+        '매장별 정확한 원가·인건비·임대 조건은 전화나 문자로 문의하시면 바로 설명해 드립니다.',
+        '점주님 요청에 따라 세부 지출 내역은 유선 상담으로만 안내해 드립니다');
     } else {
       bars = '<p class="section-mini">임대 조건과 세부 지출을 불러오는 중입니다. 잠시 후 다시 표시됩니다.</p>';
     }
@@ -3143,9 +3145,9 @@
 
   /* 세부 지출 데이터가 비어 있는 매물의 안내 — "불러오는 중"이 무한히 돌지 않도록
      상담으로 바로 정리해 드린다는 안내와 전화·문자 버튼을 보여 줍니다. */
-  function consultExpenseHTML(L, desc) {
+  function consultExpenseHTML(L, desc, title) {
     return '<div class="expense-empty">' +
-        '<p class="expense-empty-title">이 점포의 세부 지출 내역은 상담 시 바로 정리해 드립니다</p>' +
+        '<p class="expense-empty-title">' + esc(title || '이 점포의 세부 지출 내역은 상담 시 바로 정리해 드립니다') + '</p>' +
         '<p class="expense-empty-desc">' + esc(desc || '점주 제시 자료와 임대 조건을 함께 정리해 문자·전화로 보내 드립니다.') + '</p>' +
         '<div class="expense-empty-actions">' +
           '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
