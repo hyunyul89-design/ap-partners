@@ -807,7 +807,8 @@
     lastMatches: null,
     compare: [],
     compareStores: [],
-    details: {}
+    details: {},
+    detailsFailed: {}
   };
 
   /* ---------------- utils ---------------- */
@@ -1047,6 +1048,7 @@
   }
 
   function copyKakao() {
+    apEvent('kakao_copy', { page_path: location.pathname });
     copyText(KAKAO_ID).then(function () {
       toast('카카오톡 ID ' + KAKAO_ID + ' 를 복사했어요. 카카오톡 친구 검색에서 찾아 메시지를 보내 주세요.');
     }).catch(function () {
@@ -1090,6 +1092,7 @@
 
   function saveLead(payload) {
     state.lead = payload;
+    state.detailsFailed = {};   /* 새 접수로 잠금을 풀면 상세를 다시 받아 봅니다. */
     try { localStorage.setItem(LEAD_STORAGE_KEY, JSON.stringify(payload)); } catch (e) { /* 저장 불가 환경 무시 */ }
     try { sessionStorage.setItem(LEAD_SESSION_KEY, JSON.stringify(payload)); } catch (e2) { /* 무시 */ }
     recordLeadEntry(payload);
@@ -1098,6 +1101,7 @@
 
   function clearLead() {
     state.lead = null;
+    state.detailsFailed = {};
     try { localStorage.removeItem(LEAD_STORAGE_KEY); } catch (e) { /* 무시 */ }
     try { sessionStorage.removeItem(LEAD_SESSION_KEY); } catch (e2) { /* 무시 */ }
     clearDetailCache();
@@ -1217,13 +1221,70 @@
     return payload;
   }
 
+  function leadQueueKey(p) {
+    if (!p) return '';
+    return String(p.lead_id || p.request_id || p.submitted_at || '');
+  }
+
+  /* 전송에 실패한 접수는 이 기기에 쌓아 두었다가 다음 방문에 한 번 다시 보냅니다.
+     같은 접수가 두 번 쌓이지 않도록 접수번호(lead_id·request_id)로 거릅니다. */
   function queueLead(payload) {
     try {
       var q = safeParse(localStorage.getItem(LEAD_QUEUE_KEY));
       if (!(q instanceof Array)) q = [];
+      var key = leadQueueKey(payload);
+      if (key && q.some(function (x) { return leadQueueKey(x) === key; })) return;
+      try { payload._queued_at = new Date().toISOString(); } catch (e0) { /* 무시 */ }
       q.push(payload);
       localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(q.slice(-50)));
     } catch (e) { /* 무시 */ }
+  }
+
+  function dequeueLead(payload) {
+    try {
+      var key = leadQueueKey(payload);
+      if (!key) return;
+      var q = safeParse(localStorage.getItem(LEAD_QUEUE_KEY));
+      if (!(q instanceof Array) || !q.length) return;
+      var left = q.filter(function (x) { return leadQueueKey(x) !== key; });
+      if (left.length === q.length) return;
+      if (left.length) localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(left));
+      else localStorage.removeItem(LEAD_QUEUE_KEY);
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* 밀린 접수 재전송 — 서버가 응답하지 않아 큐에 남은 것만 한 번씩 보냅니다.
+     성공한 건은 큐에서 지우고, 실패한 건은 다시 남겨 둡니다. */
+  function flushLeadQueue() {
+    if (!LEAD_ENDPOINT) return;
+    var q = safeParse(localStorage.getItem(LEAD_QUEUE_KEY));
+    if (!(q instanceof Array) || !q.length) return;
+    var keep = [];
+    var i = 0;
+    function next() {
+      if (i >= q.length) {
+        try {
+          if (keep.length) localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(keep));
+          else localStorage.removeItem(LEAD_QUEUE_KEY);
+        } catch (e) { /* 무시 */ }
+        return;
+      }
+      var item = q[i++];
+      fetch(LEAD_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(item),
+        keepalive: true
+      }).then(function (res) {
+        return !!(res && (res.ok || res.type === 'opaque'));
+      }).catch(function () {
+        return false;
+      }).then(function (ok) {
+        if (!ok) keep.push(item);
+        next();
+      });
+    }
+    next();
   }
 
   /* 구글 시트(Apps Script) · Formspree · 자체 웹훅 모두 JSON POST 로 받습니다.
@@ -1238,7 +1299,7 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: body
     }).then(function (res) {
-      if (res && (res.ok || res.type === 'opaque')) return { sent: true };
+      if (res && (res.ok || res.type === 'opaque')) { dequeueLead(payload); return { sent: true }; }
       var e = new Error('HTTP ' + (res ? res.status : '?'));
       e.received = true;   // 서버가 응답한 경우 — 다시 보내면 같은 접수가 두 번 알림될 수 있음
       throw e;
@@ -1253,6 +1314,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: body
       }).then(function () {
+        dequeueLead(payload);
         return { sent: true, transport: 'no-cors' };
       }).catch(function (err2) {
         queueLead(payload);
@@ -1267,6 +1329,24 @@
     if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
     if (d.length < 11) return d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(d.length - 4);
     return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+
+  /* 휴대폰 번호 자릿수 검증 — 010 은 11자리, 그 밖의 01X(011·016~019)는 10~11자리.
+     2026-12-07: '010-1234-567'(10자리)도 통과하던 검증을 바로잡았습니다. */
+  function phoneProblem(digits) {
+    digits = String(digits || '').replace(/[^0-9]/g, '');
+    if (!/^01[016789]/.test(digits)) return '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+    if (/^010/.test(digits)) {
+      return digits.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요. (예: 010-1234-5678)';
+    }
+    return (digits.length === 10 || digits.length === 11) ? '' : '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+  }
+
+  /* GA4 전환 이벤트 — track.js 가 window.apTrack.event 로 넘겨줍니다. */
+  function apEvent(name, params) {
+    try {
+      if (window.apTrack && typeof window.apTrack.event === 'function') window.apTrack.event(name, params || {});
+    } catch (e) { /* 무시 */ }
   }
 
   function updateLeadStatus() {
@@ -1466,6 +1546,13 @@
     }
     state.gatePending = opts.pending || null;
     state.gateContext = opts.context || { source: 'site' };
+    var gStore = state.gateContext.store || (state.gateContext.stores && state.gateContext.stores[0]) || null;
+    apEvent('request_open', {
+      form: 'gate',
+      listing_code: gStore ? codeOf(gStore) : '',
+      listing_brand: gStore ? (gStore.brand || '') : '',
+      source: state.gateContext.source || 'site'
+    });
     initGateFormState(state.gateContext);
     renderGate(gateFormHTML(state.gateContext));
     applyGateFormState();
@@ -1488,16 +1575,25 @@
     var digits = phone.replace(/[^0-9]/g, '');
 
     var problem = '';
+    var phoneBad = false;
+    var consentBad = false;
+    var phoneMsg = phoneProblem(digits);
     if (!gateFormState.category.length && !gateFormState.brand.trim()) problem = '① 희망 업종이나 브랜드를 하나 이상 선택해 주세요.';
     else if (!gateFormState.area.length) problem = '② 희망 지역을 하나 이상 선택해 주세요.';
     else if (!gateFormState.budget) problem = '③ 가용 예산 구간을 선택해 주세요.';
-    else if (!(digits.length >= 10 && /^01[016789]/.test(digits))) problem = '④ 휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';
-    else if (!consentEl || !consentEl.checked) problem = '④ 번호 수집·이용에 동의해 주세요.';
+    else if (phoneMsg) { problem = '④ ' + phoneMsg; phoneBad = true; }
+    else if (!consentEl || !consentEl.checked) { problem = '④ 번호 수집·이용에 동의해 주세요.'; consentBad = true; }
 
     if (problem) {
       if (err) { err.textContent = problem; err.hidden = false; }
+      if (phoneEl) phoneEl.classList.toggle('is-invalid', phoneBad);
+      var gateConsentWrap = consentEl ? consentEl.closest('label') : null;
+      if (gateConsentWrap) gateConsentWrap.classList.toggle('is-invalid', consentBad);
+      var gateFocus = phoneBad ? phoneEl : (consentBad ? consentEl : null);
+      if (gateFocus && gateFocus.focus) { try { gateFocus.focus({ preventScroll: true }); } catch (e3) { /* 무시 */ } }
       return;
     }
+    if (phoneEl) phoneEl.classList.remove('is-invalid');
     if (err) err.hidden = true;
 
     var payload = buildLeadPayload({
@@ -1511,7 +1607,15 @@
     /* 접수 내용은 이 브라우저에 저장하고 담당자 알림은 백그라운드로 보냅니다(실패하면 큐에 보관).
        접수증·JSON 코드 같은 중간 단계 없이 게이트를 바로 닫고, 요청했던 상세/매칭 결과를 즉시 보여 줍니다. */
     saveLead(payload);
-    sendLead(payload);
+    var gateCode = ctx && (ctx.store ? codeOf(ctx.store) : (ctx.stores && ctx.stores[0] ? codeOf(ctx.stores[0]) : ''));
+    sendLead(payload).then(function (res) {
+      if (res && res.sent) {
+        apEvent('request_submit', { form: 'gate', listing_code: gateCode || '', result: 'ok' });
+      } else {
+        apEvent('request_submit', { form: 'gate', listing_code: gateCode || '', result: 'fail' });
+        toast('접수 연결이 지연되고 있습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.');
+      }
+    });
 
     var pending = state.gatePending;
     state.gatePending = null;
@@ -2149,12 +2253,13 @@
     var consent = $('#sellConsent', body);
     var err = $('#sellError', body);
 
+    var sellPhoneMsg = phoneProblem(phone);
     var problem = '';
     if (brand.trim().length < 2) problem = '브랜드나 업종을 입력해 주세요.';
     else if (area.trim().length < 2) problem = '지역을 입력해 주세요. (예: 서울 종로구)';
     else if (!(sales > 0)) problem = '월 평균 매출을 만 원 단위로 입력해 주세요.';
     else if (!(premium > 0)) problem = '희망 권리금 금액을 만 원 단위로 입력해 주세요.';
-    else if (!/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/.test(phone)) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+    else if (sellPhoneMsg) problem = sellPhoneMsg;
     else if (!consent || !consent.checked) problem = '연락처 수집·이용에 동의해 주세요.';
 
     if (problem) {
@@ -2329,12 +2434,24 @@
     return (ids || []).every(function (id) { return !!state.details[String(id)]; });
   }
 
+  /* 상세를 끝내 받지 못한 매물은 "확인 중"에 머무르지 않고 상담 안내로 넘깁니다. */
+  function markDetailsFailed(ids) {
+    var changed = false;
+    (ids || []).forEach(function (id) {
+      id = String(id || '');
+      if (!id || state.details[id] || state.detailsFailed[id]) return;
+      state.detailsFailed[id] = true;
+      changed = true;
+    });
+    if (changed) refreshOpenModal();
+  }
+
   /* 상세를 한 번에 받아 옵니다. 응답이 오면 열린 모달을 다시 그립니다. */
   function ensureDetails(ids, attempt) {
     attempt = attempt || 0;
     ids = (ids || []).map(function (x) { return String(x || ''); }).filter(Boolean);
     if (!ids.length || !DETAIL_ENDPOINT) return Promise.resolve(false);
-    var need = ids.filter(function (id) { return !state.details[id]; });
+    var need = ids.filter(function (id) { return !state.details[id] && !state.detailsFailed[id]; });
     if (!need.length) return Promise.resolve(true);
     var lead = hasLead() ? readLead() : null;
     var phone = lead && lead.contact ? String(lead.contact.phone_digits || lead.contact.phone || '').replace(/[^0-9]/g, '') : '';
@@ -2352,6 +2469,7 @@
           return new Promise(function (resolve) { setTimeout(resolve, 1200); })
             .then(function () { return ensureDetails(ids, attempt + 1); });
         }
+        markDetailsFailed(need);
         return false;
       }
       var cache = detailCacheRead();
@@ -2369,7 +2487,7 @@
       refreshOpenModal();
       refreshCompareIfOpen();
       return true;
-    }).catch(function () { return false; });
+    }).catch(function () { markDetailsFailed(need); return false; });
   }
 
   function clearDetailCache() {
@@ -2879,7 +2997,28 @@
       '<a href="' + PHONE_TEL + '">010-2885-5553</a>' +
     '</div>';
 
-  /* 상세 모달 아래 고정 띠 — 담당자 한 줄(오른쪽에 작은 '비교 담기') · 메인 2버튼 · 카톡 보조 링크.
+  /* 문자 원탭 — 담당자 번호가 매물에 따로 있으면 그 번호로, 없으면 대표 번호로.
+     본문에는 매물번호·브랜드를 넣어 점주가 보낸 문자를 바로 알 수 있게 합니다. */
+  function listingOwnerPhone(L) {
+    var owner = ownerOfListing(L);
+    var digits = String((owner && owner.phone) || '').replace(/[^0-9]/g, '');
+    return digits || '01028855553';
+  }
+
+  function listingSmsBody(L) {
+    return '[' + codeOf(L) + '] ' + ((L && L.brand) || '') + ' ' + ((L && L.area) || '') + ' 상세 내역서 요청';
+  }
+
+  function listingSmsHref(L) {
+    return 'sms:' + listingOwnerPhone(L) + '?body=' + encodeURIComponent(listingSmsBody(L).replace(/\s+/g, ' ').trim());
+  }
+
+  /* PC처럼 문자 앱이 없는 기기에서는 본문을 복사해 붙여 넣도록 안내합니다. */
+  function isMobileUA() {
+    try { return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''); } catch (e) { return false; }
+  }
+
+  /* 상세 모달 아래 고정 띠 — 담당자 한 줄(오른쪽에 작은 '비교 담기') · 메인 2버튼 · 문자 보조 링크.
      버튼을 두 개로 줄이고 전화번호는 본문 한 곳에서만 보이게 해, 광고처럼 보이지 않게 합니다. */
   function modalFootDetailHTML(L, unlocked) {
     var on = inCompare(L.id);
@@ -2901,8 +3040,8 @@
         '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
         '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
       '</div>' +
-      '<p class="modal-kakao-line">전화가 부담스러우시면 · ' +
-        '<button type="button" class="modal-link" data-copy-kakao>카톡 ID 복사 (' + esc(KAKAO_ID) + ')</button></p>';
+      '<p class="modal-kakao-line modal-sms-line">전화가 부담스러우시면 · ' +
+        '<a class="modal-link" href="' + esc(listingSmsHref(L)) + '" data-sms-listing="' + esc(codeOf(L)) + '">문자 바로 보내기</a></p>';
   }
 
   /* 모달 골격 — 위(제목) · 가운데(스크롤) · 아래(고정 버튼). */
@@ -2919,6 +3058,7 @@
 
   function detailSectionsHTML(L) {
     var detail = detailOf(L);
+    var detailFailed = !detail && !!state.detailsFailed[String((L && L.id) || '')];
     var cost = costPartsOf(L);
     var costRows = [];
     if (detail && detail.deposit_label) {
@@ -2927,12 +3067,12 @@
     costRows.push('<div><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b></div>');
     var totalLabel = (detail && detail.initial_cost_full && detail.initial_cost_full.label)
       ? detail.initial_cost_full.label
-      : (detail ? '' : '불러오는 중');
+      : '';
     var costItems = costRows.join('');
     var expenses = expensesOf(L);
-    var bars = !expenses.length
-      ? '<p class="section-mini">임대 조건과 세부 지출을 불러오는 중입니다. 잠시 후 다시 표시됩니다.</p>'
-      : expenses.map(function (ex) {
+    var bars;
+    if (expenses.length) {
+      bars = expenses.map(function (ex) {
       var pct = expensePct(L, ex);
       var width = Math.min(100, (pct[1] || 0) / 40 * 100);
       var money = expenseAmountText(L, ex);
@@ -2953,7 +3093,16 @@
           '<div class="bar-track"><span class="bar-fill" style="width:' + width.toFixed(1) + '%"></span></div>' +
           (share ? '<span class="bar-share">' + share + '</span>' : '') +
         '</div>';
-    }).join('');
+      }).join('');
+    } else if (detailFailed) {
+      /* 상세를 받아 오지 못했을 때도 "확인 중"에 머무르지 않게 상담 안내로 넘깁니다. */
+      bars = consultExpenseHTML(L, '세부 지출 내역을 지금 바로 불러오지 못했습니다. 상담으로 바로 정리해 드립니다.');
+    } else if (detail) {
+      /* 상세는 있으나 항목별 지출 데이터가 비어 있는 매물(2026-12-07 기준 155곳 중 121곳). */
+      bars = consultExpenseHTML(L, '점주 제시 자료와 임대 조건을 함께 정리해 문자·전화로 보내 드립니다.');
+    } else {
+      bars = '<p class="section-mini">임대 조건과 세부 지출을 불러오는 중입니다. 잠시 후 다시 표시됩니다.</p>';
+    }
     var points = (L.points || []).map(function (p) { return '<li>' + esc(publicPointText(p)) + '</li>'; }).join('');
     var deals = (L.private_deals || []).map(function (d) {
       return '<div class="private-deal"><div><strong>' + esc(d.label) + '</strong><span>' + esc(d.detail) + '</span></div><span class="pill">비공개</span></div>';
@@ -2992,6 +3141,19 @@
       (deals ? '<section class="modal-section"><h4>상담 시 추가 안내</h4><div class="private-list">' + deals + '</div></section>' : '');
   }
 
+  /* 세부 지출 데이터가 비어 있는 매물의 안내 — "불러오는 중"이 무한히 돌지 않도록
+     상담으로 바로 정리해 드린다는 안내와 전화·문자 버튼을 보여 줍니다. */
+  function consultExpenseHTML(L, desc) {
+    return '<div class="expense-empty">' +
+        '<p class="expense-empty-title">이 점포의 세부 지출 내역은 상담 시 바로 정리해 드립니다</p>' +
+        '<p class="expense-empty-desc">' + esc(desc || '점주 제시 자료와 임대 조건을 함께 정리해 문자·전화로 보내 드립니다.') + '</p>' +
+        '<div class="expense-empty-actions">' +
+          '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
+          '<a class="btn btn-gold" href="' + esc(listingSmsHref(L)) + '" data-sms-listing="' + esc(codeOf(L)) + '"><span class="emo" aria-hidden="true">✉️</span> 문자로 요청</a>' +
+        '</div>' +
+      '</div>';
+  }
+
   /* 잠금 전 모달 본문 — 실제 금액·보증금·세부 지출은 그리지 않고,
      어떤 내역이 열리는지만 보여 주는 미리보기입니다. */
   function lockedSectionsHTML(L) {
@@ -3014,6 +3176,19 @@
       '</section>';
   }
 
+  /* 잠금 상태의 CTA — 스크롤 안의 맨 앞(히어로 바로 아래)에 두어 모바일·PC 첫 화면에서
+     문장과 버튼이 잘리지 않고 한 번에 보이게 합니다. (2026-12-07, 기존 블러 위 오버레이는
+     모바일에서 버튼이 화면 밖으로 밀렸습니다) */
+  function lockedCTAHTML(L) {
+    return '<div class="lock-card">' +
+        '<span class="lock-badge">' + lockIcon() + '상세 내역 잠금</span>' +
+        '<strong>임대 조건과 항목별 지출은<br />4항목 입력 후 열립니다</strong>' +
+        '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 임대 조건과 항목별 지출 금액·비율까지 바로 보실 수 있습니다.</p>' +
+        '<button class="btn btn-gold btn-lg" type="button" data-open-gate="detail">상세 지출 더 보기</button>' +
+        '<span class="lock-foot">30초 이내 · 한 번 입력하면 다시 묻지 않습니다</span>' +
+      '</div>';
+  }
+
   function modalDetailHTML(L) {
     var band = budgetBand(costPartsOf(L).premiumManwon);
     var cost = costPartsOf(L);
@@ -3022,8 +3197,32 @@
     var leadLine = lead ? leadCriteriaText(lead.criteria) : '';
     if (unlocked) ensureDetails([L.id]);
     var detail = detailOf(L);
+    var detailFailed = !detail && !!state.detailsFailed[String((L && L.id) || '')];
     /* 브랜드 공식 매장 사진 — 모달 상단 커버(없는 브랜드는 기존 네이비 히어로) */
     var photo = brandPhotoSrc(L.brand);
+    var tiles =
+      '<div class="summary-tiles">' +
+        '<div class="tile accent"><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
+          (cost.noPremium ? '무권리 매장' : '시설·영업 기반을 넘겨받는 값') + '</small></div>' +
+        '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
+        '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
+        '<div class="tile"><span>' + (unlocked ? '점포 예치금' : '임대 조건') + '</span><b>' +
+          (unlocked ? (detail ? esc(cost.depositLabel) : (detailFailed ? '상담 시 안내' : '확인 중')) : '상담 안내') + '</b><small>' +
+          (unlocked
+            ? (detail && detail.rent_label ? esc(detail.rent_label) : '월 점포 사용료는 상담에서 안내')
+            : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
+      '</div>';
+    var shorts = shortsURL(L)
+      ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
+      : '';
+    /* 잠금 상태에서는 CTA를 히어로 바로 아래에 두고, 요약 타일·블러 미리보기는 그 뒤에 이어 붙입니다. */
+    var body = unlocked
+      ? tiles + shorts +
+        '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
+          (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
+        detailSectionsHTML(L)
+      : lockedCTAHTML(L) + tiles + shorts +
+        '<div class="detail-lock-blur" aria-hidden="true" inert>' + lockedSectionsHTML(L) + '</div>';
 
     return modalShell(
       '<div class="modal-hero' + (photo ? ' has-photo' : '') + '">' +
@@ -3040,34 +3239,7 @@
           (L.private_only ? '<span>비공개 전용</span>' : '') +
         '</div>' +
       '</div>',
-      '<div class="summary-tiles">' +
-        '<div class="tile accent"><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
-          (cost.noPremium ? '무권리 매장' : '시설·영업 기반을 넘겨받는 값') + '</small></div>' +
-        '<div class="tile"><span>월 평균 매출</span><b>' + esc(L.monthly_sales.label.replace('월 평균 ', '')) + '</b><small>' + (L.monthly_sales.range ? esc(L.monthly_sales.range) + ' 범위' : '점주 제시 자료 기준 · 50만 원 단위 올림') + '</small></div>' +
-        '<div class="tile"><span>예상 순수익</span><b>' + esc(L.profit.label.replace('월 ', '')) + '</b><small>' + esc(L.profit.note) + '</small></div>' +
-        '<div class="tile"><span>' + (unlocked ? '점포 예치금' : '임대 조건') + '</span><b>' +
-          (unlocked ? (detail ? esc(cost.depositLabel) : '확인 중') : '상담 안내') + '</b><small>' +
-          (unlocked
-            ? (detail && detail.rent_label ? esc(detail.rent_label) : '월 점포 사용료는 상담에서 안내')
-            : '연락처를 남기면 상세 내역에서 확인') + '</small></div>' +
-      '</div>' +
-      (shortsURL(L)
-        ? '<div class="shorts-band"><a class="shorts-cta" href="' + esc(shortsURL(L)) + '" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기<span>YouTube</span></a></div>'
-        : '') +
-      (unlocked
-        ? '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
-            (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
-          detailSectionsHTML(L)
-        : '<div class="detail-lock">' +
-            '<div class="detail-lock-blur" aria-hidden="true" inert>' + lockedSectionsHTML(L) + '</div>' +
-            '<div class="detail-lock-overlay">' +
-              '<span class="lock-badge">' + lockIcon() + '상세 내역 잠금</span>' +
-              '<strong>임대 조건과 항목별 지출은<br />4항목 입력 후 열립니다</strong>' +
-              '<p>희망 업종·지역·예산·연락처를 한 번만 남기시면 임대 조건과 항목별 지출 금액·비율, 인력 운영 포인트까지 바로 보실 수 있습니다.</p>' +
-              '<button class="btn btn-gold btn-lg" type="button" data-open-gate="detail">상세 지출 더 보기</button>' +
-              '<span class="lock-foot">30초 이내 · 한 번 입력하면 다시 묻지 않습니다</span>' +
-            '</div>' +
-          '</div>') +
+      body +
       '<div class="privacy-box">' +
         '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
         '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
@@ -3289,6 +3461,15 @@
     }
     var body = $('#modalBody');
     body.innerHTML = view === 'form' ? modalFormHTML(L) : modalDetailHTML(L);
+    if (modal) modal.setAttribute('data-listing-code', codeOf(L) || '');
+    if (view === 'form' && L) {
+      apEvent('request_open', {
+        form: 'request',
+        listing_code: codeOf(L),
+        listing_brand: L.brand || '',
+        source: (opts && opts.source) || 'detail'
+      });
+    }
     modal.hidden = false;
     document.body.classList.add('modal-open');
     var scroller = modalScroller(modal);
@@ -3424,10 +3605,105 @@
           var atEnd = reqPhone.selectionStart === reqPhone.value.length;
           reqPhone.value = formatPhone(reqPhone.value);
           if (atEnd) { try { reqPhone.setSelectionRange(reqPhone.value.length, reqPhone.value.length); } catch (e2) { /* 무시 */ } }
+          reqPhone.classList.remove('is-invalid');
         });
       }
+
+      /* ---- 검증·전송 안내 (2026-12-07)
+         모바일에서 오류 문구가 스크롤 영역 밖에 그려져 '버튼을 눌러도 아무 반응이 없다'고 보이던 문제를 고칩니다.
+         오류는 폼 아래 붉은 박스에 띄우고, 문제 칸을 붉게 표시한 뒤 오류 위치로 부드럽게 스크롤합니다. */
+      var reqConsent = $('#reqConsent', body);
+      var reqErr = $('#formError', body);
+      var reqConsentLabel = reqConsent ? reqConsent.closest('label') : null;
+      var requestBusy = false;
+
+      function clearRequestMarks() {
+        if (reqPhone) reqPhone.classList.remove('is-invalid');
+        if (reqConsentLabel) reqConsentLabel.classList.remove('is-invalid');
+      }
+
+      function scrollErrorIntoView(el) {
+        if (!el || !el.scrollIntoView) return;
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        catch (e) { try { el.scrollIntoView(); } catch (e2) { /* 무시 */ } }
+      }
+
+      function showRequestProblem(message, phoneBad, consentBad) {
+        if (reqErr) {
+          reqErr.innerHTML = '<b>' + esc(message) + '</b>' +
+            '<a class="form-error-call" href="' + PHONE_TEL + '">📞 전화로 바로 상담</a>';
+          reqErr.hidden = false;
+          reqErr.setAttribute('role', 'alert');
+        }
+        if (reqPhone) reqPhone.classList.toggle('is-invalid', !!phoneBad);
+        if (reqConsentLabel) reqConsentLabel.classList.toggle('is-invalid', !!consentBad);
+        var focusEl = phoneBad ? reqPhone : (consentBad ? reqConsent : reqPhone);
+        if (focusEl && focusEl.focus) { try { focusEl.focus({ preventScroll: true }); } catch (e3) { /* 무시 */ } }
+        scrollErrorIntoView(reqErr);
+      }
+
+      if (reqConsent) {
+        reqConsent.addEventListener('change', function () {
+          if (reqConsentLabel) reqConsentLabel.classList.remove('is-invalid');
+          if (reqErr && reqErr.querySelector('.form-error-call') && !reqErr.querySelector('[data-retry-lead]')) reqErr.hidden = true;
+          if (reqPhone) reqPhone.classList.remove('is-invalid');
+        });
+      }
+
+      function requestSubmitButton() {
+        return $('.modal-foot button[type="submit"]', modal || document);
+      }
+
+      function requestSucceeded(L, payload) {
+        dequeueLead(payload);
+        apEvent('request_submit', {
+          form: 'request', listing_code: codeOf(L), listing_brand: L.brand || '', result: 'ok'
+        });
+        openModal(L, 'detail');
+        toast('내역서 요청이 접수되었습니다. 임대 조건과 상세 내역이 열렸습니다.');
+      }
+
+      /* 전송 실패 — '접수되었습니다'로 끝내지 않고, 재시도와 전화 안내를 함께 내보입니다. */
+      function showSendFailure(L, payload) {
+        if (!reqErr) {
+          toast('접수 연결이 지연됩니다. 010-2885-5553으로 전화 주시면 바로 안내드립니다.');
+          return;
+        }
+        reqErr.innerHTML = '<b>접수 연결이 잠시 원활하지 않습니다.</b>' +
+          '입력하신 내용은 이 기기에 저장되어 다음 방문 때 자동으로 다시 보내 드립니다.' +
+          '<span class="form-error-actions">' +
+            '<button type="button" class="form-error-retry" data-retry-lead>다시 시도</button>' +
+            '<a class="form-error-call" href="' + PHONE_TEL + '">📞 전화로 바로 상담</a>' +
+          '</span>';
+        reqErr.hidden = false;
+        reqErr.setAttribute('role', 'alert');
+        scrollErrorIntoView(reqErr);
+        var retryBtn = $('[data-retry-lead]', reqErr);
+        if (retryBtn) retryBtn.addEventListener('click', function () { retrySend(L, payload); });
+      }
+
+      function retrySend(L, payload) {
+        if (requestBusy) return;
+        requestBusy = true;
+        var btn = requestSubmitButton();
+        var label = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '보내는 중…'; }
+        sendLead(payload).then(function (res) {
+          requestBusy = false;
+          if (btn) { btn.disabled = false; btn.textContent = label; }
+          if (res && res.sent) {
+            if (reqErr) reqErr.hidden = true;
+            requestSucceeded(L, payload);
+          } else {
+            apEvent('request_submit', { form: 'request', listing_code: codeOf(L), result: 'fail', retry: true });
+            toast('아직 연결이 어렵습니다. 010-2885-5553으로 전화 주시면 바로 안내드립니다.');
+          }
+        });
+      }
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (requestBusy) return;
         var L = state.currentListing;
         if (!L) return;
         function pressed(group) {
@@ -3438,19 +3714,21 @@
         var areas = pressed('area');
         var budget = pressed('budget')[0] || '';
         var brand = (($('#reqBrand', body) || {}).value || '').trim();
-        var phone = formatPhone(($('#reqPhone', body) || {}).value || '');
+        var phoneEl = $('#reqPhone', body);
+        var phone = formatPhone(phoneEl ? phoneEl.value : '');
+        if (phoneEl) phoneEl.value = phone;
         var consent = $('#reqConsent', body);
         var err = $('#formError', body);
         var digits = phone.replace(/[^0-9]/g, '');
 
-        var problem = '';
-        if (!(digits.length >= 10 && /^01[016789]/.test(digits))) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
-        else if (!consent || !consent.checked) problem = '번호 수집·이용에 동의해 주세요.';
-
+        var phoneMsg = phoneProblem(digits);
+        var problem = phoneMsg || ((!consent || !consent.checked) ? '번호 수집·이용에 동의해 주세요.' : '');
         if (problem) {
-          if (err) { err.textContent = problem; err.hidden = false; }
+          apEvent('request_submit', { form: 'request', listing_code: codeOf(L), result: 'invalid' });
+          showRequestProblem(problem, !!phoneMsg, !phoneMsg);
           return;
         }
+        clearRequestMarks();
         if (err) err.hidden = true;
 
         var now = new Date();
@@ -3501,12 +3779,23 @@
         payload.owner_name = owner.name;
         if (owner.phone) payload.owner_phone = owner.phone;
         /* 내역서 요청을 마치면 이 기기의 잠금도 함께 풀어, 바로 이 매물의
-           임대 조건(보증금)과 세부 지출을 볼 수 있게 합니다. */
+           임대 조건(보증금)과 세부 지출을 볼 수 있게 합니다. 전송에 실패해도 입력은 남겨 둡니다. */
         saveLead(payload);
-        sendLead(payload);
 
-        openModal(L, 'detail');
-        toast('내역서 요청이 접수되었습니다. 임대 조건과 상세 내역이 열렸습니다.');
+        requestBusy = true;
+        var btn = requestSubmitButton();
+        var btnLabel = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '보내는 중…'; }
+        sendLead(payload).then(function (res) {
+          requestBusy = false;
+          if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
+          if (res && res.sent) {
+            requestSucceeded(L, payload);
+          } else {
+            apEvent('request_submit', { form: 'request', listing_code: codeOf(L), listing_brand: L.brand || '', result: 'fail' });
+            showSendFailure(L, payload);
+          }
+        });
       });
     }
   }
@@ -4115,6 +4404,24 @@
     });
   }
 
+  /* 문자 원탭 — 모바일은 sms: 로 문자 앱을 바로 열고,
+     PC처럼 문자 앱이 없는 기기는 본문을 복사해 붙여 넣도록 안내합니다. */
+  function initSmsFallback() {
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[data-sms-listing]') : null;
+      if (!a || isMobileUA()) return;
+      e.preventDefault();
+      var code = a.getAttribute('data-sms-listing');
+      var L = (state.listings || []).filter(function (x) { return codeOf(x) === code; })[0] || state.currentListing;
+      var text = L ? listingSmsBody(L) : '';
+      copyText(text).then(function () {
+        toast('문자 내용을 복사했어요. 010-2885-5553으로 붙여넣어 보내 주세요.');
+      }).catch(function () {
+        toast('010-2885-5553으로 문자 주시면 바로 안내드립니다.');
+      });
+    });
+  }
+
   /* ---------------- 링크로 들어온 물건 바로 열기 ----------------
      텔레그램 알림의 링크(?id=AP-005 · ?id=ap-005 · #AP-005)를 누르면
      목록에서 그 물건을 찾아 상세 창을 바로 보여 줍니다. */
@@ -4683,7 +4990,10 @@
       else if (!(applyNum('applySellMaterial') >= 0 && applyNum('applySellMaterial') <= 100)) problem = '재료비 비율은 0~100 사이로 입력해 주세요.';
       else if (applyNum('applySellUtility') === null) problem = '공과금을 입력해 주세요. (없으면 0)';
     }
-    if (!problem && !/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/.test(phone)) problem = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
+    if (!problem) {
+      var applyPhoneMsg = phoneProblem(phone);
+      if (applyPhoneMsg) problem = applyPhoneMsg;
+    }
     if (!problem && (!consent || !consent.checked)) problem = '연락처 수집·이용에 동의해 주세요.';
 
     if (problem) {
@@ -4895,6 +5205,9 @@
     initCollapsibles();
     initApplyForm();
     initPwa();
+    initSmsFallback();
+    /* 전송하지 못해 남은 접수는 첫 화면이 다 그려진 뒤 조용히 다시 보냅니다. */
+    setTimeout(flushLeadQueue, 1800);
 
     loadListings().then(function (result) {
       state.listings = result.listings;

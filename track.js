@@ -25,7 +25,7 @@
   var excluded = false;
   try { excluded = localStorage.getItem('apExcludeTrack') === '1'; } catch (e0) { excluded = false; }
   if (excluded) {
-    window.apTrack = { visit: noop, listing: noop };
+    window.apTrack = { visit: noop, listing: noop, event: noop };
     return;
   }
 
@@ -38,7 +38,7 @@
 
   var ua = navigator.userAgent || '';
   if (!ua || BOT_RE.test(ua)) {
-    window.apTrack = { visit: noop, listing: noop };
+    window.apTrack = { visit: noop, listing: noop, event: noop };
     return;
   }
 
@@ -211,6 +211,49 @@
 
   var vid = visitorId();
 
+  /* ---------- 전환 이벤트 (GA4) ----------
+     tel_click · sms_click 은 이 파일이 문서 전체 클릭을 한 번만 듣고 기록하고,
+     request_open · request_submit · kakao_copy 는 app.js 가 apTrack.event 로 보냅니다. */
+  function gaEvent(name, params) {
+    if (!name) return;
+    try { window.gtag('event', String(name), params || {}); } catch (e) { /* 무시 */ }
+  }
+
+  function clickPlace(a) {
+    if (!a || !a.closest) return 'page';
+    if (a.closest('.modal-foot')) return 'modal_footer';
+    if (a.closest('.modal-panel')) return 'modal';
+    if (a.closest('.mobile-bar')) return 'bottom_bar';
+    if (a.closest('.site-header') || a.closest('.main-nav')) return 'header';
+    if (a.closest('.apply-card')) return 'apply';
+    if (a.closest('.lock-card') || a.closest('.expense-empty')) return 'detail_body';
+    return 'page';
+  }
+
+  function listingCodeOf(a) {
+    var el = a && a.closest ? a.closest('[data-listing-code]') : null;
+    if (el) return String(el.getAttribute('data-listing-code') || '');
+    try {
+      var m = String(location.search || '').match(/[?&](?:id|code)=([A-Za-z0-9%-]+)/);
+      if (m) return decodeURIComponent(m[1]).toUpperCase();
+    } catch (e) { /* 무시 */ }
+    return '';
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = String(a.getAttribute('href') || '');
+    var isTel = /^tel:/i.test(href);
+    var isSms = /^sms:/i.test(href);
+    if (!isTel && !isSms) return;
+    gaEvent(isTel ? 'tel_click' : 'sms_click', {
+      link_place: clickPlace(a),
+      listing_code: listingCodeOf(a),
+      page_path: location.pathname
+    });
+  }, true);
+
   var apTrack = {
     /* 페이지 접속 1회 — 같은 탭에서 새로고침해도 한 번만 기록합니다. */
     visit: function () {
@@ -233,6 +276,10 @@
       if (!/^AP-[0-9]{3,4}$/.test(code)) return;
       if (!sessionOnce('apSeen:' + code)) return;
       sendWithIp({ action: 'trackVisit', vid: vid, ua: ua.slice(0, 300), code: code, path: location.pathname });
+    },
+    /* 전환 이벤트(GA4) — app.js 가 request_open · request_submit · kakao_copy 로 부릅니다. */
+    event: function (name, params) {
+      gaEvent(name, params || {});
     }
   };
   window.apTrack = apTrack;
