@@ -6078,6 +6078,65 @@
     }
   }
 
+  /* 카드 제목 — 브랜드 배지가 앞에 따로 서므로, storeName 앞에 붙은 브랜드명은 떼고
+     지점명만 보여 줍니다(예: brand '컴포즈커피' + store '컴포즈커피 OO점'
+     → '컴포즈커피' 배지 + 'OO점'). Drive 데이터는 그대로 두고 화면에서만 자릅니다.
+     브랜드 표기가 데이터마다 조금씩 달라도(메가MGC커피·메가엠지씨커피·메가커피) 잡도록
+     같은 브랜드의 다른 표기를 함께 둡니다. */
+  var OWNER_BRAND_ALIASES = {
+    '메가MGC커피': ['메가엠지씨커피', '메가엠지씨', '메가MGC', '메가커피', '메가'],
+    '컴포즈커피': ['컴포즈'],
+    '투썸플레이스': ['투썸'],
+    '우지커피': ['우지'],
+    '교촌치킨': ['교촌'],
+    '맘스터치': ['맘스'],
+    '배스킨라빈스': ['베스킨라빈스31', '배스킨라빈스31', '베스킨라빈스'],
+    '이디야커피': ['이디야'],
+    'BHC치킨': ['BHC'],
+    'BBQ치킨': ['BBQ'],
+    '할리스커피': ['할리스'],
+    '매머드커피': ['매머드'],
+    '서브웨이': ['써브웨이', 'SUBWAY']
+  };
+
+  /* store가 prefix로 시작하면 그 뒤(지점명)를 돌려주고, 아니면 빈 문자열.
+     띄어쓰기 차이는 무시하고 비교합니다. */
+  function ownerCutPrefix(store, prefix) {
+    var s = String(store == null ? '' : store);
+    var p = String(prefix == null ? '' : prefix);
+    if (!p) return '';
+    var i = 0;
+    var j = 0;
+    while (i < s.length && j < p.length) {
+      if (/\s/.test(s.charAt(i))) { i++; continue; }
+      if (/\s/.test(p.charAt(j))) { j++; continue; }
+      if (s.charAt(i) !== p.charAt(j)) return '';
+      i++;
+      j++;
+    }
+    if (j < p.length) return '';
+    return s.slice(i).replace(/^[\s·\-|:]+/, '').trim();
+  }
+
+  /* 카드에 보여 줄 지점명 — 브랜드 접두를 뗀 storeName. 뗄 게 없으면 원래 storeName. */
+  function ownerBranchName(c) {
+    var store = String((c && c.store) || '').trim();
+    var brand = String((c && c.brand) || '').trim();
+    if (!store) return '';
+    if (brand) {
+      var list = [brand].concat(OWNER_BRAND_ALIASES[brand] || []);
+      list.sort(function (a, b) { return String(b).length - String(a).length; });
+      var storeFlat = store.replace(/\s+/g, '');
+      for (var i = 0; i < list.length; i++) {
+        var rest = ownerCutPrefix(store, list[i]);
+        if (rest) return rest;
+        /* 매장명이 브랜드명뿐이면(지점명 없음) 그대로 보여 줍니다. */
+        if (storeFlat === String(list[i] == null ? '' : list[i]).replace(/\s+/g, '')) return store;
+      }
+    }
+    return store;
+  }
+
   function ownerCardHtml(c) {
     var phones = ownerPhones(c);
     var primary = ownerPrimary(c);
@@ -6101,7 +6160,7 @@
       '<div class="oc-main">' +
         '<div class="oc-title">' +
           (c.brand ? '<span class="oc-brand">' + esc(c.brand) + '</span>' : '') +
-          '<b>' + esc(c.store || '(매장명 없음)') + '</b>' +
+          '<b title="' + esc(c.store || '') + '">' + esc(ownerBranchName(c) || '(매장명 없음)') + '</b>' +
           (ownerLoc(c) ? '<span class="oc-loc">' + esc(ownerLoc(c)) + '</span>' : '') +
         '</div>' +
         (c.address ? '<p class="oc-addr">' + esc(c.address) + '</p>' : '') +
