@@ -4321,6 +4321,207 @@ def build_sitemap(rgs: list, groups: dict, lastmod_by_url: dict, fallback_date: 
     return "\n".join(lines) + "\n"
 
 
+# ---------------------------------------------------------------- rss feed
+# 2026-12-08 — 네이버 서치어드바이저 'RSS 제출'용 피드(최초 추가).
+# 매물·페이지를 새로 올리면 이 생성기가 sitemap.xml 과 함께 rss.xml 도 다시 만들어,
+# 배포할 때 RSS 가 저절로 갱신됩니다.
+#   · 네이버 권장 분량(최근 50~100건)에 맞춰 최대 100건만 싣습니다.
+#   · 제목·설명에는 보증금·평수·층수·동 이름을 넣지 않고(공인중개사법), 금액은 권리금 기준,
+#     월 매출·순수익은 50만 원 단위로 내려 '이상' 구간으로만 적습니다.
+RSS_FILE = SITE_DIR / "rss.xml"
+RSS_MAX_ITEMS = 100
+RSS_BRAND_MAX = 12
+RSS_REGION_MAX = 10
+RSS_AREA_MAX = 10
+RSS_SITE_TITLE = "에이피파트너 양도양수 매물"
+RSS_SITE_DESC = (
+    "프랜차이즈 양도양수·창업 상담 에이피파트너가 현장 실사를 마친 매장을 올리는 피드입니다. "
+    "권리금과 월 매출·예상 순수익을 브랜드·지역별로 정리합니다. 금액은 권리금 기준이고 "
+    "월 매출·순수익은 50만 원 단위로 낮춰 표기합니다. 상세 지출과 실제 위치는 상담에서 안내합니다. "
+    "문의 010-2885-5553."
+)
+RSS_LINK_TAG = ('<link rel="alternate" type="application/rss+xml" '
+                'title="에이피파트너 양도양수 매물" href="https://apchangup.com/rss.xml" />')
+RSS_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+RSS_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def floor50(value) -> int:
+    """50만 원 단위로 내림 — 매출·순수익을 과장하지 않도록 보수적으로 표기합니다."""
+    v = max(int(value or 0), 0)
+    return v - (v % 50) if v >= 50 else 0
+
+
+def rss_amount_label(prefix: str, value) -> str:
+    """'월 매출 4,200만 원 이상' — 50만 원 단위 내림 + '이상' 구간."""
+    v = max(int(value or 0), 0)
+    low = floor50(v)
+    if v and low == 0:
+        return f"{prefix} 50만 원 미만"
+    return f"{prefix} {fmt_manwon(low)} 이상"
+
+
+def rss_pubdate(date_text: str) -> str:
+    """'2026-12-07' → 'Sun, 07 Dec 2026 09:00:00 +0900' (RFC-822 · 한국시간)."""
+    try:
+        y, m, d = (int(x) for x in str(date_text or "")[:10].split("-"))
+        weekday = date(y, m, d).weekday()
+    except (TypeError, ValueError):
+        y, m, d, weekday = 2026, 1, 1, 3
+    return f"{RSS_WEEKDAYS[weekday]}, {d:02d} {RSS_MONTHS[m - 1]} {y} 09:00:00 +0900"
+
+
+def rss_item_xml(title: str, link: str, description: str, pubdate: str,
+                 category: str = "") -> str:
+    lines = [
+        "    <item>",
+        f"      <title>{esc(title)}</title>",
+        f"      <link>{esc(link)}</link>",
+        f'      <guid isPermaLink="true">{esc(link)}</guid>',
+        f"      <pubDate>{esc(pubdate)}</pubDate>",
+    ]
+    if category:
+        lines.append(f"      <category>{esc(category)}</category>")
+    lines += [f"      <description>{esc(description)}</description>", "    </item>"]
+    return "\n".join(lines)
+
+
+def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
+              fallback_date: str) -> str:
+    """RSS 2.0 피드 — 최신 점포 → 브랜드 → 지역 → 지역+브랜드 → 색인 순으로 최대 100건."""
+
+    def page_date(url: str) -> str:
+        return lastmod_by_url.get(url) or fallback_date
+
+    entries = []  # (pubdate, 순서, item xml)
+    store_entries = []  # 점포는 고정 페이지 자리를 빼고 남는 수만큼만 싣습니다.
+
+    # 1) 점포 상세 — 최근 등록(코드가 큰) 순
+    stores = [L for items in groups.values() for L in items]
+    stores.sort(key=lambda L: L.get("id", ""), reverse=True)
+    for rank, L in enumerate(stores):
+        url = f"{BASE_URL}/stores/{L['id'].lower()}.html"
+        title = (f"{L['brand']} 양도양수·창업 · {L['area']} {L['category']} "
+                 f"(No. {L['code']}) | 에이피파트너")
+        desc = (
+            f"{L['area']} {L['brand']} {L['category']} 실사 매장. {premium_sentence(L)} · "
+            f"{rss_amount_label('월 매출', L['monthly_sales'].get('avg_manwon'))} · "
+            f"{rss_amount_label('월 순수익(예상)', L['profit'].get('avg_manwon'))} · "
+            f"{public_spec(L)}. 상세 지출과 실제 위치는 상담에서 안내합니다."
+        )
+        store_entries.append((page_date(url), rank, rss_item_xml(
+            title, url, desc, rss_pubdate(page_date(url)),
+            f"{L['brand']} {L['category']}")))
+
+    # 2) 브랜드별 시세 페이지 — 점포가 많은 순
+    brand_rows = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:RSS_BRAND_MAX]
+    for rank, (brand, items) in enumerate(brand_rows):
+        st = brand_stats(items)
+        url = f"{BASE_URL}/brands/{slug_for(brand)}.html"
+        title = f"{brand} 양도양수 매물·창업비용 시세 {st['n']}곳 | 에이피파트너"
+        desc = (
+            f"{brand} 양도양수 실사 매장 {st['n']}곳. 권리금 {range_label(st['prem_min'], st['prem_max'])}"
+            f"(중앙값 {fmt_manwon(st['prem_med'])}). "
+            f"{rss_amount_label('월 매출 중앙값', st['sales_med'])} · "
+            f"{rss_amount_label('월 순수익 중앙값(예상)', st['profit_med'])}. "
+            f"{brand} 인수 전에 확인할 비용과 상권을 정리했습니다."
+        )
+        entries.append((page_date(url), 1000 + rank, rss_item_xml(
+            title, url, desc, rss_pubdate(page_date(url)), f"{brand} 시세")))
+
+    # 3) 지역(시·도) 허브 — 점포가 많은 순
+    region_rows = sorted(rgs, key=lambda rg: (-len(rg["items"]), rg["region"]))[:RSS_REGION_MAX]
+    for rank, rg in enumerate(region_rows):
+        st = hub_stats(rg["items"])
+        url = f"{BASE_URL}/regions/{rg['slug']}.html"
+        brand_names = " · ".join(list(st["brands"])[:3])
+        title = f"{rg['region']} 프랜차이즈 양도양수 창업 — 실사 점포 {st['n']}곳 시세 | 에이피파트너"
+        desc = (
+            f"{rg['region']}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {st['n']}곳. "
+            f"권리금 {range_label(st['prem_min'], st['prem_max'])} · "
+            f"{rss_amount_label('월 매출 중앙값', st['sales_med'])}. "
+            f"{brand_names} 등 브랜드·구별 시세를 정리했습니다."
+        )
+        entries.append((page_date(url), 2000 + rank, rss_item_xml(
+            title, url, desc, rss_pubdate(page_date(url)), f"{rg['region']} 창업")))
+
+    # 4) 지역+브랜드 페이지 — 점포가 많은 순
+    area_rows = sorted(areas, key=lambda a: (-len(a["items"]), a["slug"]))[:RSS_AREA_MAX]
+    for rank, a in enumerate(area_rows):
+        st = hub_stats(a["items"])
+        url = f"{BASE_URL}/areas/{a['slug']}.html"
+        title = f"{a['label']} {a['brand']} 양도양수 매물 {st['n']}곳 | 에이피파트너"
+        desc = (
+            f"{a['label']}에서 현장 실사를 마친 {a['brand']} 양도양수 점포 {st['n']}곳. "
+            f"권리금 {range_label(st['prem_min'], st['prem_max'])} · "
+            f"{rss_amount_label('월 매출', st['sales_med'])}. "
+            f"같은 상권·브랜드 매장을 권리금 기준으로 나란히 비교할 수 있습니다."
+        )
+        entries.append((page_date(url), 3000 + rank, rss_item_xml(
+            title, url, desc, rss_pubdate(page_date(url)), f"{a['label']} {a['brand']}")))
+
+    # 5) 색인 페이지
+    index_rows = [
+        (f"{BASE_URL}/", f"프랜차이즈 양도양수 창업 · 실사 매장 {len(stores)}곳 비교 | 에이피파트너",
+         f"현장 실사를 마친 프랜차이즈 양도양수 매장 {len(stores)}곳의 권리금·월 매출·예상 순수익을 "
+         f"한 화면에서 비교합니다. 브랜드·지역·예산으로 찾아보고 상담을 신청할 수 있습니다.", "양도양수"),
+        (f"{BASE_URL}/stores/index.html", f"전체 점포 색인 · 프랜차이즈 양도양수 실사 매장 {len(stores)}곳 | 에이피파트너",
+         f"공개 점포 {len(stores)}곳을 한 번에 보는 색인입니다. 권리금·월 매출·규모로 정렬해 볼 수 있습니다.", "점포 색인"),
+        (f"{BASE_URL}/brands/index.html", f"브랜드별 양도양수 시세 — 프랜차이즈 {len(groups)}개 브랜드 | 에이피파트너",
+         f"메가커피·컴포즈커피·교촌치킨 등 {len(groups)}개 브랜드의 양도양수 시세와 인수 전 확인 항목을 모았습니다.", "브랜드 색인"),
+        (f"{BASE_URL}/regions/index.html", "지역별 점포 찾기 — 시·도·구·시 양도양수 시세 | 에이피파트너",
+         "서울·경기·인천·부산 등 지역별로 프랜차이즈 양도양수 점포 수와 권리금 시세를 정리했습니다.", "지역 색인"),
+        (f"{BASE_URL}/areas/index.html", f"지역+브랜드 점포 찾기 — {len(areas)}곳 조합 | 에이피파트너",
+         "같은 지역·같은 브랜드 매장만 모아 권리금과 월 매출을 나란히 비교할 수 있습니다.", "지역+브랜드 색인"),
+    ]
+    for rank, (url, title, desc, cat) in enumerate(index_rows):
+        entries.append((page_date(url), 4000 + rank, rss_item_xml(
+            title, url, desc, rss_pubdate(page_date(url)), cat)))
+
+    # 점포가 권장 분량을 넘으면 고정 페이지를 먼저 넣고, 남은 자리만큼만 최신 점포를 넣습니다.
+    entries += store_entries[:max(RSS_MAX_ITEMS - len(entries), 0)]
+
+    # 최신 날짜 먼저 — 같은 날짜에서는 점포 → 브랜드 → 지역 → 지역+브랜드 → 색인 순
+    entries.sort(key=lambda e: e[1])
+    entries.sort(key=lambda e: e[0], reverse=True)
+    entries = entries[:RSS_MAX_ITEMS]
+    latest_date = max([fallback_date] + [e[0] for e in entries])
+    built = rss_pubdate(latest_date)
+    self_url = f"{BASE_URL}/rss.xml"
+
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        "  <channel>",
+        f"    <title>{esc(RSS_SITE_TITLE)}</title>",
+        f"    <link>{esc(BASE_URL + '/')}</link>",
+        f"    <description>{esc(RSS_SITE_DESC)}</description>",
+        "    <language>ko</language>",
+        f"    <lastBuildDate>{esc(built)}</lastBuildDate>",
+        "    <generator>ap-partners build_seo_pages.py</generator>",
+        "    <ttl>60</ttl>",
+        f'    <atom:link href="{esc(self_url)}" rel="self" type="application/rss+xml" />',
+    ]
+    lines += [e[2] for e in entries]
+    lines += ["  </channel>", "</rss>"]
+    return "\n".join(lines) + "\n"
+
+
+def update_index_rss_link() -> bool:
+    """index.html <head> 에 RSS 자동 발견 링크를 넣습니다(이미 있으면 그대로 둠)."""
+    if not INDEX_FILE.exists():
+        return False
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    if RSS_LINK_TAG in source:
+        return False
+    anchor = '<link rel="canonical" href="https://apchangup.com/" />'
+    if anchor not in source:
+        return False
+    INDEX_FILE.write_text(source.replace(anchor, anchor + "\n" + RSS_LINK_TAG, 1), encoding="utf-8")
+    return True
+
+
 # ---------------------------------------------------------------- index footer block
 START = "<!-- SEO:BRAND-LINKS:START -->"
 END = "<!-- SEO:BRAND-LINKS:END -->"
@@ -4804,7 +5005,8 @@ def main() -> int:
     lastmod_by_url = {}
     for path, body in outputs.items():
         url = f"{BASE_URL}/{path.parent.name}/{path.name}"
-        unchanged = path.exists() and path.read_text(encoding="utf-8") == body
+        unchanged = (path.exists()
+                     and path.read_text(encoding="utf-8") == public_wording(body))
         lastmod_by_url[url] = existing_lastmods.get(url, today) if unchanged else run_date
     index_url = f"{BASE_URL}/"
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
@@ -4813,6 +5015,7 @@ def main() -> int:
     data_version = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("version", "")
     outputs[LLMS_FILE] = build_llms_txt(groups, listings, today, rgs, data_version, areas)
     outputs[SITEMAP_FILE] = build_sitemap(rgs, groups, lastmod_by_url, today, areas)
+    outputs[RSS_FILE] = build_rss(groups, rgs, areas, lastmod_by_url, today)
     outputs[BRAND_COLOR_CSS] = build_brand_colors_css()
 
     # 공개 문구는 권리금 기준으로 통일합니다(보증금·합계 표현 제거).
@@ -4846,6 +5049,8 @@ def main() -> int:
         print("index.html 점포 수 초기값 갱신")
     if update_index_region_board(rgs):
         print("index.html 지역 허브 링크 갱신")
+    if update_index_rss_link():
+        print("index.html RSS 자동 발견 링크 추가")
     if missing:
         print("⚠ 슬러그 매핑이 없는 브랜드(대체 슬러그 사용): " + ", ".join(missing))
     region_pages = sum(1 for path in outputs if path.parent == REGIONS_DIR and path.name != "index.html")
