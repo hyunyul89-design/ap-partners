@@ -357,6 +357,8 @@ function doPost(e) {
 - **사이트**: `https://apchangup.com/` (저장소 `hyunyul89-design/ap-partners`, 커밋 `bd8a188`·`f11bc44`)
 - `robots.txt`: 전체 허용, `/admin.html`만 차단, 사이트맵 위치 안내
 - `sitemap.xml`: 메인 + 브랜드·점포 정적 페이지 전체 URL(21개). `site/scripts/build_seo_pages.py`가 자동으로 다시 씁니다.
+- `rss.xml`: 네이버 서치어드바이저 RSS 제출용 피드(2026-12-08 추가). 최신 점포 63 + 브랜드 12 + 지역 허브 10 + 지역+브랜드 10 + 색인 5 = 최대 100건. `scripts/build_seo_pages.py`가 sitemap 과 함께 다시 쓰므로 매물을 추가하고 생성기만 돌리면 자동 갱신됩니다. 제목·설명에는 보증금·평수·층수·동 이름을 넣지 않고, 월 매출·순수익은 50만 원 단위로 내려 '이상' 구간으로 적습니다.
+- `index.html` head 의 `<link rel="alternate" type="application/rss+xml" href="https://apchangup.com/rss.xml">`: RSS 자동 발견 링크
 - `index.html` head: `canonical`, `description`, `og:*`(title·description·url·image·type·site_name·locale), `twitter:card`, `naver-site-verification` 메타태그
 - `assets/og-cover.png`: 공유 미리보기용 1200×630 이미지. `tools/make_og_cover.py`로 다시 만들 수 있음(Noto Sans/Serif KR, 네이비·골드)
 - **루트 저장소** `hyunyul89-design/hyunyul89-design.github.io`: 네이버 서치어드바이저가 호스트 단위로만 사이트를 받기 때문에 만든 저장소. `index.html`은 `/ap-partners/`로 넘기는 안내 페이지이고, 루트 `robots.txt`와 네이버 확인 파일(`naver157fc89ea794a6ebeab98219ec2df593.html`)이 함께 있다. 확인 파일을 지우면 네이버 소유확인이 풀리므로 삭제하지 말 것.
