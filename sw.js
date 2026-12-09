@@ -3,7 +3,8 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
-   캐시 정책 (v1.1.165 — AP-159 컴포즈커피 양천구(테이크아웃·반오토) 등록, 156→157곳, 2026-12-09)
+   캐시 정책 (v1.1.166 — AP-160·AP-161 등록(157→159곳)·AP-001 거래완료 비노출, 관리자 매장 DB 자동 병합·강제 새로고침, 관리자 PWA 구버전 캐시 해소, 2026-12-09)
+   v1.1.165 — AP-159 컴포즈커피 양천구(테이크아웃·반오토) 등록, 156→157곳, 2026-12-09)
    v1.1.164 — AP-158 메가커피 은평구(테이크아웃 27평·반오토) 등록, 155→156곳, 2026-12-09)
    v1.1.163 — 관리자 최종관리자 전용 「🕵️ 타사 매물 추론함」 탭(1·2·3순위 후보·상태·통화 메모), 2026-12-09)
    v1.1.162 — 공개 매물 check_note 경비 합계 정비(점포 사용료 금액 비노출·항목과 총경비 일치), 2026-12-08)
@@ -76,7 +77,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.165';
+var SW_VERSION = 'v1.1.166';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
@@ -210,6 +211,18 @@ function cacheFirst(request, cacheName) {
   });
 }
 
+/* 관리자 화면 껍데기(admin.html)·코드(admin.js)는 어떤 캐시에도 머물면 안 됩니다.
+   2026-12-09: 엣지 앱 창이 구버전 admin.html 을 계속 열어 두는 문제 때문에
+   이 두 파일만 HTTP 캐시까지 건너뛰고(cache:'no-store') 항상 새로 받습니다. */
+function isAdminShell(url) {
+  return /\/(?:admin\.html|admin\.js)$/.test(url.pathname);
+}
+
+function freshRequest(request) {
+  try { return new Request(request.url, { cache: 'no-store', credentials: request.credentials, mode: request.mode }); }
+  catch (e) { return request; }
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
 
@@ -221,6 +234,12 @@ self.addEventListener('fetch', function (event) {
 
   /* 외부 도메인(구글 시트 웹훅 등)과 스코프 밖 주소는 그대로 통과시킵니다. */
   if (!isSameOrigin(url) || !inScope(url)) return;
+
+  /* 관리자 화면·코드: HTTP 캐시도 건너뛰고 항상 네트워크에서 받습니다. */
+  if (isAdminShell(url)) {
+    event.respondWith(networkFirst(freshRequest(request), STATIC_CACHE, null));
+    return;
+  }
 
   /* 매물 목록: 항상 네트워크 우선 */
   if (isDataRequest(url)) {

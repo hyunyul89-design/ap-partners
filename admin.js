@@ -65,6 +65,8 @@
     accounts: [],
     listings: [],
     managed: false,
+    /* 2026-12-09 — 서버 최신본과 병합한 결과(추가·동기화 건수). 화면 안내에만 씁니다. */
+    catalogSync: { added: 0, synced: 0, total: 0, version: '' },
     leads: [],
     leadStatus: {},
     leadFilter: 'all',
@@ -943,6 +945,10 @@
       renderStats();
       syncVisitorStats();
       renderStores();
+      /* 2026-12-09: 서버 최신본에서 새로 들어온 매물이 있으면 알려 줍니다. */
+      if (state.catalogSync && state.catalogSync.added > 0) {
+        toast('공개 사이트 최신 목록에서 새 매장 ' + state.catalogSync.added + '곳을 불러왔습니다.');
+      }
       renderLeads();
       sellLoad();
       wlLoad(false);
@@ -1474,19 +1480,116 @@
     }
   }
 
-  /* ---------------- data ---------------- */
+  /* ---------------- data ----------------
+     2026-12-09 수정: 이 기기에 저장된 목록(localStorage)이 있으면 data/listings.json 을 아예
+     받지 않아서, 새 매물(AP-148~AP-161 등)이 몇 주째 화면에 뜨지 않았습니다.
+     이제는 저장본이 있어도 항상 서버 최신본을 함께 받아(code:'no-store') 병합합니다.
+       · 서버에만 있는 매물 → 이 기기 목록에 추가
+       · 서버가 거래완료·비노출(closed / visible:false)로 바꾼 매물 → 서버 상태를 그대로 따름
+       · 그 밖의 값은 이 기기에서 고친 내용을 우선하고, 비어 있는 공개 항목만 서버 값으로 채움
+     이 기기에서 바꾼 내용은 localStorage 에만 남고 공개 사이트(data/listings.json)는
+     별도 배포로만 바뀝니다. */
+  function catalogKey(L) {
+    return String((L && (L.code || L.id)) || '').toUpperCase();
+  }
+
+  function mergeCatalogs(localList, serverList) {
+    var merged = [];
+    var index = {};
+    (localList || []).forEach(function (L) {
+      if (!L || typeof L !== 'object') return;
+      var k = catalogKey(L);
+      if (!k || index[k]) return;
+      index[k] = L;
+      merged.push(L);
+    });
+    var added = 0, synced = 0;
+    (serverList || []).forEach(function (S) {
+      if (!S || typeof S !== 'object') return;
+      var k = catalogKey(S);
+      if (!k) return;
+      var cur = index[k];
+      if (!cur) { index[k] = S; merged.push(S); added++; return; }
+      /* 거래완료·비노출은 공개 사이트 기준이 정답이므로 서버 상태로 맞춥니다. */
+      if (S.status === 'closed' || S.visible === false) {
+        if (cur.status !== S.status) { cur.status = S.status; synced++; }
+        if (cur.visible !== S.visible) { cur.visible = S.visible; synced++; }
+      }
+      /* 손대지 않아 비어 있는 공개 항목은 서버 값으로 채웁니다. */
+      Object.keys(S).forEach(function (f) {
+        if (f === 'status' || f === 'visible') return;
+        var v = cur[f];
+        if (v === undefined || v === null || v === '') { cur[f] = S[f]; synced++; }
+      });
+    });
+    return { listings: merged, added: added, synced: synced };
+  }
+
+  function fetchCatalog() {
+    return fetch('data/listings.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (json) {
+        return { listings: (json && json.listings) || [], version: (json && json.version) || '' };
+      });
+  }
+
+  function saveCatalogLocal() {
+    writeStore(CATALOG_KEY, JSON.stringify({
+      updated_at: new Date().toISOString(),
+      version: 'admin-1',
+      listings: state.listings
+    }));
+  }
+
   function loadData() {
     var cat = safeParse(readStore(CATALOG_KEY));
-    if (cat && cat.listings instanceof Array) {
-      state.listings = cat.listings;
+    var local = (cat && cat.listings instanceof Array) ? cat.listings : null;
+    return fetchCatalog().then(function (server) {
+      if (!local) {
+        state.listings = server.listings;
+        state.managed = false;
+        state.catalogSync = { added: 0, synced: 0, total: server.listings.length, version: server.version };
+        return;
+      }
+      var m = mergeCatalogs(local, server.listings);
+      state.listings = m.listings;
       state.managed = true;
-    } else {
-      return fetch('data/listings.json', { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (json) { state.listings = (json && json.listings) || []; state.managed = false; })
-        .catch(function () { state.listings = []; state.managed = false; });
-    }
-    return Promise.resolve();
+      state.catalogSync = { added: m.added, synced: m.synced, total: m.listings.length, version: server.version };
+      /* 병합 결과를 다시 저장해야 다음에 열 때도 새 매물이 남아 있습니다. */
+      saveCatalogLocal();
+    }).catch(function () {
+      /* 목록을 못 받으면(오프라인 등) 이 기기 저장본으로 계속 씁니다. */
+      state.listings = local || [];
+      state.managed = !!local;
+      state.catalogSync = { added: 0, synced: 0, total: state.listings.length, version: '' };
+    });
+  }
+
+  /* '최신 목록 다시 불러오기' — 이 기기 저장본을 버리고 공개 data/listings.json 그대로 다시 채웁니다.
+     (이 기기에서만 고쳐 둔 내용이 사라지므로 확인을 받습니다.) */
+  function reloadCatalogFromServer() {
+    var msg = '이 기기에 저장된 매장 목록을 버리고 공개 사이트(data/listings.json) 최신본으로 다시 채웁니다.\n' +
+              '이 기기에서만 고쳐 둔 내용(상태 변경·메모 등)이 사라집니다. 계속할까요?';
+    if (!window.confirm(msg)) return Promise.resolve(false);
+    return fetchCatalog().then(function (server) {
+      state.listings = server.listings;
+      state.managed = false;
+      state.catalogSync = { added: 0, synced: 0, total: server.listings.length, version: server.version };
+      removeStore(CATALOG_KEY);
+      /* 새로 들어온 매물도 비공개 상세(보증금·평수·지출)를 다시 채우도록 초기화합니다. */
+      state._detailsHydrated = false;
+      return hydrateListingDetails();
+    }).then(function () {
+      renderStats();
+      renderStores();
+      var note = $('#catalogNote');
+      if (note) note.hidden = false;
+      toast('최신 목록 ' + state.listings.length + '곳을 다시 불러왔습니다.');
+      return true;
+    }).catch(function () {
+      toast('목록을 받지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      return false;
+    });
   }
 
   function persist() {
@@ -3228,7 +3331,7 @@
     renderStats();
     renderStores();
     closeBulk();
-    toast('신규 ' + added + '건 · 업데이트 ' + updated + '건을 반영했습니다. 사이트 점포 목록에 바로 반영됩니다.');
+    toast('신규 ' + added + '건 · 업데이트 ' + updated + '건을 반영했습니다. 이 기기 화면에만 반영되며, 공개 사이트는 별도 배포로 올라갑니다.');
   }
 
   function initBulk() {
@@ -5055,6 +5158,16 @@
       setTimeout(function () { btn.disabled = false; }, 1200);
       toast('비공개 지점명·원가를 다시 받아옵니다.');
     });
+    /* 2026-12-09 추가: 공개 data/listings.json 최신본을 강제로 다시 받습니다. */
+    var syncBtn = $('#btnCatalogSync');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function () {
+        syncBtn.disabled = true;
+        reloadCatalogFromServer().then(function () {
+          setTimeout(function () { syncBtn.disabled = false; }, 400);
+        });
+      });
+    }
   }
 
   /* ======================================================================

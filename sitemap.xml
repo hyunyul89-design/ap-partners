@@ -301,6 +301,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://apchangup.com/regions/seoul-guro.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://apchangup.com/regions/seoul-songpa.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -313,12 +319,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/seoul-jongno.html</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://apchangup.com/regions/seoul-jung.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -326,12 +326,6 @@
   </url>
   <url>
     <loc>https://apchangup.com/regions/seoul-gangdong.html</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://apchangup.com/regions/seoul-guro.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -350,6 +344,12 @@
   </url>
   <url>
     <loc>https://apchangup.com/regions/seoul-eunpyeong.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://apchangup.com/regions/seoul-jongno.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -445,6 +445,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://apchangup.com/regions/gyeonggi-hwaseong.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://apchangup.com/regions/gyeonggi-suwon.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -470,12 +476,6 @@
   </url>
   <url>
     <loc>https://apchangup.com/regions/gyeonggi-paju.html</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://apchangup.com/regions/gyeonggi-hwaseong.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -805,12 +805,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/areas/seoul-jongno-mega-coffee.html</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://apchangup.com/areas/seoul-jung-twosome.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -913,6 +907,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://apchangup.com/areas/gyeonggi-hwaseong-mega-coffee.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://apchangup.com/areas/incheon-mega-coffee.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -944,12 +944,6 @@
   </url>
   <url>
     <loc>https://apchangup.com/stores/index.html</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://apchangup.com/stores/ap-001.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -1189,6 +1183,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://apchangup.com/stores/ap-161.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://apchangup.com/stores/ap-006.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
@@ -1316,6 +1316,12 @@
   </url>
   <url>
     <loc>https://apchangup.com/stores/ap-159.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://apchangup.com/stores/ap-160.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

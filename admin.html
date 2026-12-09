@@ -533,9 +533,10 @@
         <div class="admin-panel-head">
           <div>
             <h2>매장 DB 관리 <span class="admin-count" id="storeCountLabel">(0/0)</span></h2>
-            <p>등록·수정한 내용은 사이트 매장 목록에 바로 반영됩니다. 카드의 <b>비공개 지점명</b>과 <b>담당 컨설턴트</b>는 관리자 화면에서만 보입니다.</p>
+            <p>화면을 열 때마다 공개 사이트(<code>data/listings.json</code>) 최신 목록을 함께 받아 새 매장을 자동으로 채웁니다. 여기서 상태를 바꾸거나 고친 내용은 <b>이 기기(브라우저)에만</b> 남고, 공개 사이트는 별도 배포로만 바뀝니다. 카드의 <b>비공개 지점명</b>과 <b>담당 컨설턴트</b>는 관리자 화면에서만 보입니다.</p>
           </div>
           <div class="admin-head-actions">
+            <button class="btn btn-quiet" type="button" id="btnCatalogSync">최신 목록 다시 불러오기</button>
             <button class="btn btn-quiet" type="button" id="btnBranchSync">지점명·원가 새로고침</button>
             <button class="btn btn-quiet" type="button" id="btnCsvTemplate">샘플 양식(CSV) 다운로드</button>
             <button class="btn btn-navy" type="button" id="btnCsvBulk" aria-expanded="false" aria-controls="bulkPanel">CSV 일괄 등록</button>
@@ -544,8 +545,10 @@
         </div>
 
         <p class="admin-note" id="catalogNote">
-          <b>등록 데이터</b> · <code>data/listings.json</code>의 실제 등록 매장 목록을 불러온 상태입니다.
-          한 곳이라도 저장하면 이후에는 브라우저에 저장된 목록을 사이트가 사용합니다.
+          <b>등록 데이터</b> · 공개 사이트 <code>data/listings.json</code> 최신본을 이 기기에 저장된 목록과 합쳐서 보여 줍니다.
+          새 매장은 자동으로 들어오고, 거래완료·비노출 매물은 공개 사이트 기준을 따릅니다.
+          여기서 바꾼 상태·수정 내용은 <b>이 기기 임시 반영</b>이고, 공개 사이트 반영은 별도 배포가 필요합니다.
+          목록이 이상하면 <b>최신 목록 다시 불러오기</b>를 눌러 주세요.
         </p>
 
         <p class="admin-note admin-note-branch" id="branchSyncNote" hidden>
@@ -1433,6 +1436,27 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120901"></script>
+<script src="admin.js?v=2026120915"></script>
+<script>
+  /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
+     ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.
+     ② 새 서비스 워커가 화면을 넘겨받으면(controllerchange) 세션당 한 번만 새로고침합니다. */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var RELOAD_KEY = 'apAdminSwReloaded';
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      try {
+        if (sessionStorage.getItem(RELOAD_KEY)) return;
+        sessionStorage.setItem(RELOAD_KEY, '1');
+      } catch (e) { /* 저장소를 못 쓰면 그냥 새로고침 */ }
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      reg.update();
+      /* 앱 창으로 오래 켜 둔 경우에도 10분마다 새 버전을 확인합니다. */
+      setInterval(function () { reg.update().catch(function () {}); }, 600000);
+    }).catch(function () { /* 등록 실패는 조용히 무시 */ });
+  })();
+</script>
 </body>
 </html>
