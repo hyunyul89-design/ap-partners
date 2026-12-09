@@ -1,0 +1,393 @@
+/**
+ * ============================================================================
+ *  catalog-sync.gs — 매물 등록·수정·거래완료·삭제 서버 동기화 (2026-12-09)
+ *  AP파트너 / apchangup.com  ·  비공개 Drive ap-catalog-sync.json
+ * ============================================================================
+ *  [하는 일]
+ *   /admin 에서 매물을 등록·수정·거래완료·삭제하면 saveCatalogSync 로 비공개 Drive에
+ *   저장하고, 손님 사이트(app.js)와 모든 팀원 /admin(admin.js)이 화면을 열 때
+ *   getCatalogSync 로 받아 공개 data/listings.json 위에 덮어 그립니다.
+ *
+ *  [저장 구조] 비공개 폴더(CARD_DRIVE_FOLDER_ID) · ap-catalog-sync.json
+ *   { schema: 'ap-catalog-sync/1', updated_at, seq,
+ *     entries: { 'AP-160': { code, updated_at, updated_by, deleted: false,
+ *                            listing: { 관리자 화면 원본(보증금·평수·지출 포함) } } } }
+ *
+ *  [호출]
+ *   GET  ?action=getCatalogSync
+ *        → 공개. { ok, updated_at, seq, listings:{ 'AP-160': {공개 필드만} },
+ *                  times:{ 'AP-160': iso }, deleted:['AP-001'] }
+ *   GET  ?action=getCatalogSync&full=1&token=…
+ *        → 로그인. 내 담당 매물은 원본 그대로(full), 남의 매물은 공개 필드만.
+ *           (최종관리자·연동 키 기기는 전부 원본)
+ *   POST { action:'saveCatalogSync', token | key, changes:[ … ] }
+ *        changes: [ { code:'AP-160', listing:{…} }, { code:'AP-001', deleted:true } ]
+ *        → 권한 확인 후 저장. 컨설턴트·관리자는 본인 담당 매물만 쓸 수 있습니다.
+ *
+ *  [Code.gs 에 넣는 줄]
+ *   doPost: if (body && body.action === 'saveCatalogSync') return apcHandleAction_(body);
+ *   doGet : if (action === 'getCatalogSync') return apcDoGet_(p, cb);
+ * ==========================================================================*/
+
+var APC_FILE_NAME = 'ap-catalog-sync.json';
+var APC_SCHEMA = 'ap-catalog-sync/1';
+var APC_MAX_CHANGES = 30;
+var APC_CODE_RE = /^AP-[0-9]{3,4}$/;
+/* 관리자 화면이 저장하는 원본 필드(비공개 포함) */
+var APC_ADMIN_KEYS = [
+  'id', 'code', 'status', 'visible',
+  'consultant_id', 'consultant_name', 'consultant_phone',
+  'region', 'district', 'area', 'area_note', 'category', 'brand', 'brand_note',
+  'store_spec', 'store_floor', 'store_pyeong',
+  'initial_cost', 'monthly_sales', 'profit', 'expenses', 'points', 'check_note',
+  'keywords', 'private_deals', 'private_only', 'registered_by', 'updated_by',
+  'shorts_url', 'seats', 'size_band', 'store_size', 'premium_manwon'
+];
+/* 손님 사이트에 내보내는 공개 필드 */
+var APC_PUBLIC_KEYS = [
+  'code', 'status', 'visible', 'region', 'district', 'area', 'area_note',
+  'category', 'brand', 'brand_note', 'monthly_sales', 'profit', 'points',
+  'check_note', 'keywords', 'seats', 'shorts_url',
+  'consultant_id', 'consultant_name', 'consultant_phone', 'size_band', 'store_size'
+];
+
+/* ============================================================================
+ *  읽기 — 공개(getCatalogSync) / 로그인(full=1)
+ * ==========================================================================*/
+function apcDoGet_(p, cb) {
+  p = p || {};
+  var action = String(p.action || '').trim();
+  if (action !== 'getCatalogSync') return null;
+
+  var wantFull = String(p.full || '') === '1' || p.full === true || p.full === 1;
+  var acc = null;
+  var keyOk = cardKeyOk_(p.key);
+  if (p.token) acc = aasAccountFromToken_(p.token);
+  if ((wantFull || p.token) && !acc && !keyOk) {
+    return cardOut_({ ok: false, reason: 'signin_required' }, cb);
+  }
+  var role = acc ? aasRole_(acc.role) : (keyOk ? 'master' : '');
+  var me = acc ? String(acc.id || '').toLowerCase() : '';
+
+  var doc = apcLoad_();
+  var entries = doc.entries || {};
+  var codes = Object.keys(entries);
+  var pubs = {}, fulls = {}, times = {}, deleted = [];
+  for (var i = 0; i < codes.length; i += 1) {
+    var code = codes[i];
+    var e = entries[code];
+    if (!e) continue;
+    times[code] = e.updated_at || '';
+    if (e.deleted) { deleted.push(code); continue; }
+    var L = e.listing;
+    if (!L) continue;
+    pubs[code] = apcPublic_(L);
+    if (wantFull) {
+      var owner = String(L.consultant_id || '').toLowerCase();
+      if (role === 'master' || (me && owner === me)) fulls[code] = L;
+    }
+  }
+  var out = {
+    ok: true,
+    updated_at: doc.updated_at || '',
+    seq: Number(doc.seq || 0),
+    count: Object.keys(pubs).length,
+    listings: pubs,
+    times: times,
+    deleted: deleted
+  };
+  if (wantFull) out.full = fulls;
+  return cardOut_(out, cb);
+}
+
+/* ============================================================================
+ *  쓰기 — saveCatalogSync (로그인/연동 키 필요)
+ * ==========================================================================*/
+function apcHandleAction_(body) {
+  if (!body || String(body.action || '').trim() !== 'saveCatalogSync') return null;
+
+  var actor = aasActor_(body);
+  if (!actor) return cardJson_({ ok: false, reason: 'signin_required' });
+  if (actor.kind === 'bad_token') return cardJson_({ ok: false, reason: 'session_expired' });
+  var role = actor.role;
+  var acc = actor.account || null;
+
+  var changes = body.changes;
+  if (!(changes instanceof Array) || !changes.length) return cardJson_({ ok: false, reason: 'bad_request' });
+  if (changes.length > APC_MAX_CHANGES) return cardJson_({ ok: false, reason: 'too_many', max: APC_MAX_CHANGES });
+
+  var lock = aasLock_();
+  try {
+    var doc = apcLoad_();
+    var now = new Date().toISOString();
+    var who = apcWho_(actor);
+    var saved = [], refused = [];
+
+    for (var i = 0; i < changes.length; i += 1) {
+      var ch = changes[i] || {};
+      var code = String(ch.code || (ch.listing && ch.listing.code) || '').trim().toUpperCase();
+      if (!APC_CODE_RE.test(code)) { refused.push({ code: code, reason: 'bad_code' }); continue; }
+
+      var prev = doc.entries[code] || null;
+      var prevListing = (prev && prev.listing) ? prev.listing : null;
+
+      if (ch.deleted === true || ch.deleted === '1') {
+        if (!apcCanWrite_(role, acc, prevListing, code)) { refused.push({ code: code, reason: 'forbidden_owner' }); continue; }
+        doc.entries[code] = { code: code, updated_at: now, updated_by: who, deleted: true };
+        saved.push(code);
+        continue;
+      }
+
+      if (!ch.listing || typeof ch.listing !== 'object') { refused.push({ code: code, reason: 'bad_listing' }); continue; }
+      if (!apcCanWrite_(role, acc, prevListing, code)) { refused.push({ code: code, reason: 'forbidden_owner' }); continue; }
+
+      var L = apcClean_(ch.listing, code);
+      /* 컨설턴트·관리자는 담당자를 자기 자신에서 바꿀 수 없습니다. */
+      if (role !== 'master' && acc) {
+        if (prevListing && prevListing.consultant_id) {
+          L.consultant_id = String(prevListing.consultant_id);
+          L.consultant_name = String(prevListing.consultant_name || acc.name || acc.id);
+        } else {
+          L.consultant_id = String(acc.id);
+          L.consultant_name = String(acc.name || acc.id);
+        }
+      }
+      doc.entries[code] = {
+        code: code, updated_at: now, updated_by: who, deleted: false, listing: L
+      };
+      saved.push(code);
+    }
+
+    if (saved.length) {
+      doc.schema = APC_SCHEMA;
+      doc.updated_at = now;
+      doc.seq = Number(doc.seq || 0) + 1;
+      apcSave_(doc);
+    }
+
+    var pubs = {}, times = {}, deleted = [];
+    var codes = Object.keys(doc.entries || {});
+    for (var j = 0; j < codes.length; j += 1) {
+      var c = codes[j];
+      var e = doc.entries[c];
+      if (!e) continue;
+      times[c] = e.updated_at || '';
+      if (e.deleted) { deleted.push(c); continue; }
+      if (e.listing) pubs[c] = apcPublic_(e.listing);
+    }
+    return cardJson_({
+      ok: saved.length > 0,
+      saved: saved,
+      refused: refused,
+      updated_at: doc.updated_at || '',
+      seq: Number(doc.seq || 0),
+      count: Object.keys(pubs).length,
+      listings: pubs,
+      times: times,
+      deleted: deleted
+    });
+  } finally {
+    aasUnlock_(lock);
+  }
+}
+
+/* ============================================================================
+ *  권한 — 최종관리자(연동 키 포함)는 전부, 나머지는 본인 담당 매물만
+ * ==========================================================================*/
+function apcCanWrite_(role, acc, prevListing, code) {
+  if (role === 'master') return true;
+  if (!acc) return false;
+  var me = String(acc.id || '').toLowerCase();
+  if (prevListing && String(prevListing.consultant_id || '').toLowerCase() === me) return true;
+  if (!prevListing) return apcInRange_(acc, code);
+  return false;
+}
+
+/* 담당자별 고유번호 구간(예: AP-3001~) 안의 새 번호인지 */
+function apcInRange_(acc, code) {
+  var start = Number(acc && acc.code_start || 0);
+  if (!start) return false;
+  var n = parseInt(String(code).replace(/[^0-9]/g, ''), 10) || 0;
+  var span = (typeof AAS_CODE_SPAN === 'number' && AAS_CODE_SPAN > 0) ? AAS_CODE_SPAN : 3000;
+  return n >= start && n < start + span;
+}
+
+function apcWho_(actor) {
+  if (!actor) return '';
+  if (actor.account) return String(actor.account.name || actor.account.id || '');
+  return actor.kind === 'key' ? '연동 키' : '';
+}
+
+/* ============================================================================
+ *  저장·불러오기
+ * ==========================================================================*/
+function apcLoad_() {
+  var doc = null;
+  try { doc = aasReadDoc_(APC_FILE_NAME); } catch (err) { doc = null; }
+  if (!doc || typeof doc !== 'object') {
+    return { schema: APC_SCHEMA, updated_at: '', seq: 0, entries: {} };
+  }
+  if (!doc.entries || typeof doc.entries !== 'object') doc.entries = {};
+  doc.schema = doc.schema || APC_SCHEMA;
+  doc.seq = Number(doc.seq || 0);
+  return doc;
+}
+
+function apcSave_(doc) {
+  aasWriteDoc_(APC_FILE_NAME, doc);
+}
+
+/* 저장할 원본 정리 — 관리자 필드만 남기고 고유번호·아이디를 맞춥니다. */
+function apcClean_(raw, code) {
+  var out = {};
+  for (var i = 0; i < APC_ADMIN_KEYS.length; i += 1) {
+    var k = APC_ADMIN_KEYS[i];
+    if (raw[k] !== undefined) out[k] = raw[k];
+  }
+  out.code = code;
+  out.id = 'ap-' + String(code).replace(/[^0-9]/g, '');
+  out.consultant_id = String(raw.consultant_id || '').trim();
+  out.consultant_name = String(raw.consultant_name || '').trim();
+  if (!out.consultant_phone) {
+    var ph = apcPhoneOf_(out.consultant_id);
+    if (ph) out.consultant_phone = ph;
+  }
+  if (!out.consultant_id) {
+    out.consultant_id = String(typeof AAS_DEFAULT_OWNER !== 'undefined' ? AAS_DEFAULT_OWNER : 'hyunyul89');
+  }
+  if (!out.consultant_name) {
+    var nm = apcNameOf_(out.consultant_id);
+    if (nm) out.consultant_name = nm;
+  }
+  return out;
+}
+
+var APC_ACC_CACHE = null;
+function apcAccounts_() {
+  if (APC_ACC_CACHE) return APC_ACC_CACHE;
+  var doc = null;
+  try { doc = aasReadAccounts_(); } catch (err) { doc = null; }
+  APC_ACC_CACHE = (doc && doc.accounts) || [];
+  return APC_ACC_CACHE;
+}
+
+function apcPhoneOf_(idOrAcc) {
+  var key = String(idOrAcc || '').trim().toLowerCase();
+  if (!key) return '';
+  var list = apcAccounts_();
+  for (var i = 0; i < list.length; i += 1) {
+    if (String(list[i].id || '').toLowerCase() === key) return String(list[i].phone || '');
+  }
+  return '';
+}
+
+function apcNameOf_(idOrAcc) {
+  var key = String(idOrAcc || '').trim().toLowerCase();
+  if (!key) return '';
+  var list = apcAccounts_();
+  for (var i = 0; i < list.length; i += 1) {
+    if (String(list[i].id || '').toLowerCase() === key) return String(list[i].name || '');
+  }
+  return '';
+}
+
+/* ============================================================================
+ *  공개용 변환 — 보증금·월세·평수·층수·지출은 손님 사이트로 내보내지 않습니다.
+ *  (권리금만 공개 · 규모는 소형/중형/대형 구분만)
+ * ==========================================================================*/
+function apcPublic_(L) {
+  if (!L) return null;
+  var out = { id: 'ap-' + String(L.code || '').replace(/[^0-9]/g, '') };
+  for (var i = 0; i < APC_PUBLIC_KEYS.length; i += 1) {
+    var k = APC_PUBLIC_KEYS[i];
+    if (L[k] !== undefined && L[k] !== null) out[k] = L[k];
+  }
+  out.code = String(L.code || '').toUpperCase();
+  out.id = 'ap-' + out.code.replace(/[^0-9]/g, '');
+  /* 상태 — 거래완료·비노출이면 손님 사이트에서 감춥니다. */
+  var closed = (L.status === 'closed') || (L.visible === false);
+  out.status = closed ? 'closed' : 'live';
+  out.visible = !closed;
+
+  /* 초기 비용 — 공개는 권리금만 */
+  out.initial_cost = apcPublicCost_(L);
+  out.premium_manwon = out.initial_cost.total_manwon;
+
+  /* 규모 — 평수 원본은 감추고 구분만 */
+  var band = apcSizeBand_(L);
+  if (band) {
+    out.size_band = band;
+    out.store_size = band + ' 매장';
+  }
+  var seats = Number(L.seats || 0);
+  if (!seats) {
+    var m = String(L.store_spec || '').match(/좌석\s*([0-9]+)\s*석/);
+    if (m) seats = Number(m[1]);
+  }
+  if (seats > 0) out.seats = seats; else delete out.seats;
+
+  var phone = String(L.consultant_phone || apcPhoneOf_(L.consultant_id) || '');
+  if (phone) out.consultant_phone = phone; else delete out.consultant_phone;
+  return out;
+}
+
+function apcPublicCost_(L) {
+  var items = (L.initial_cost && L.initial_cost.items) || [];
+  var prem = 0, premLabel = '';
+  for (var i = 0; i < items.length; i += 1) {
+    var it = items[i] || {};
+    var label = String(it.label || '');
+    if (label.indexOf('권리금') < 0 && label.indexOf('시설') < 0) continue;   // 보증금·예치금은 제외
+    var v = apcManwon_(it.value);
+    if (v > 0 && !prem) { prem = v; premLabel = String(it.value || '').trim(); }
+  }
+  if (!prem) {
+    prem = apcManwon_(L.premium_manwon || (L.initial_cost && L.initial_cost.total_manwon) || 0);
+    premLabel = String((L.initial_cost && L.initial_cost.label) || '').trim();
+  }
+  if (!premLabel) premLabel = apcWonLabel_(prem);
+  return {
+    total_manwon: prem,
+    label: premLabel,
+    items: [{ label: '권리금', value: premLabel }]
+  };
+}
+
+function apcSizeBand_(L) {
+  var p = Number(L.store_pyeong || 0);
+  if (!p) {
+    var m = String(L.store_spec || '').match(/([0-9]+(?:\.[0-9]+)?)\s*평/);
+    if (m) p = parseFloat(m[1]);
+  }
+  if (!p) return String(L.size_band || '').trim();
+  return p < 15 ? '소형' : (p < 30 ? '중형' : '대형');
+}
+
+/* '2억 2,000만 원' · '22000' · '1억 7,000만' 같은 표기를 만원 숫자로 */
+function apcManwon_(v) {
+  if (typeof v === 'number') return Math.round(v);
+  var s = String(v == null ? '' : v);
+  if (!s) return 0;
+  var eok = s.match(/([0-9]+(?:\.[0-9]+)?)\s*억/);
+  var man = s.match(/([0-9][0-9,\.]*)\s*만/);
+  var total = 0;
+  if (eok) total += parseFloat(eok[1]) * 10000;
+  if (man) total += parseFloat(man[1].replace(/,/g, ''));
+  if (!eok && !man) {
+    var n = parseFloat(s.replace(/[^0-9\.]/g, ''));
+    if (!isNaN(n)) total = n;
+  }
+  return Math.round(total);
+}
+
+function apcWonLabel_(manwon) {
+  var m = Math.round(Number(manwon) || 0);
+  if (m <= 0) return '상담 시 안내';
+  var eok = Math.floor(m / 10000);
+  var rest = m % 10000;
+  var s = '';
+  if (eok) s += eok + '억';
+  if (rest) s += (s ? ' ' : '') + String(rest).replace(/\B(?=([0-9]{3})+(?![0-9]))/g, ',') + '만';
+  if (!s) s = '0만';
+  return s + ' 원';
+}

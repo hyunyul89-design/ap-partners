@@ -1812,22 +1812,15 @@
     });
   }
 
-  /* 관리자 페이지(site/admin.html)에서 등록·수정·감춤한 점포는 이 키에 저장되고,
-     사이트는 JSON 대신 이 목록을 우선 사용합니다. */
-  var CATALOG_KEY = 'apPartnerCatalog';
-
-  function readCatalog() {
-    var cat = null;
-    try { cat = safeParse(localStorage.getItem(CATALOG_KEY)); } catch (e) { cat = null; }
-    if (cat && cat.listings instanceof Array) return cat.listings;
-    return null;
-  }
+  /* 2026-12-09 — 관리자(/admin)에서 등록·수정·거래완료·삭제한 내용은 비공개 서버
+     (Apps Script getCatalogSync · 비공개 Drive ap-catalog-sync.json)에 저장됩니다.
+     손님 화면은 공개 data/listings.json 을 먼저 그린 뒤, 서버 최신 변경분을 받아
+     그 위에 덮어 그립니다. (예전에는 이 기기의 localStorage 목록을 우선 써서
+     관리자가 내린 매물이 손님 화면에 그대로 남았습니다.) */
+  var SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
+  var SYNC_TIMEOUT_MS = 5000;
 
   function loadListings() {
-    var managed = readCatalog();
-    if (managed) {
-      return Promise.resolve({ listings: normalize(managed), local: false, managed: true });
-    }
     return fetch('data/listings.json', { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1839,6 +1832,85 @@
       .catch(function () {
         return { listings: normalize(FALLBACK || []), local: true, managed: false };
       });
+  }
+
+  /* 서버(비공개 Drive) 동기화 — 관리자가 등록·수정·거래완료·삭제한 변경분.
+     공개 data/listings.json 위에 덮어 그립니다. */
+  function fetchCatalogSync() {
+    if (!SYNC_ENDPOINT) return Promise.resolve(null);
+    var url = SYNC_ENDPOINT + '?action=getCatalogSync&_=' + Date.now();
+    var opts = { cache: 'no-store' };
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = null;
+    if (ctl) {
+      opts.signal = ctl.signal;
+      timer = setTimeout(function () { try { ctl.abort(); } catch (e) { /* 무시 */ } }, SYNC_TIMEOUT_MS);
+    }
+    var stop = function (v) { if (timer) clearTimeout(timer); return v; };
+    return fetch(url, opts)
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (json) {
+        stop();
+        if (!json || !json.ok) return null;
+        if (!json.listings && !(json.deleted && json.deleted.length)) return null;
+        return json;
+      })
+      .catch(function () { return stop(null); });
+  }
+
+  /* 서버 변경분을 공개 목록 위에 덮어씁니다. (삭제된 고유번호는 목록에서 뺍니다) */
+  function mergeCatalogSync(list, sync) {
+    if (!sync) return { listings: list || [], changed: 0 };
+    var deleted = {};
+    (sync.deleted || []).forEach(function (c) { deleted[String(c || '').toUpperCase()] = true; });
+    var server = sync.listings || {};
+    var out = [];
+    var have = {};
+    var changed = 0;
+    (list || []).forEach(function (L) {
+      var c = codeOf(L);
+      if (deleted[c]) { changed += 1; return; }
+      var S = server[c];
+      if (!S) { out.push(L); have[c] = true; return; }
+      var merged = {};
+      Object.keys(L).forEach(function (k) { merged[k] = L[k]; });
+      Object.keys(S).forEach(function (k) { merged[k] = S[k]; });
+      out.push(normalize([merged])[0]);
+      have[c] = true;
+      changed += 1;
+    });
+    var added = [];
+    Object.keys(server).forEach(function (c) {
+      if (have[c] || deleted[c]) return;
+      added.push(normalize([server[c]])[0]);
+      changed += 1;
+    });
+    /* 새로 올라온 매물이 먼저 보이도록 앞에 붙입니다. */
+    return { listings: added.reverse().concat(out), changed: changed };
+  }
+
+  /* 서버 최신분을 받아 화면을 다시 그립니다. 받지 못해도 이미 그린 화면은 그대로 둡니다. */
+  function applyCatalogSync() {
+    return fetchCatalogSync().then(function (sync) {
+      if (!sync) return false;
+      var m = mergeCatalogSync(state.listings, sync);
+      if (!m.changed) return false;
+      state.listings = m.listings;
+      if (state.compare && state.compare.length) {
+        loadCompare();
+        renderCompareBar();
+      }
+      renderListings();
+      renderReco();
+      renderRegionBoard();
+      if (state.currentListing && modal && !modal.hidden) {
+        var cur = findListingById(state.currentListing.id) || findListingByCode(codeOf(state.currentListing));
+        if (cur) { state.currentListing = cur; refreshOpenModal(); }
+      } else if (listingCodeInUrl()) {
+        openListingFromUrl();
+      }
+      return true;
+    });
   }
 
   /* ---------------------------------------------------------------------
@@ -5234,6 +5306,9 @@
         var hashTarget = document.getElementById(location.hash.slice(1));
         if (hashTarget) requestAnimationFrame(function () { hashTarget.scrollIntoView(); });
       }
+    }).then(function () {
+      /* 관리자 화면에서 바뀐 내용(신규·수정·거래완료·삭제)을 서버에서 받아 덮어 그립니다. */
+      return applyCatalogSync();
     });
 
     window.addEventListener('hashchange', function () { openListingFromUrl(); });

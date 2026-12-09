@@ -533,7 +533,7 @@
         <div class="admin-panel-head">
           <div>
             <h2>매장 DB 관리 <span class="admin-count" id="storeCountLabel">(0/0)</span></h2>
-            <p>화면을 열 때마다 공개 사이트(<code>data/listings.json</code>) 최신 목록을 함께 받아 새 매장을 자동으로 채웁니다. 여기서 상태를 바꾸거나 고친 내용은 <b>이 기기(브라우저)에만</b> 남고, 공개 사이트는 별도 배포로만 바뀝니다. 카드의 <b>비공개 지점명</b>과 <b>담당 컨설턴트</b>는 관리자 화면에서만 보입니다.</p>
+            <p>화면을 열 때마다 공개 사이트(<code>data/listings.json</code>)와 서버 최신 변경분을 함께 받아 새 매장·수정 내용·거래완료 상태를 자동으로 채웁니다. 여기서 등록·수정·<b>거래완료</b>·삭제하면 <b>손님 사이트와 모든 팀원 화면에 함께 반영</b>됩니다. 카드의 <b>비공개 지점명</b>과 <b>담당 컨설턴트</b>는 관리자 화면에서만 보입니다.</p>
           </div>
           <div class="admin-head-actions">
             <button class="btn btn-quiet" type="button" id="btnCatalogSync">최신 목록 다시 불러오기</button>
@@ -545,9 +545,9 @@
         </div>
 
         <p class="admin-note" id="catalogNote">
-          <b>등록 데이터</b> · 공개 사이트 <code>data/listings.json</code> 최신본을 이 기기에 저장된 목록과 합쳐서 보여 줍니다.
-          새 매장은 자동으로 들어오고, 거래완료·비노출 매물은 공개 사이트 기준을 따릅니다.
-          여기서 바꾼 상태·수정 내용은 <b>이 기기 임시 반영</b>이고, 공개 사이트 반영은 별도 배포가 필요합니다.
+          <b>등록 데이터</b> · 공개 사이트 <code>data/listings.json</code> 최신본과 서버 동기화 변경분을 합쳐서 보여 줍니다.
+          새 매장은 자동으로 들어오고, 거래완료·비노출 매물은 감춰집니다.
+          여기서 바꾼 내용은 <b>손님 사이트와 모든 팀원 화면에 함께 반영</b>됩니다.
           목록이 이상하면 <b>최신 목록 다시 불러오기</b>를 눌러 주세요.
         </p>
 
@@ -1436,7 +1436,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120916"></script>
+<script src="admin.js?v=2026120917"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.

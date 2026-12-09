@@ -949,6 +949,9 @@
       if (state.catalogSync && state.catalogSync.added > 0) {
         toast('공개 사이트 최신 목록에서 새 매장 ' + state.catalogSync.added + '곳을 불러왔습니다.');
       }
+      /* 서버 동기화 상태 안내 + 못 올린 수정이 있으면 다시 보냅니다. */
+      updateCatalogNote();
+      retryPendingSync();
       renderLeads();
       sellLoad();
       wlLoad(false);
@@ -1483,12 +1486,11 @@
   /* ---------------- data ----------------
      2026-12-09 수정: 이 기기에 저장된 목록(localStorage)이 있으면 data/listings.json 을 아예
      받지 않아서, 새 매물(AP-148~AP-161 등)이 몇 주째 화면에 뜨지 않았습니다.
-     이제는 저장본이 있어도 항상 서버 최신본을 함께 받아(code:'no-store') 병합합니다.
-       · 서버에만 있는 매물 → 이 기기 목록에 추가
-       · 서버가 거래완료·비노출(closed / visible:false)로 바꾼 매물 → 서버 상태를 그대로 따름
-       · 그 밖의 값은 이 기기에서 고친 내용을 우선하고, 비어 있는 공개 항목만 서버 값으로 채움
-     이 기기에서 바꾼 내용은 localStorage 에만 남고 공개 사이트(data/listings.json)는
-     별도 배포로만 바뀝니다. */
+     이제는 저장본이 있어도 항상 서버 최신본을 함께 받아(code:'no-store') 병합하고,
+     그 위에 비공개 서버(ap-catalog-sync.json)의 등록·수정·거래완료·삭제 변경분을 덮어 그립니다.
+       · 공개 서버(data/listings.json)에만 있는 매물 → 이 기기 목록에 추가
+       · 공개 서버가 거래완료·비노출(closed / visible:false)로 바꾼 매물 → 서버 상태를 그대로 따름
+       · 비공개 서버(다른 팀원이 바꾼 내용) → 항상 우선 (내가 저장하지 못한 더 최신 수정은 보존) */
   function catalogKey(L) {
     return String((L && (L.code || L.id)) || '').toUpperCase();
   }
@@ -1533,6 +1535,144 @@
       });
   }
 
+  /* ---------------- 서버 동기화 (2026-12-09) ----------------
+     매물 등록·수정·거래완료·삭제를 비공개 Drive(ap-catalog-sync.json)에 저장해
+     손님 사이트와 모든 팀원 /admin 화면이 같은 내용을 보게 합니다.
+       · 쓰기 saveCatalogSync — 세션 토큰 또는 연동 키, 담당자 권한은 서버가 확인
+       · 읽기 getCatalogSync&full=1 — 내 담당 매물은 보증금·평수까지 원본 그대로
+     저장에 실패한 기기 수정은 _pending 으로 남겨 두고 다음에 열 때 다시 보냅니다. */
+  function fetchCatalogSync() {
+    var af = authFields();
+    var qs = '?action=getCatalogSync&full=1&_=' + Date.now();
+    if (af.token) qs += '&token=' + encodeURIComponent(af.token);
+    if (af.key) qs += '&key=' + encodeURIComponent(af.key);
+    if (!af.token && !af.key) return Promise.resolve(null);
+    return fetch(CARD_ENDPOINT_DEFAULT + qs, { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) { return (j && j.ok) ? j : null; })
+      .catch(function () { return null; });
+  }
+
+  /* 서버 변경분을 이 기기 목록에 반영합니다. (삭제된 고유번호는 빼고, 덮어쓴다) */
+  function applyServerSync(list, sync) {
+    var base = list || [];
+    if (!sync) return { listings: base, applied: 0, removed: 0 };
+    var pubs = sync.listings || {};
+    var fulls = sync.full || {};
+    var times = sync.times || {};
+    var deleted = {};
+    (sync.deleted || []).forEach(function (c) { deleted[String(c || '').toUpperCase()] = true; });
+    var out = [];
+    var have = {};
+    var removed = 0;
+    var applied = 0;
+    base.forEach(function (L) {
+      var c = catalogKey(L);
+      have[c] = true;
+      if (deleted[c]) { removed += 1; return; }
+      var S = fulls[c] || pubs[c] || null;
+      if (!S) { out.push(L); return; }
+      /* 이 기기에서 저장에 실패해 서버보다 더 최신인 수정은 덮지 않습니다. */
+      if (L._pending && L._saved_at && times[c] && String(L._saved_at) > String(times[c])) { out.push(L); return; }
+      var merged = {};
+      Object.keys(L).forEach(function (k) { if (k.charAt(0) === '_') merged[k] = L[k]; });
+      Object.keys(S).forEach(function (k) { merged[k] = S[k]; });
+      out.push(merged);
+      applied += 1;
+    });
+    var added = [];
+    Object.keys(pubs).forEach(function (c) {
+      if (have[c] || deleted[c]) return;
+      added.push(fulls[c] || pubs[c]);
+      applied += 1;
+    });
+    return { listings: added.reverse().concat(out), applied: applied, removed: removed };
+  }
+
+  /* 서버로 보낼 매물 원본 — 기기 전용 표시값(_)은 빼고 보냅니다. */
+  function syncPayload(L) {
+    var out = {};
+    Object.keys(L || {}).forEach(function (k) {
+      if (k.charAt(0) === '_') return;
+      out[k] = L[k];
+    });
+    out.code = codeOf(L);
+    return out;
+  }
+
+  /* 25건씩 나눠 저장합니다. */
+  function pushCatalogSync(changes) {
+    var rest = (changes || []).slice();
+    var results = [];
+    function step() {
+      if (!rest.length) return Promise.resolve(results);
+      var chunk = rest.splice(0, 25);
+      return adminApi('saveCatalogSync', { changes: chunk }).then(function (r) {
+        results.push(r || { ok: false, reason: 'network' });
+        if (!r || !r.ok) return results;
+        return step();
+      });
+    }
+    return step();
+  }
+
+  /* 저장 결과 안내 — 실패하면 이 기기에만 반영됐다고 알립니다. */
+  function syncNote(results, label) {
+    var refused = [];
+    (results || []).forEach(function (r) {
+      ((r && r.refused) || []).forEach(function (x) { refused.push(x); });
+    });
+    if (refused.length) {
+      toast(label + ' 서버 저장이 거부되었습니다(' + (refused[0].reason || 'forbidden') + '). 담당자 권한을 확인해 주세요.');
+      return false;
+    }
+    var ok = (results || []).some(function (r) { return r && r.ok; });
+    if (!ok) {
+      toast(label + '을(를) 서버에 저장하지 못했습니다. 이 기기에만 반영되었습니다.');
+      return false;
+    }
+    return true;
+  }
+
+  /* 매물 여러 건을 서버에 저장합니다. */
+  function pushListings(items, label) {
+    var list = (items instanceof Array) ? items : [items];
+    var changes = [];
+    list.forEach(function (L) {
+      if (!L || !codeOf(L)) return;
+      if (!canEditListing(L)) return;
+      L._pending = true;
+      changes.push({ code: codeOf(L), listing: syncPayload(L) });
+    });
+    if (!changes.length) return Promise.resolve(false);
+    /* 서버 저장에 실패해도 이 기기에는 남도록 먼저 저장해 둡니다. */
+    persist();
+    return pushCatalogSync(changes).then(function (results) {
+      var ok = syncNote(results, label || '매물 변경');
+      if (ok) {
+        list.forEach(function (L) { if (L) { delete L._pending; L._saved_at = new Date().toISOString(); } });
+        persist();
+      }
+      return ok;
+    });
+  }
+
+  /* 매물 삭제를 서버에 알립니다. */
+  function pushDelete(L) {
+    var code = codeOf(L);
+    if (!code) return Promise.resolve(false);
+    return pushCatalogSync([{ code: code, deleted: true }]).then(function (results) {
+      return syncNote(results, code + ' 삭제');
+    });
+  }
+
+  /* 이 기기에 남은, 서버에 못 올린 수정을 다시 보냅니다. */
+  function retryPendingSync() {
+    var pending = (state.listings || []).filter(function (L) { return L && L._pending; });
+    if (!pending.length) return;
+    pushListings(pending, '매물 변경').then(function () { renderStores(); });
+  }
+
   function saveCatalogLocal() {
     writeStore(CATALOG_KEY, JSON.stringify({
       updated_at: new Date().toISOString(),
@@ -1545,39 +1685,48 @@
     var cat = safeParse(readStore(CATALOG_KEY));
     var local = (cat && cat.listings instanceof Array) ? cat.listings : null;
     return fetchCatalog().then(function (server) {
-      if (!local) {
-        state.listings = server.listings;
-        state.managed = false;
-        state.catalogSync = { added: 0, synced: 0, total: server.listings.length, version: server.version };
-        return;
-      }
-      var m = mergeCatalogs(local, server.listings);
-      state.listings = m.listings;
-      state.managed = true;
-      state.catalogSync = { added: m.added, synced: m.synced, total: m.listings.length, version: server.version };
-      /* 병합 결과를 다시 저장해야 다음에 열 때도 새 매물이 남아 있습니다. */
-      saveCatalogLocal();
+      return fetchCatalogSync().then(function (sync) {
+        var m = local ? mergeCatalogs(local, server.listings)
+                      : { listings: server.listings, added: 0, synced: 0 };
+        var s = applyServerSync(m.listings, sync);
+        state.listings = s.listings;
+        state.managed = !!local || s.applied > 0;
+        state.catalogSync = {
+          added: m.added, synced: m.synced, total: s.listings.length, version: server.version,
+          server: s.applied, removed: s.removed, updated: (sync && sync.updated_at) || '', online: !!sync
+        };
+        /* 병합 결과를 다시 저장해야 다음에 열 때도 새 매물이 남아 있습니다. */
+        saveCatalogLocal();
+      });
     }).catch(function () {
       /* 목록을 못 받으면(오프라인 등) 이 기기 저장본으로 계속 씁니다. */
       state.listings = local || [];
       state.managed = !!local;
-      state.catalogSync = { added: 0, synced: 0, total: state.listings.length, version: '' };
+      state.catalogSync = { added: 0, synced: 0, total: state.listings.length, version: '', server: 0, removed: 0, updated: '', online: false };
     });
   }
 
   /* '최신 목록 다시 불러오기' — 이 기기 저장본을 버리고 공개 data/listings.json 그대로 다시 채웁니다.
      (이 기기에서만 고쳐 둔 내용이 사라지므로 확인을 받습니다.) */
   function reloadCatalogFromServer() {
-    var msg = '이 기기에 저장된 매장 목록을 버리고 공개 사이트(data/listings.json) 최신본으로 다시 채웁니다.\n' +
+    var msg = '이 기기에 저장된 매장 목록을 버리고 공개 사이트(data/listings.json)와 서버 동기화 최신본으로 다시 채웁니다.\n' +
               '이 기기에서만 고쳐 둔 내용(상태 변경·메모 등)이 사라집니다. 계속할까요?';
     if (!window.confirm(msg)) return Promise.resolve(false);
     return fetchCatalog().then(function (server) {
-      state.listings = server.listings;
-      state.managed = false;
-      state.catalogSync = { added: 0, synced: 0, total: server.listings.length, version: server.version };
-      removeStore(CATALOG_KEY);
-      /* 새로 들어온 매물도 비공개 상세(보증금·평수·지출)를 다시 채우도록 초기화합니다. */
-      state._detailsHydrated = false;
+      return fetchCatalogSync().then(function (sync) {
+        var s = applyServerSync(server.listings, sync);
+        state.listings = s.listings;
+        state.managed = s.applied > 0;
+        state.catalogSync = {
+          added: 0, synced: 0, total: s.listings.length, version: server.version,
+          server: s.applied, removed: s.removed, updated: (sync && sync.updated_at) || '', online: !!sync
+        };
+        removeStore(CATALOG_KEY);
+        saveCatalogLocal();
+        /* 새로 들어온 매물도 비공개 상세(보증금·평수·지출)를 다시 채우도록 초기화합니다. */
+        state._detailsHydrated = false;
+      });
+    }).then(function () {
       return hydrateListingDetails();
     }).then(function () {
       renderStats();
@@ -1599,8 +1748,25 @@
       listings: state.listings
     }));
     state.managed = true;
+    updateCatalogNote();
+  }
+
+  /* 매장 DB 머리의 안내문 — 서버 동기화 상태를 보여 줍니다. */
+  function updateCatalogNote() {
     var note = $('#catalogNote');
-    if (note) note.hidden = true;
+    if (!note) return;
+    var s = state.catalogSync || {};
+    note.hidden = false;
+    if (!s.online) {
+      note.innerHTML = '<b>등록 데이터</b> · 서버 최신 목록을 받지 못해 이 기기에 저장된 목록으로 보여 줍니다. ' +
+        '여기서 바꾼 내용은 <b>이 기기에만</b> 남고, 목록을 다시 열면 저장하지 못한 변경을 다시 보냅니다.';
+      return;
+    }
+    var when = s.updated ? kst(s.updated, true) : '';
+    note.innerHTML = '<b>등록 데이터</b> · 공개 사이트 <code>data/listings.json</code> 최신본' +
+      (s.server ? ' + 서버 변경 ' + s.server + '건' : '') + '을 합쳐 보여 줍니다.' +
+      ' 여기서 등록·수정·<b>거래완료</b>·삭제하면 <b>손님 사이트와 모든 팀원 화면에 함께 반영</b>됩니다.' +
+      (when ? ' (최근 서버 저장 ' + esc(when) + ')' : '');
   }
 
   /* ---------------- stats / tabs ---------------- */
@@ -2571,6 +2737,8 @@
       state.listings = [listing].concat(state.listings);
     }
     persist();
+    /* 손님 사이트·모든 팀원 화면에 바로 반영되도록 서버에 저장합니다. */
+    pushListings([listing], existing ? '매장 수정' : '새 매장');
     closeForm();
     renderStats();
     renderStores();
@@ -3277,6 +3445,7 @@
     state.listings.forEach(function (L) { byId[L.id] = L; });
     var fresh = [];
     var freshByCode = {};
+    var touchedByCode = {};
     var added = 0, updated = 0;
 
     okRows.forEach(function (r) {
@@ -3324,6 +3493,7 @@
         added++;
       }
       if (r.branch) setBranch(keepCode, r.branch);
+      touchedByCode[keepCode] = L;
     });
 
     state.listings = fresh.concat(state.listings.map(function (L) { return byId[L.id] || L; }));
@@ -3331,7 +3501,10 @@
     renderStats();
     renderStores();
     closeBulk();
-    toast('신규 ' + added + '건 · 업데이트 ' + updated + '건을 반영했습니다. 이 기기 화면에만 반영되며, 공개 사이트는 별도 배포로 올라갑니다.');
+    /* 손님 사이트·모든 팀원 화면에도 같이 반영되도록 서버에 저장합니다. */
+    var touched = Object.keys(touchedByCode).map(function (c) { return touchedByCode[c]; });
+    pushListings(touched, 'CSV 일괄 등록');
+    toast('신규 ' + added + '건 · 업데이트 ' + updated + '건을 반영했습니다. 손님 사이트와 팀원 화면에도 함께 반영됩니다.');
   }
 
   function initBulk() {
@@ -3769,6 +3942,8 @@
         persist();
         renderStats();
         renderStores();
+        /* 손님 사이트·모든 팀원 화면에서도 같이 빠지도록 서버에 알립니다. */
+        pushDelete(L);
         toast('매장을 삭제했습니다.');
       });
     });
@@ -3797,6 +3972,8 @@
         persist();
         renderStats();
         renderStores();
+        /* 사이트·다른 팀원 화면에도 같은 상태로 바뀌게 서버에 저장합니다. */
+        pushListings([L], '거래완료·노출 상태');
       });
     });
   }
