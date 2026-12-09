@@ -102,7 +102,9 @@
       q: '', blogNo: '', view: 'wait', imgs: {}, imgBusy: {},
       /* 원고별 복사 옵션 — photo: 이미지 자리 표시 포함, color: 핵심 숫자 강조색 유지 */
       opts: {}
-    }
+    },
+    /* 🕵️ 타사 매물 추론함 — 최종관리자 전용. 비공개 Drive에서 받은 추론 건을 화면 메모리에만 둡니다. */
+    infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false }
   };
 
   /* ---------------- utils ---------------- */
@@ -957,6 +959,8 @@
       if (canOwnerDb() && (cardConfig().secret || sessionToken())) ownerLoad(false);
       /* 🛡️ 접속 기록 탭 배지 — 최종관리자이고 연동 키가 있을 때만 미리 받아 둡니다. */
       if (isMaster() && cardConfig().secret) accessLoad();
+      /* 🕵️ 타사 매물 추론함 탭 배지 — 최종관리자만(팀원 계정은 요청 자체를 보내지 않습니다). */
+      if (isMaster() && cardConfig().secret) inferLoad(false);
     });
   }
 
@@ -1914,7 +1918,9 @@
     { tab: '#tabAccounts', panel: '#panelAccounts', roles: ['master'] },
     /* 알림 설정(물건카드 연동 키·텔레그램)은 최종관리자 전용 — manager·컨설턴트는 세션 토큰으로 카드를 불러옵니다. */
     { tab: '#tabNotify', panel: '#panelNotify', roles: ['master'] },
-    { tab: '#tabAccess', panel: '#panelAccess', roles: ['master'] }
+    { tab: '#tabAccess', panel: '#panelAccess', roles: ['master'] },
+    /* 🕵️ 타사 매물 추론함 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
+    { tab: '#tabInfer', panel: '#panelInfer', roles: ['master'] }
   ];
 
   /* 지금 직급이 이 탭을 쓸 수 있는지 */
@@ -1956,6 +1962,8 @@
     if (curTab === '#tabBlog') blogLoad(false);
     /* 접속 기록도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다. */
     if (curTab === '#tabAccess') accessLoad();
+    /* 타사 매물 추론함도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다(최종관리자 전용). */
+    if (curTab === '#tabInfer') inferLoad(false);
   }
 
   /* 로그인 직후 서버에서 현재 직급을 다시 받아, 직급이 바뀌었으면 화면도 즉시 맞춥니다. */
@@ -7014,7 +7022,8 @@
       state.blog.busy = false;
       if (r && r.ok) {
         var d = r.data || {};
-        state.blog.drafts = Array.isArray(d.drafts) ? d.drafts : [];
+        /* 🕵️ 타사 매물 추론함 레코드(kind:infer_case)는 같은 파일에 있지만 복붙함 목록에는 넣지 않습니다. */
+        state.blog.drafts = (Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return !inferIsRecord(x); });
         state.blog.updated = r.updated || d.updated_at || '';
         state.blog.loaded = true;
         blogRender();
@@ -7819,6 +7828,480 @@
     });
   }
 
+  /* ---------------- 🕵️ 타사 매물 추론함 (최종관리자 전용 · 비공개 Drive) ----------------
+     타사 블로그 글 1건마다 우리 점주 DB 후보를 1·2·3순위로 좁혀 두는 작업대입니다.
+     자료는 물건카드와 같은 비공개 Drive 폴더에만 쌓이고(연동 키로만 읽고 씀),
+     공개 사이트·팀원 계정에는 나가지 않습니다. 받은 내용은 브라우저 저장소에 남기지 않습니다. */
+  var INFER_FILE_LABEL = '비공개 Drive';
+  var INFER_STATUSES = ['미확인', '통화중', '매물확보', '아님·보류'];
+
+  /* 추론 건 레코드인지 — 블로그 복붙함과 같은 파일을 쓰므로 kind 로 구분합니다. */
+  function inferIsRecord(d) {
+    return !!d && typeof d === 'object' && String(d.kind || '') === 'infer_case';
+  }
+
+  function inferCases() { return (state.infer && state.infer.cases) || []; }
+
+  function inferById(id) {
+    var list = inferCases();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i] && list[i].id) === String(id)) return list[i];
+    }
+    return null;
+  }
+
+  function inferStatusOf(c) {
+    var s = String((c && c.status) || '').trim();
+    return INFER_STATUSES.indexOf(s) === -1 ? '미확인' : s;
+  }
+
+  function inferNote(text, kind) {
+    var el = $('#inferNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+
+  function inferTelHref(v) { return 'tel:' + String(v || '').replace(/[^0-9+]/g, ''); }
+
+  function inferWhen(iso) {
+    if (!iso) return '';
+    return kst(iso) ? kst(iso) : String(iso);
+  }
+
+  /* 전화 한 줄 — 원탭 전화(tel:) + 복사. 050 안심번호는 색을 달리해 구분합니다. */
+  function inferPhoneRow(v, key) {
+    var tel = String(v || '').trim();
+    if (!tel) return '';
+    var digits = tel.replace(/[^0-9]/g, '');
+    var isSf = digits.slice(0, 3) === '050';
+    return '<div class="inf-phone-row">' +
+      '<a class="inf-tel' + (isSf ? ' is-050' : '') + '" href="' + esc(inferTelHref(tel)) + '">📞 ' + esc(tel) + '</a>' +
+      '<button type="button" class="inf-copy" data-infer-copy="' + esc(tel) + '" data-infer-copy-label="' + esc(key || '번호') + '">복사</button>' +
+      '</div>';
+  }
+
+  function inferCondHtml(c) {
+    var k = (c && c.conditions) || {};
+    var bits = [];
+    if (k.monthly_sales) bits.push('월매출 ' + k.monthly_sales);
+    if (k.premium) bits.push('권리금 ' + k.premium);
+    if (k.size) bits.push('평수 ' + k.size);
+    if (k.opened) bits.push('오픈 ' + k.opened);
+    var feat = String(k.features || '').trim();
+    if (!bits.length && !feat) return '';
+    return '<p class="inf-cond"><b>글 속 조건</b>' + esc(bits.join(' · ')) +
+      (feat ? (bits.length ? '<br>' : '') + esc(feat) : '') + '</p>';
+  }
+
+  function inferCandHtml(cd) {
+    var top = Number(cd.rank || 9) === 1;
+    var head = '<div class="inf-cand-head">' +
+      '<span class="inf-rank">' + esc(String(cd.rank || '')) + '순위</span>' +
+      '<span class="inf-store">' + esc(cd.store || '(매장명 미상)') + '</span>' +
+      (cd.code ? '<span class="inf-code">' + esc(cd.code) + '</span>' : '') +
+      (cd.ceo ? '<span class="inf-ceo">대표 ' + esc(cd.ceo) + '</span>' : '') +
+      '</div>';
+    var reason = cd.reason ? '<p class="inf-reason">' + esc(cd.reason) + '</p>' : '';
+    var caution = cd.caution ? '<p class="inf-caution">⚠ ' + esc(cd.caution) + '</p>' : '';
+    var phones = '';
+    if (cd.phone) {
+      phones += inferPhoneRow(cd.phone, '번호');
+    } else {
+      phones += '<div class="inf-phone-row"><span class="inf-tel is-none">번호 없음</span></div>';
+    }
+    if (cd.phone_alt) {
+      phones += '<p class="inf-phone-note">다른 번호 ' + esc(cd.phone_alt) +
+        ' <button type="button" class="inf-copy is-mini" data-infer-copy="' + esc(cd.phone_alt) + '" data-infer-copy-label="다른 번호">복사</button></p>';
+    }
+    return '<li class="inf-cand' + (top ? ' is-top' : '') + '">' + head + reason + caution + phones + '</li>';
+  }
+
+  function inferCardHtml(c) {
+    var st = inferStatusOf(c);
+    var cands = (c.candidates || []).slice().sort(function (a, b) {
+      return Number((a && a.rank) || 9) - Number((b && b.rank) || 9);
+    }).filter(function (cd) { return cd && (cd.store || cd.phone || cd.reason); });
+
+    var head = '<div class="inf-card-head">' +
+      '<span class="inf-pill brand">' + esc(c.brand || '브랜드 미상') + '</span>' +
+      (c.region ? '<span class="inf-pill">' + esc(c.region) + '</span>' : '') +
+      (c.keyword ? '<span class="inf-pill">🔎 ' + esc(c.keyword) + '</span>' : '') +
+      '<span class="inf-pill date">' + esc(c.posted_date || '') + ' 등록</span>' +
+      '<span class="inf-status-badge" data-st="' + esc(st) + '">' + esc(st) + '</span>' +
+      '</div>';
+
+    var title = '<h3 class="inf-title">' + esc(c.source_title || '(제목 없음)') + '</h3>';
+
+    var srcBits = [];
+    if (c.source_author) srcBits.push(esc(c.source_author));
+    if (c.source_url) {
+      srcBits.push('<a class="inf-src-link" href="' + esc(c.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>');
+    }
+    var src = srcBits.length ? '<p class="inf-src">' + srcBits.join(' · ') + '</p>' : '';
+
+    var note = c.source_note ? '<p class="inf-src">' + esc(c.source_note) + '</p>' : '';
+
+    var storePhone = c.store_phone
+      ? '<div class="inf-cond"><b>매장 자체 번호(글 속 매장)</b>' + inferPhoneRow(c.store_phone, '매장 번호') + '</div>'
+      : '';
+
+    var candList = cands.length
+      ? '<ol class="inf-cands">' + cands.map(inferCandHtml).join('') + '</ol>'
+      : '<p class="inf-reason">아직 후보를 넣지 않았습니다.</p>';
+
+    var actions = '<div class="inf-actions" role="group" aria-label="진행 상태">' +
+      INFER_STATUSES.map(function (s) {
+        return '<button type="button" class="inf-st" data-infer-status="' + esc(s) + '" data-st="' + esc(s) + '" aria-pressed="' + (st === s ? 'true' : 'false') + '">' + esc(s) + '</button>';
+      }).join('') + '</div>';
+
+    var memoWhen = c.memo_saved_at ? ' · ' + esc(inferWhen(c.memo_saved_at)) + ' 저장' : '';
+    var memo = '<div class="inf-memo-row">' +
+      '<textarea data-infer-memo rows="2" placeholder="통화 메모 — 누구와 언제, 무슨 답을 들었는지 한 줄">' + esc(c.memo || '') + '</textarea>' +
+      '<button type="button" class="inf-memo-save" data-infer-memo-save>통화 메모 저장</button>' +
+      '<span class="inf-memo-when">' + (c.updated_at ? '최근 수정 ' + esc(inferWhen(c.updated_at)) : '') + memoWhen + '</span>' +
+      '</div>';
+
+    return '<article class="inf-card" data-id="' + esc(c.id || '') + '">' + head + title + src + note +
+      inferCondHtml(c) + storePhone + candList + actions + memo + '</article>';
+  }
+
+  function inferCounts() {
+    var out = { all: 0 };
+    INFER_STATUSES.forEach(function (s) { out[s] = 0; });
+    inferCases().forEach(function (c) {
+      out.all += 1;
+      out[inferStatusOf(c)] = (out[inferStatusOf(c)] || 0) + 1;
+    });
+    return out;
+  }
+
+  function inferRender() {
+    var box = $('#inferList');
+    if (!box) return;
+    var counts = inferCounts();
+    $all('[data-infer-view]').forEach(function (btn) {
+      var v = btn.getAttribute('data-infer-view');
+      btn.classList.toggle('is-on', v === state.infer.view);
+      btn.setAttribute('aria-pressed', v === state.infer.view ? 'true' : 'false');
+      var n = btn.querySelector('[data-infer-count]');
+      if (n) n.textContent = String(counts[v] || 0);
+    });
+    var label = $('#inferCountLabel');
+    if (label) label.textContent = '(' + counts.all + ')';
+    var tabCount = $('#tabInferCount');
+    if (tabCount) tabCount.textContent = String(counts.all);
+
+    var view = state.infer.view || 'all';
+    var list = inferCases().filter(function (c) {
+      return view === 'all' || inferStatusOf(c) === view;
+    });
+    box.innerHTML = list.map(inferCardHtml).join('');
+    var empty = $('#inferEmpty');
+    if (empty) empty.hidden = !!list.length;
+  }
+
+  function inferSortKey(c) {
+    return String((c && (c.posted_date || c.created_at)) || '');
+  }
+
+  function inferLoad(force) {
+    if (!isMaster()) return Promise.resolve({ ok: false, reason: 'forbidden_role' });
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      inferNote('연동 키가 없어 추론함을 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 연동 키를 저장해 주세요.', 'err');
+      inferRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.infer.busy && state.infer.pending) return state.infer.pending;
+    state.infer.busy = true;
+    inferNote('비공개 Drive에서 추론 건을 확인하는 중…');
+    var p = cardGet('getBlogDrafts', '').then(function (r) {
+      state.infer.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        var all = Array.isArray(d.drafts) ? d.drafts : [];
+        state.infer.cases = all.filter(inferIsRecord).sort(function (a, b) {
+          return inferSortKey(b).localeCompare(inferSortKey(a));
+        });
+        state.infer.updated = r.updated || d.updated_at || '';
+        state.infer.loaded = true;
+        inferRender();
+        inferNote(state.infer.cases.length + '건 · ' + INFER_FILE_LABEL +
+          (state.infer.updated ? ' (' + kst(state.infer.updated, true) + ' 기준)' : '') +
+          ' · 최종관리자 전용(팀원 계정 0건)');
+      } else {
+        var why = (r && r.reason) || 'error';
+        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+          : why === 'no-secret' ? '연동 키가 저장되지 않았습니다. [알림 설정 → 물건카드 연동]에 키를 넣어 주세요.'
+          : why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.'
+          : '추론 건을 받지 못했습니다 (' + why + ').';
+        inferNote(msg, 'err');
+        inferRender();
+      }
+      return r;
+    });
+    state.infer.pending = p;
+    return p;
+  }
+
+  /* 저장 — 레코드 하나를 그대로 올립니다(서버가 같은 id 를 덮어씀). */
+  function inferSave(rec, quiet) {
+    var copy = safeParse(JSON.stringify(rec || {})) || {};
+    copy.kind = 'infer_case';
+    copy.schema = 'ap-infer-cases/1';
+    copy.updated_at = new Date().toISOString();
+    if (!copy.created_at) copy.created_at = copy.updated_at;
+    if (!quiet) inferNote('비공개 Drive에 저장하는 중…');
+    return blogPost({ action: 'saveBlogDraft', draft: copy }).then(function (r) {
+      var why = (r && r.reason) || 'error';
+      if (r && r.ok) {
+        rec.updated_at = copy.updated_at;
+        inferNote(inferCases().length + '건 · ' + INFER_FILE_LABEL + ' · 방금 저장했습니다.');
+        toast('저장했습니다.');
+      } else {
+        var msg = why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. 키를 확인해 주세요.'
+          : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
+          : '저장하지 못했습니다 (' + why + ').';
+        inferNote(msg, 'err');
+        toast(msg);
+      }
+      return r;
+    });
+  }
+
+  function inferSetStatus(id, st) {
+    var c = inferById(id);
+    if (!c) return;
+    c.status = st;
+    inferRender();
+    inferSave(c, true);
+  }
+
+  function inferSaveMemo(id, textarea) {
+    var c = inferById(id);
+    if (!c) return;
+    c.memo = String((textarea && textarea.value) || '').slice(0, 1000);
+    c.memo_saved_at = new Date().toISOString();
+    return inferSave(c, true);
+  }
+
+  /* ---------------- + 추론 건 추가 (수동 입력) ---------------- */
+  function inferFormField(label, id, attrs, wide) {
+    return '<label class="inf-field' + (wide ? ' wide' : '') + '"><span>' + esc(label) + '</span>' +
+      '<input type="text" id="' + id + '"' + (attrs ? ' ' + attrs : '') + '></label>';
+  }
+
+  function inferBuildForm() {
+    var box = $('#inferFormFields');
+    if (!box || box.getAttribute('data-built') === '1') return;
+    var today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    var html = '<div class="inf-grid">' +
+      '<label class="inf-field"><span>등록일</span><input type="date" id="infDate" value="' + today + '"></label>' +
+      inferFormField('브랜드', 'infBrand', 'placeholder="메가커피"') +
+      inferFormField('지역', 'infRegion', 'placeholder="서울 종로구"') +
+      inferFormField('검색 키워드', 'infKeyword', 'placeholder="종로구 메가커피 양도양수"') +
+      '<label class="inf-field wide"><span>타사 글 제목</span><input type="text" id="infTitle"></label>' +
+      inferFormField('작성자', 'infAuthor', 'placeholder="성공창업파트너 김승유"') +
+      '<label class="inf-field"><span>원본 URL</span><input type="url" id="infUrl" placeholder="https://m.blog.naver.com/..."></label>' +
+      inferFormField('월매출', 'infSales', 'placeholder="5,060만 원"') +
+      inferFormField('권리금', 'infPremium', 'placeholder="5억 1,000만 원"') +
+      inferFormField('평수', 'infSize', 'placeholder="21평"') +
+      inferFormField('오픈', 'infOpened', 'placeholder="2022-03"') +
+      '<label class="inf-field wide"><span>글 속 특징</span><textarea id="infFeatures" rows="2" placeholder="코너 입지 · 배달 5% · 직원 구성 등"></textarea></label>' +
+      '</div>';
+    var r;
+    for (r = 1; r <= 3; r++) {
+      html += '<fieldset class="inf-cand-edit" data-inf-cand="' + r + '">' +
+        '<legend>' + r + '순위 후보' + (r > 1 ? ' — 없으면 비워 두세요' : '') + '</legend>' +
+        '<div class="inf-grid">' +
+        '<label class="inf-field wide"><span>매장명</span><input type="text" class="inf-c-store" placeholder="메가MGC커피 ○○점"></label>' +
+        '<label class="inf-field"><span>OC 코드</span><input type="text" class="inf-c-code" placeholder="OC-1620"></label>' +
+        '<label class="inf-field"><span>대표자</span><input type="text" class="inf-c-ceo"></label>' +
+        '<label class="inf-field"><span>전화</span><input type="tel" class="inf-c-phone" placeholder="010-0000-0000"></label>' +
+        '<label class="inf-field"><span>다른 번호</span><input type="tel" class="inf-c-alt"></label>' +
+        '<label class="inf-field wide"><span>추론 이유·근거</span><textarea class="inf-c-reason" rows="2"></textarea></label>' +
+        '<label class="inf-field wide"><span>주의(한계)</span><textarea class="inf-c-caution" rows="2"></textarea></label>' +
+        '<div class="inf-field wide"><button type="button" class="inf-copy" data-infer-fill="' + r + '">점주 DB에서 찾아 채우기</button></div>' +
+        '</div></fieldset>';
+    }
+    box.innerHTML = html;
+    box.setAttribute('data-built', '1');
+  }
+
+  function inferFormMsg(text, isErr) {
+    var el = $('#infFormMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'inf-form-msg' + (isErr ? ' err' : '');
+    el.hidden = !text;
+  }
+
+  function inferFormOpen(open) {
+    var form = $('#inferForm');
+    if (!form) return;
+    state.infer.formOpen = !!open;
+    form.hidden = !open;
+    if (open) {
+      inferBuildForm();
+      inferFormMsg('');
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var first = $('#infTitle');
+      if (first) setTimeout(function () { try { first.focus(); } catch (e) { } }, 260);
+    }
+  }
+
+  /* 점주 DB(OC- 코드/매장명)에서 대표자·전화를 채웁니다. */
+  function inferFillFromDb(rank) {
+    var box = $('#inferFormFields [data-inf-cand="' + rank + '"]');
+    if (!box) return;
+    var code = String((box.querySelector('.inf-c-code') || {}).value || '').trim();
+    var store = String((box.querySelector('.inf-c-store') || {}).value || '').trim();
+    var codeKey = code.replace(/[^0-9]/g, '');
+    if (!code && !store) { inferFormMsg('OC 코드나 매장명을 먼저 적어 주세요.', true); return; }
+    var apply = function () {
+      var hit = null;
+      (ownerList() || []).forEach(function (c) {
+        if (hit) return;
+        var cid = String((c && c.id) || '').replace(/[^0-9]/g, '');
+        var nm = String((c && c.store) || '');
+        if (codeKey && cid === codeKey) hit = c;
+        else if (store && nm.indexOf(store) !== -1) hit = c;
+      });
+      if (!hit) { inferFormMsg('점주 DB에서 찾지 못했습니다. 매장명을 조금 더 적어 보세요.', true); return; }
+      var ceo = box.querySelector('.inf-c-ceo');
+      var phone = box.querySelector('.inf-c-phone');
+      var alt = box.querySelector('.inf-c-alt');
+      var nm = box.querySelector('.inf-c-store');
+      var cd = box.querySelector('.inf-c-code');
+      var phones = (hit.phones || []).slice().sort(function (a, b) { return Number(a.seq || 0) - Number(b.seq || 0); });
+      if (ceo && !ceo.value) ceo.value = hit.ceo || hit.manager || '';
+      if (phone) phone.value = phones.length ? (phones[phones.length - 1].tel || '') : '';
+      if (alt) alt.value = phones.length > 1 ? (phones[0].tel || '') : '';
+      if (nm && !nm.value) nm.value = hit.store || '';
+      if (cd && !cd.value) cd.value = hit.id || '';
+      inferFormMsg('점주 DB에서 채웠습니다: ' + (hit.store || '') + ' / ' + (hit.ceo || '대표 미상'));
+    };
+    if (!ownerList().length && canOwnerDb()) {
+      inferFormMsg('점주 DB를 불러오는 중…');
+      ownerLoad(false).then(apply, apply);
+    } else {
+      apply();
+    }
+  }
+
+  function inferFormSave(e) {
+    if (e) e.preventDefault();
+    var get = function (id) { var el = $('#' + id); return String((el && el.value) || '').trim(); };
+    var title = get('infTitle');
+    var brand = get('infBrand');
+    var cands = [];
+    $all('#inferFormFields [data-inf-cand]').forEach(function (box) {
+      var q = function (sel) { var el = box.querySelector(sel); return String((el && el.value) || '').trim(); };
+      var cd = {
+        rank: Number(box.getAttribute('data-inf-cand')) || 1,
+        store: q('.inf-c-store'),
+        code: q('.inf-c-code'),
+        ceo: q('.inf-c-ceo'),
+        phone: q('.inf-c-phone'),
+        phone_alt: q('.inf-c-alt'),
+        reason: q('.inf-c-reason'),
+        caution: q('.inf-c-caution')
+      };
+      if (cd.store || cd.phone || cd.reason) cands.push(cd);
+    });
+    if (!title && !brand && !cands.length) {
+      inferFormMsg('타사 글 제목이나 후보를 하나 이상 적어 주세요.', true);
+      return;
+    }
+    var now = new Date().toISOString();
+    var rec = {
+      id: 'INFER-' + new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6),
+      kind: 'infer_case',
+      schema: 'ap-infer-cases/1',
+      created_at: now,
+      updated_at: now,
+      posted_date: get('infDate') || now.slice(0, 10),
+      keyword: get('infKeyword'),
+      region: get('infRegion'),
+      brand: brand,
+      source_title: title,
+      source_author: get('infAuthor'),
+      source_url: get('infUrl'),
+      source_note: '',
+      conditions: {
+        monthly_sales: get('infSales'),
+        premium: get('infPremium'),
+        size: get('infSize'),
+        opened: get('infOpened'),
+        features: get('infFeatures')
+      },
+      store_phone: '',
+      candidates: cands,
+      status: '미확인',
+      memo: ''
+    };
+    var btn = $('#infFormSave');
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    inferSave(rec, true).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = '저장'; }
+      if (r && r.ok) {
+        state.infer.cases.unshift(rec);
+        state.infer.view = 'all';
+        inferFormOpen(false);
+        var f = $('#inferForm');
+        if (f) f.reset();
+        inferRender();
+      }
+    });
+  }
+
+  function initInfer() {
+    var sync = $('#btnInferSync');
+    if (sync) sync.addEventListener('click', function () { inferLoad(true); });
+    var add = $('#btnInferNew');
+    if (add) add.addEventListener('click', function () {
+      if (state.infer.formOpen) { inferFormOpen(false); return; }
+      inferFormOpen(true);
+    });
+    var cancel = $('#btnInferCancel');
+    if (cancel) cancel.addEventListener('click', function () { inferFormOpen(false); });
+    var form = $('#inferForm');
+    if (form) form.addEventListener('submit', inferFormSave);
+
+    $all('[data-infer-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.infer.view = btn.getAttribute('data-infer-view') || 'all';
+        inferRender();
+      });
+    });
+
+    var list = $('#inferList');
+    if (!list) return;
+    list.addEventListener('click', function (e) {
+      var card = e.target.closest('.inf-card');
+      if (!card) return;
+      var id = card.getAttribute('data-id');
+      var copyBtn = e.target.closest('[data-infer-copy]');
+      if (copyBtn) {
+        blogCopyText(copyBtn.getAttribute('data-infer-copy'), copyBtn.getAttribute('data-infer-copy-label') || '번호');
+        return;
+      }
+      var st = e.target.closest('[data-infer-status]');
+      if (st) { inferSetStatus(id, st.getAttribute('data-infer-status')); return; }
+      var memoBtn = e.target.closest('[data-infer-memo-save]');
+      if (memoBtn) { inferSaveMemo(id, card.querySelector('[data-infer-memo]')); return; }
+    });
+
+    var fbox = $('#inferFormFields');
+    if (fbox) {
+      fbox.addEventListener('click', function (e) {
+        var fill = e.target.closest('[data-infer-fill]');
+        if (fill) inferFillFromDb(fill.getAttribute('data-infer-fill'));
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -7838,6 +8321,7 @@
     initOwner();
     initBlog();
     initAccess();
+    initInfer();
     initPwModal();
     initAccountsPanel();
     renderAccounts();
