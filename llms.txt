@@ -1,13 +1,13 @@
 # 에이피파트너 (AP PARTNERS)
 
-> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. 현장 실사를 마친 공개 점포 156곳의 권리금·월 매출·예상 순수익과, 브랜드 32개의 인수 전 확인 항목을 정리했습니다.
+> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. 현장 실사를 마친 공개 점포 157곳의 권리금·월 매출·예상 순수익과, 브랜드 32개의 인수 전 확인 항목을 정리했습니다.
 
 에이피파트너는 카페·디저트·치킨·패스트푸드·판매·서비스 프랜차이즈 매장의 양도양수(점포 인수)를 양도양수 컨설팅을 하는 1인 사무소입니다. 지점명과 상세 위치는 점주 보호를 위해 공개하지 않고 상담에서 안내하며, 게시된 수치는 점주 제시 자료를 기준으로 정리한 값입니다. 확인되지 않은 가맹비·로열티·매출 수치는 게시하지 않습니다.
 
 - 사이트: https://apchangup.com/
 - 담당: 김현율 팀장 · 전화 010-2885-5553 · 카카오톡 hyunyul89 · 등록 M-019448
 - 최종 갱신: 2026-12-09
-- 점포 데이터 버전: 3.2-check-note-156 · 공개 점포 156곳
+- 점포 데이터 버전: 3.2-check-note-157 · 공개 점포 157곳
 
 ## 금액 표기 기준
 
@@ -16,14 +16,14 @@
 - 권리금이 0원인 점포는 '무권리'로 표시합니다.
 - 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.
 
-## 브랜드별 시세 요약 (2026-12-09 기준 · 에이피파트너 공개 실사 매물 156곳)
+## 브랜드별 시세 요약 (2026-12-09 기준 · 에이피파트너 공개 실사 매물 157곳)
 
 브랜드별 공개 매장 수와 권리금의 중앙값·범위입니다. 중앙값은 그 브랜드 공개 점포를 순서대로 놓았을 때 가운데 값이고, 범위는 가장 낮은 값과 가장 높은 값입니다. 브랜드 전체 평균이 아니며, 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 반영되지 않았습니다.
 
 | 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 |
 | --- | --- | --- | --- | --- |
 | 메가커피 | 40곳 | 2억 9,000만 원 | 7,000만 원 ~ 5억 9,000만 원 | 월 약 1,220만 원 |
-| 컴포즈커피 | 21곳 | 1억 8,000만 원 | 8,000만 원 ~ 5억 원 | 월 약 900만 원 |
+| 컴포즈커피 | 22곳 | 1억 7,500만 원 | 8,000만 원 ~ 5억 원 | 월 약 900만 원 |
 | 투썸플레이스 | 12곳 | 2억 7,500만 원 | 6,000만 원 ~ 4억 7,500만 원 | 월 약 1,229만 원 |
 | 파리바게뜨 | 10곳 | 1억 9,500만 원 | 8,000만 원 ~ 3억 3,500만 원 | 월 약 1,104만 원 |
 | 본죽 | 8곳 | 2억 1,500만 원 | 7,000만 원 ~ 2억 8,000만 원 | 월 약 1,624만 원 |
@@ -61,7 +61,7 @@
 
 | 시·도 | 공개 점포 | 브랜드 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 지역 허브 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 서울 | 67곳 | 19개 | 2억 1,500만 원 | 3,000만 원 ~ 5억 9,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/seoul.html |
+| 서울 | 68곳 | 19개 | 2억 1,000만 원 | 3,000만 원 ~ 5억 9,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/seoul.html |
 | 경기 | 54곳 | 19개 | 2억 원 | 2,000만 원 ~ 5억 2,000만 원 | 월 약 1,016만 원 | https://apchangup.com/regions/gyeonggi.html |
 | 인천 | 16곳 | 10개 | 2억 2,000만 원 | 5,500만 원 ~ 3억 5,000만 원 | 월 약 1,028만 원 | https://apchangup.com/regions/incheon.html |
 | 대전 | 4곳 | 4개 | 2억 8,500만 원 | 2억 원 ~ 3억 2,000만 원 | 월 약 1,478만 원 | https://apchangup.com/regions/daejeon.html |
@@ -81,7 +81,7 @@
 
 구·시 단위로 점포 카드와 권리금 시세를 모은 페이지입니다. 괄호 안은 공개 점포 수입니다.
 
-- **서울** (67곳) — [강서구](https://apchangup.com/regions/seoul-gangseo.html) (6곳) · [광진구](https://apchangup.com/regions/seoul-gwangjin.html) (6곳) · [양천구](https://apchangup.com/regions/seoul-yangcheon.html) (6곳) · [강남구](https://apchangup.com/regions/seoul-gangnam.html) (5곳) · [서대문구](https://apchangup.com/regions/seoul-seodaemun.html) (5곳) · [노원구](https://apchangup.com/regions/seoul-nowon.html) (4곳) · [서초구](https://apchangup.com/regions/seoul-seocho.html) (4곳) · [관악구](https://apchangup.com/regions/seoul-gwanak.html) (3곳) · [송파구](https://apchangup.com/regions/seoul-songpa.html) (3곳) · [영등포구](https://apchangup.com/regions/seoul-yeongdeungpo.html) (3곳) · [종로구](https://apchangup.com/regions/seoul-jongno.html) (3곳) · [중구](https://apchangup.com/regions/seoul-jung.html) (3곳) · [강동구](https://apchangup.com/regions/seoul-gangdong.html) (2곳) · [구로구](https://apchangup.com/regions/seoul-guro.html) (2곳) · [금천구](https://apchangup.com/regions/seoul-geumcheon.html) (2곳) · [성동구](https://apchangup.com/regions/seoul-seongdong.html) (2곳) · [은평구](https://apchangup.com/regions/seoul-eunpyeong.html) (2곳) · [강북구](https://apchangup.com/regions/seoul-gangbuk.html) (1곳) · [동작구](https://apchangup.com/regions/seoul-dongjak.html) (1곳) · [마포구](https://apchangup.com/regions/seoul-mapo.html) (1곳) · [성북구](https://apchangup.com/regions/seoul-seongbuk.html) (1곳) · [용산구](https://apchangup.com/regions/seoul-yongsan.html) (1곳) · [중랑구](https://apchangup.com/regions/seoul-jungnang.html) (1곳)
+- **서울** (68곳) — [양천구](https://apchangup.com/regions/seoul-yangcheon.html) (7곳) · [강서구](https://apchangup.com/regions/seoul-gangseo.html) (6곳) · [광진구](https://apchangup.com/regions/seoul-gwangjin.html) (6곳) · [강남구](https://apchangup.com/regions/seoul-gangnam.html) (5곳) · [서대문구](https://apchangup.com/regions/seoul-seodaemun.html) (5곳) · [노원구](https://apchangup.com/regions/seoul-nowon.html) (4곳) · [서초구](https://apchangup.com/regions/seoul-seocho.html) (4곳) · [관악구](https://apchangup.com/regions/seoul-gwanak.html) (3곳) · [송파구](https://apchangup.com/regions/seoul-songpa.html) (3곳) · [영등포구](https://apchangup.com/regions/seoul-yeongdeungpo.html) (3곳) · [종로구](https://apchangup.com/regions/seoul-jongno.html) (3곳) · [중구](https://apchangup.com/regions/seoul-jung.html) (3곳) · [강동구](https://apchangup.com/regions/seoul-gangdong.html) (2곳) · [구로구](https://apchangup.com/regions/seoul-guro.html) (2곳) · [금천구](https://apchangup.com/regions/seoul-geumcheon.html) (2곳) · [성동구](https://apchangup.com/regions/seoul-seongdong.html) (2곳) · [은평구](https://apchangup.com/regions/seoul-eunpyeong.html) (2곳) · [강북구](https://apchangup.com/regions/seoul-gangbuk.html) (1곳) · [동작구](https://apchangup.com/regions/seoul-dongjak.html) (1곳) · [마포구](https://apchangup.com/regions/seoul-mapo.html) (1곳) · [성북구](https://apchangup.com/regions/seoul-seongbuk.html) (1곳) · [용산구](https://apchangup.com/regions/seoul-yongsan.html) (1곳) · [중랑구](https://apchangup.com/regions/seoul-jungnang.html) (1곳)
 - **경기** (54곳) — [고양시](https://apchangup.com/regions/gyeonggi-goyang.html) (7곳) · [성남시](https://apchangup.com/regions/gyeonggi-seongnam.html) (7곳) · [의정부시](https://apchangup.com/regions/gyeonggi-uijeongbu.html) (5곳) · [김포시](https://apchangup.com/regions/gyeonggi-gimpo.html) (4곳) · [용인시](https://apchangup.com/regions/gyeonggi-yongin.html) (4곳) · [광주시](https://apchangup.com/regions/gyeonggi-gwangju-gyeonggi.html) (3곳) · [남양주시](https://apchangup.com/regions/gyeonggi-namyangju.html) (3곳) · [평택시](https://apchangup.com/regions/gyeonggi-pyeongtaek.html) (3곳) · [수원시](https://apchangup.com/regions/gyeonggi-suwon.html) (2곳) · [시흥시](https://apchangup.com/regions/gyeonggi-siheung.html) (2곳) · [안산시](https://apchangup.com/regions/gyeonggi-ansan.html) (2곳) · [오산시](https://apchangup.com/regions/gyeonggi-osan.html) (2곳) · [파주시](https://apchangup.com/regions/gyeonggi-paju.html) (2곳) · [화성시](https://apchangup.com/regions/gyeonggi-hwaseong.html) (2곳) · [광명시](https://apchangup.com/regions/gyeonggi-gwangmyeong.html) (1곳) · [동두천시](https://apchangup.com/regions/gyeonggi-dongducheon.html) (1곳) · [부천시](https://apchangup.com/regions/gyeonggi-bucheon.html) (1곳) · [안성시](https://apchangup.com/regions/gyeonggi-anseong.html) (1곳) · [안양시](https://apchangup.com/regions/gyeonggi-anyang.html) (1곳) · [하남시](https://apchangup.com/regions/gyeonggi-hanam.html) (1곳)
 - **인천** (16곳) — [남동구](https://apchangup.com/regions/incheon-namdong.html) (4곳) · [미추홀구](https://apchangup.com/regions/incheon-michuhol.html) (4곳) · [서구](https://apchangup.com/regions/incheon-seo.html) (3곳) · [계양구](https://apchangup.com/regions/incheon-gyeyang.html) (2곳) · [부평구](https://apchangup.com/regions/incheon-bupyeong.html) (2곳) · [강화군](https://apchangup.com/regions/incheon-ganghwa.html) (1곳)
 - **대전** (4곳) — [서구](https://apchangup.com/regions/daejeon-seo.html) (3곳) · [유성구](https://apchangup.com/regions/daejeon-yuseong.html) (1곳)
@@ -99,7 +99,7 @@
 지역(시·도 또는 구·시)과 브랜드를 함께 고른 페이지입니다. 공개 점포가 2곳 이상인 조합만 만들었습니다. 괄호 안은 그 조건의 공개 점포 수입니다.
 
 - **메가커피** — [서울](https://apchangup.com/areas/seoul-mega-coffee.html) (19곳) · [서울 강남구](https://apchangup.com/areas/seoul-gangnam-mega-coffee.html) (2곳) · [서울 관악구](https://apchangup.com/areas/seoul-gwanak-mega-coffee.html) (3곳) · [서울 광진구](https://apchangup.com/areas/seoul-gwangjin-mega-coffee.html) (2곳) · [서울 노원구](https://apchangup.com/areas/seoul-nowon-mega-coffee.html) (2곳) · [서울 종로구](https://apchangup.com/areas/seoul-jongno-mega-coffee.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-mega-coffee.html) (14곳) · [경기 고양시](https://apchangup.com/areas/gyeonggi-goyang-mega-coffee.html) (2곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-mega-coffee.html) (2곳) · [경기 수원시](https://apchangup.com/areas/gyeonggi-suwon-mega-coffee.html) (2곳) · [인천](https://apchangup.com/areas/incheon-mega-coffee.html) (5곳) · [인천 미추홀구](https://apchangup.com/areas/incheon-michuhol-mega-coffee.html) (2곳) · [인천 서구](https://apchangup.com/areas/incheon-seo-mega-coffee.html) (2곳)
-- **컴포즈커피** — [서울](https://apchangup.com/areas/seoul-compose-coffee.html) (12곳) · [서울 광진구](https://apchangup.com/areas/seoul-gwangjin-compose-coffee.html) (3곳) · [서울 서대문구](https://apchangup.com/areas/seoul-seodaemun-compose-coffee.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-compose-coffee.html) (8곳) · [경기 고양시](https://apchangup.com/areas/gyeonggi-goyang-compose-coffee.html) (3곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-compose-coffee.html) (2곳)
+- **컴포즈커피** — [서울](https://apchangup.com/areas/seoul-compose-coffee.html) (13곳) · [서울 광진구](https://apchangup.com/areas/seoul-gwangjin-compose-coffee.html) (3곳) · [서울 서대문구](https://apchangup.com/areas/seoul-seodaemun-compose-coffee.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-compose-coffee.html) (8곳) · [경기 고양시](https://apchangup.com/areas/gyeonggi-goyang-compose-coffee.html) (3곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-compose-coffee.html) (2곳)
 - **투썸플레이스** — [서울](https://apchangup.com/areas/seoul-twosome.html) (5곳) · [서울 중구](https://apchangup.com/areas/seoul-jung-twosome.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-twosome.html) (3곳) · [인천](https://apchangup.com/areas/incheon-twosome.html) (2곳)
 - **이디야커피** — [서울](https://apchangup.com/areas/seoul-ediya-coffee.html) (4곳) · [경기](https://apchangup.com/areas/gyeonggi-ediya-coffee.html) (3곳)
 - **파리바게뜨** — [서울](https://apchangup.com/areas/seoul-paris-baguette.html) (4곳) · [경기](https://apchangup.com/areas/gyeonggi-paris-baguette.html) (3곳)
@@ -123,10 +123,10 @@
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 32개 색인
 - [지역+브랜드 점포](https://apchangup.com/areas/index.html): 41개 조합 색인
 - [브랜드 비교](https://apchangup.com/brands/index.html): 6개 조합 비교표
-- [전체 점포 색인](https://apchangup.com/stores/index.html): 공개 점포 156곳 목록
+- [전체 점포 색인](https://apchangup.com/stores/index.html): 공개 점포 157곳 목록
 - [사이트맵](https://apchangup.com/sitemap.xml)
 
-## 현재 공개 점포 156곳
+## 현재 공개 점포 157곳
 
 모든 금액은 만 원 단위이며 점주 제시 자료를 기준으로 정리한 값입니다. 항목별 지출(재료비·인건비·매장 고정비·기타잡비)은 사이트에서 희망 조건을 남기면 확인할 수 있고, 이 문서에는 싣지 않습니다.
 
@@ -1690,6 +1690,16 @@
 - 예상 순수익: 월 약 1,240만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-158.html
 
+### No. AP-159 · 컴포즈커피 · 서울 양천구 상권
+
+- 업종: 카페 (저가 커피 프랜차이즈)
+- 규모: 중형 매장 · 좌석 34석
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-yangcheon.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 640만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-159.html
+
 ## 브랜드별 양도양수 가이드 2개
 
 공개 점포가 아직 없는 브랜드는 매물을 만들어 올리지 않고, 인수 전 실사 체크포인트와 신규 입고 우선 알림만 안내합니다. 각 페이지에 질문·답변(FAQ)과 구조화 데이터가 있습니다.
@@ -1700,7 +1710,7 @@
 ## 공개 점포가 있는 브랜드 30개
 
 - [메가커피](https://apchangup.com/brands/mega-coffee.html) — 카페 · 40곳 · 권리금 중앙값 2억 9,000만 원 · 권리금 7,000만 원 ~ 5억 9,000만 원 · 예상 순수익 중앙값 월 약 1,220만 원
-- [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) — 카페 · 21곳 · 권리금 중앙값 1억 8,000만 원 · 권리금 8,000만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 900만 원
+- [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) — 카페 · 22곳 · 권리금 중앙값 1억 7,500만 원 · 권리금 8,000만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 900만 원
 - [투썸플레이스](https://apchangup.com/brands/twosome.html) — 카페 · 12곳 · 권리금 중앙값 2억 7,500만 원 · 권리금 0만 원 ~ 4억 7,500만 원 · 예상 순수익 중앙값 월 약 1,229만 원
 - [파리바게뜨](https://apchangup.com/brands/paris-baguette.html) — 디저트 · 10곳 · 권리금 중앙값 1억 9,500만 원 · 권리금 8,000만 원 ~ 3억 3,500만 원 · 예상 순수익 중앙값 월 약 1,104만 원
 - [본죽](https://apchangup.com/brands/bonjuk.html) — 음식점 · 8곳 · 권리금 중앙값 2억 1,500만 원 · 권리금 7,000만 원 ~ 2억 8,000만 원 · 예상 순수익 중앙값 월 약 1,624만 원
@@ -1733,11 +1743,11 @@
 
 두 브랜드의 점포 수·권리금·권리금 중앙값·월 매출·예상 순수익 범위와 회수 기간을 비교합니다. 범위는 각 브랜드 공개 점포의 가장 낮은 값과 가장 높은 값이며, 브랜드 전체 평균이 아닙니다.
 
-- [메가커피 vs 컴포즈커피](https://apchangup.com/brands/compare-mega-coffee-vs-compose-coffee.html) — 공개 40곳 vs 21곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 8,000만 원 ~ 5억 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 700만 원 ~ 1,772만 원 · 회수 기간 약 24개월 / 약 20개월
+- [메가커피 vs 컴포즈커피](https://apchangup.com/brands/compare-mega-coffee-vs-compose-coffee.html) — 공개 40곳 vs 22곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 8,000만 원 ~ 5억 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 640만 원 ~ 1,772만 원 · 회수 기간 약 24개월 / 약 20개월
 - [투썸플레이스 vs 이디야커피](https://apchangup.com/brands/compare-twosome-vs-ediya-coffee.html) — 공개 12곳 vs 7곳 · 권리금 0만 원 ~ 4억 7,500만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 320만 원 ~ 2,464만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 22개월 / 약 9개월
 - [본죽 vs 서브웨이](https://apchangup.com/brands/compare-bonjuk-vs-subway.html) — 공개 8곳 vs 5곳 · 권리금 7,000만 원 ~ 2억 8,000만 원 / 1억 8,000만 원 ~ 4억 2,000만 원 · 예상 월 순수익 800만 원 ~ 2,050만 원 / 500만 원 ~ 3,712만 원 · 회수 기간 약 14개월 / 약 15개월
 - [메가커피 vs 이디야커피](https://apchangup.com/brands/compare-mega-coffee-vs-ediya-coffee.html) — 공개 40곳 vs 7곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 24개월 / 약 9개월
-- [컴포즈커피 vs 빽다방](https://apchangup.com/brands/compare-compose-coffee-vs-paikdabang.html) — 공개 21곳 vs 6곳 · 권리금 8,000만 원 ~ 5억 원 / 6,600만 원 ~ 2억 5,000만 원 · 예상 월 순수익 700만 원 ~ 1,772만 원 / 430만 원 ~ 2,407만 원 · 회수 기간 약 20개월 / 약 20개월
+- [컴포즈커피 vs 빽다방](https://apchangup.com/brands/compare-compose-coffee-vs-paikdabang.html) — 공개 22곳 vs 6곳 · 권리금 8,000만 원 ~ 5억 원 / 6,600만 원 ~ 2억 5,000만 원 · 예상 월 순수익 640만 원 ~ 1,772만 원 / 430만 원 ~ 2,407만 원 · 회수 기간 약 20개월 / 약 20개월
 - [교촌치킨 vs BHC치킨](https://apchangup.com/brands/compare-kyochon-vs-bhc.html) — 공개 5곳 vs 2곳 · 권리금 7,000만 원 ~ 5억 원 / 5,500만 원 ~ 1억 9,000만 원 · 예상 월 순수익 945만 원 ~ 4,000만 원 / 2,149만 원 ~ 2,720만 원 · 회수 기간 약 9개월 / 약 6개월
 
 
