@@ -203,7 +203,7 @@
   .bg-video-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 9px; border: 1px solid #efe6d2; border-radius: 10px; background: #fff; }
   .bg-video-k { font-size: 11.5px; font-weight: 800; color: #7a5c14; line-height: 1.6; }
   .bg-video-k i { display: block; font-style: normal; font-weight: 700; color: #8a94a6; }
-  .bg-video-v { margin: 0; font-size: 12.5px; line-height: 1.65; color: #2a3446; word-break: break-word; }
+  .bg-video-v { margin: 0; font-size: 12.5px; line-height: 1.65; color: #2a3446; word-break: keep-all; overflow-wrap: anywhere; }
   .bg-video-cp { padding: 6px 10px; border: 1px solid #C8A45D; border-radius: 8px; background: #fffdf7; font-family: inherit; font-size: 11.5px; font-weight: 800; color: #7a5c14; cursor: pointer; white-space: nowrap; }
   .bg-video-cp:hover { background: #fbf2dd; }
   .bg-video-hint { margin: 9px 0 0; font-size: 11.5px; line-height: 1.6; color: #6b7688; }
@@ -233,8 +233,11 @@
     .bg-status { margin-left: 0; }
     .bg-video { padding: 11px 11px; }
     .bg-video-head .bg-videodl { margin-left: 0; width: 100%; padding: 10px 12px; }
-    .bg-video-row { grid-template-columns: minmax(0, 1fr) auto; }
-    .bg-video-k { grid-column: 1 / -1; }
+    /* 폰에서는 글을 폭 전체로 읽고 복사 버튼을 글 아래에 둡니다(글 칸이 좁아 세로로 길어지던 문제). */
+    .bg-video-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .bg-video-k { display: flex; align-items: baseline; gap: 6px; }
+    .bg-video-k i { display: inline; }
+    .bg-video-cp { justify-self: start; }
   }
   /* 📞 점주 연락처 DB (비공개 Drive) */
   .oc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

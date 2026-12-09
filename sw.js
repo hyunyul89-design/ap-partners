@@ -3,7 +3,7 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
-   캐시 정책 (v1.1.169 — admin 블로그 복붙함 카드에 🎬 30초 영상 다운로드(앱스 스크립트 getBlogVideo → 비공개 Drive apXXX-blog30.mp4)·동영상 제목(40자)/정보(300자) 복사 버튼, 2026-12-09)
+   캐시 정책 (v1.1.170 — admin 블로그 복붙함 카드에 🎬 30초 영상 다운로드(앱스 스크립트 getBlogVideo → 비공개 Drive apXXX-blog30.mp4)·동영상 제목(40자)/정보(300자) 복사 버튼, 폰에서 글 폭 전체·줄바꿈 정리, 2026-12-09)
    v1.1.168 — admin 매장 등록·수정·거래완료·삭제 서버 동기화(앱스 스크립트 getCatalogSync·saveCatalogSync → 비공개 Drive ap-catalog-sync.json), 손님 사이트·팀원 화면 자동 병합, 2026-12-09)
    v1.1.167 — AP-162 메가커피 서울 중랑구 등록, 2026-12-09)
    v1.1.166 — AP-160·AP-161 등록(157→159곳)·AP-001 거래완료 비노출, 관리자 매장 DB 자동 병합·강제 새로고침, 2026-12-09)
@@ -80,7 +80,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.169';
+var SW_VERSION = 'v1.1.170';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
