@@ -1,0 +1,1 @@
+  if (action === 'getBlogDrafts') return cardBlogDrafts_(p, cb); if (action === 'getBlogImage') return cardBlogImage_(p, cb); if (action === 'getBlogVideo') return cardBlogVideo_(p, cb);
