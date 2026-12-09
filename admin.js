@@ -3824,7 +3824,7 @@
         (by ? '<p class="store-by">' + esc(by) + '</p>' : '') +
         (costLine ? '<p class="store-source" title="관리자 전용 참고값 — 손님 화면에는 보이지 않습니다">' + costLine + '</p>' : '') +
         '<div class="store-card-foot">' +
-          '<select class="store-status" data-status aria-label="' + esc((L.brand || '') + ' 노출 상태') + (mine ? '' : ' disabled') + '>' +
+          '<select class="store-status" data-status aria-label="' + esc((L.brand || '') + ' 노출 상태') + '"' + (mine ? '' : ' disabled') + '>' +
             '<option value="live"' + (closed ? '' : ' selected') + '>노출 중</option>' +
             '<option value="closed"' + (closed ? ' selected' : '') + '>거래완료 · 비노출</option>' +
           '</select>' +
