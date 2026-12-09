@@ -1436,7 +1436,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120915"></script>
+<script src="admin.js?v=2026120916"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.
@@ -1444,7 +1444,11 @@
   (function () {
     if (!('serviceWorker' in navigator)) return;
     var RELOAD_KEY = 'apAdminSwReloaded';
+    /* 이미 서비스 워커가 제어하던 화면이었는지 — 첫 설치(이 페이지가 곧 새 파일)일 때는
+       새로고침하지 않습니다. 로그인 도중 화면이 다시 뜨는 일을 막습니다. */
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; }
       try {
         if (sessionStorage.getItem(RELOAD_KEY)) return;
         sessionStorage.setItem(RELOAD_KEY, '1');
