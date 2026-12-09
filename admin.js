@@ -8059,6 +8059,8 @@
       var why = (r && r.reason) || 'error';
       if (r && r.ok) {
         rec.updated_at = copy.updated_at;
+        /* 저장 뒤 카드의 상태 배지·메모 시각이 화면에도 바로 맞도록 다시 그립니다. */
+        inferRender();
         inferNote(inferCases().length + '건 · ' + INFER_FILE_LABEL + ' · 방금 저장했습니다.');
         toast('저장했습니다.');
       } else {
