@@ -1896,6 +1896,9 @@
       var m = mergeCatalogSync(state.listings, sync);
       if (!m.changed) return false;
       state.listings = m.listings;
+      var liveN = state.listings.filter(function (L) { return L.visible !== false && L.status !== 'closed'; }).length;
+      var trust = document.querySelector('.hero-trust b');
+      if (trust && liveN > 0) trust.textContent = '전체 공개 점포 ' + liveN + '곳';
       if (state.compare && state.compare.length) {
         loadCompare();
         renderCompareBar();
