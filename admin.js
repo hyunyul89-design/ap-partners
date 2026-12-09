@@ -102,6 +102,8 @@
       drafts: [], updated: '', loaded: false, busy: false, pending: null,
       /* view: wait(복붙 대기·기본) | done(예약·발행 완료) | all(전체) */
       q: '', blogNo: '', view: 'wait', imgs: {}, imgBusy: {},
+      /* 30초 영상 파일(Blob) 캐시 — 한 번 받은 영상은 다시 내려받지 않고 바로 저장합니다 */
+      vids: {},
       /* 원고별 복사 옵션 — photo: 이미지 자리 표시 포함, color: 핵심 숫자 강조색 유지 */
       opts: {}
     },
@@ -7123,6 +7125,169 @@
     return out + '</div>';
   }
 
+  /* ---------------- 🎬 30초 영상 — 제목(40자)·정보(300자) ----------------
+     네이버 블로그 에디터의 「동영상 → 내 PC에서 올리기」 창은 제목 40자·정보 300자를 요구합니다.
+     원고에 video_title / video_desc 가 저장돼 있으면 그 값을, 없으면 글 제목(첫 쉼표 앞)과
+     본문 도입부에서 자동으로 만들어 카드에서 바로 복사할 수 있게 합니다. */
+  var BLOG_VIDEO_TITLE_MAX = 40;
+  var BLOG_VIDEO_DESC_MAX = 300;
+  var BLOG_VIDEO_DESC_TAIL = ' 30초 영상으로 핵심 조건을 정리했습니다. 자세한 내용과 상담은 010-2885-5553으로 연락 주세요.';
+
+  function blogClipText(text, max) {
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (text.length <= max) return text;
+    var cut = text.slice(0, max);
+    var sp = cut.lastIndexOf(' ');
+    if (sp > max * 0.6) cut = cut.slice(0, sp);
+    cut = cut.replace(/[\s,·:;.\-]+$/, '');
+    if (cut.length >= max) cut = cut.slice(0, max - 1);
+    return cut + '…';
+  }
+
+  function blogVideoTitleOf(d) {
+    var saved = String((d && d.video_title) || '').trim();
+    if (saved) return blogClipText(saved, BLOG_VIDEO_TITLE_MAX);
+    var head = String((d && d.title) || '').replace(/\s+/g, ' ').trim().split(',')[0].trim();
+    if (!head) head = ((d && d.code) || '매물') + ' 양도양수';
+    var tail = ' 30초 요약';
+    var room = BLOG_VIDEO_TITLE_MAX - tail.length;
+    if (head.length > room) head = blogClipText(head, room);
+    var out = (head + tail).trim();
+    return out.length > BLOG_VIDEO_TITLE_MAX ? out.slice(0, BLOG_VIDEO_TITLE_MAX) : out;
+  }
+
+  function blogVideoDescOf(d) {
+    var saved = String((d && d.video_desc) || '').trim();
+    if (saved) return blogClipText(saved, BLOG_VIDEO_DESC_MAX);
+    var room = BLOG_VIDEO_DESC_MAX - BLOG_VIDEO_DESC_TAIL.length;
+    /* 본문은 한 문장이 줄바꿈으로 끊겨 있어, 빈 줄 단위의 문단으로 먼저 합치고
+       문장 단위로 앞에서부터 담습니다(문장 중간에서 끊기지 않게). */
+    var paras = String((d && d.body_text) || '').split(/\n{2,}/).map(function (s) {
+      return s.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+    });
+    var flow = paras.filter(function (s) {
+      if (!s || s.length < 8) return false;
+      if (s.indexOf('📷') === 0 || s.indexOf('🎬') === 0) return false;   /* 사진·영상 자리 표시 */
+      if (s.indexOf('|') !== -1) return false;                            /* 표 */
+      if (s.indexOf('안녕하세요') !== -1 || s.indexOf('김현율 팀장') !== -1) return false;
+      if (/^#/.test(s)) return false;                                     /* 태그 */
+      return true;
+    }).join(' ');
+    var sentences = flow.match(/[^.!?]+[.!?]+/g) || (flow ? [flow] : []);
+    var head = '';
+    for (var i = 0; i < sentences.length && i < 4; i++) {
+      var s = sentences[i].trim();
+      if (!s) continue;
+      if (head && (head.length + 1 + s.length) > room) break;
+      head = head ? head + ' ' + s : s;
+    }
+    if (!head) head = blogClipText(String((d && d.title) || ''), room);
+    else if (head.length > room) head = blogClipText(head, room);
+    return (head + BLOG_VIDEO_DESC_TAIL).slice(0, BLOG_VIDEO_DESC_MAX);
+  }
+
+  /* 영상 파일을 한 번만 받아 Blob으로 캐시 — 받은 뒤에는 다시 누를 때 즉시 저장됩니다. */
+  function blogVideoGet(name) {
+    var cfg = cardConfig();
+    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
+    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
+    return new Promise(function (resolve) {
+      var name2 = 'apBlogVidCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var done = false;
+      var script = document.createElement('script');
+      var timer = setTimeout(function () { finish({ ok: false, reason: 'timeout' }); }, 90000);
+      function finish(data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[name2]; } catch (e) { window[name2] = null; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        resolve(data && typeof data === 'object' ? data : { ok: false, reason: 'bad_response' });
+      }
+      window[name2] = finish;
+      script.onerror = function () { finish({ ok: false, reason: 'network' }); };
+      script.src = cardQueryString('getBlogVideo', 'name=' + encodeURIComponent(name), name2);
+      document.head.appendChild(script);
+    });
+  }
+
+  function blogB64Blob(b64, mime) {
+    var bin = atob(String(b64 || ''));
+    var len = bin.length;
+    var arr = new Uint8Array(len);
+    for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime || 'video/mp4' });
+  }
+
+  function blogVideoSave(name, btn) {
+    if (!name) return;
+    var idle = btn ? (btn.getAttribute('data-idle') || btn.textContent) : '';
+    function restore() { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = idle; } }
+    function fail(r) {
+      restore();
+      var why = (r && r.reason) || 'error';
+      toast(why === 'not_found' ? '비공개 Drive에서 영상 파일(' + name + ')을 찾지 못했습니다.'
+        : why === 'too_large' ? '영상 파일이 너무 커서 화면으로 받을 수 없습니다. Drive 폴더에서 직접 내려받아 주세요.'
+        : why === 'timeout' ? '영상 응답이 늦습니다. 잠시 뒤 다시 눌러 주세요.'
+        : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
+        : why === 'unknown_action' ? 'Apps Script에 영상 내려받기 기능(새 버전)이 아직 배포되지 않았습니다.'
+        : '영상을 받지 못했습니다 (' + why + '). 잠시 뒤 다시 눌러 주세요.');
+    }
+    if (btn) { btn.disabled = true; btn.textContent = '영상 준비 중…'; }
+    var cached = state.blog.vids[name];
+    var p = cached
+      ? Promise.resolve({ ok: true, blob: cached })
+      : blogVideoGet(name).then(function (r) {
+          if (!r || !r.ok || !r.b64) return r || { ok: false, reason: 'bad_response' };
+          var blob;
+          try { blob = blogB64Blob(r.b64, r.mime); } catch (e) { return { ok: false, reason: 'decode' }; }
+          state.blog.vids[name] = blob;
+          return { ok: true, blob: blob };
+        });
+    p.then(function (r) {
+      if (!r || !r.ok) { fail(r); return; }
+      var url = URL.createObjectURL(r.blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      restore();
+      toast('🎬 ' + name + ' 내려받았습니다. 네이버 에디터 동영상 → 내 PC에서 올리기로 올려 주세요.');
+    });
+  }
+
+  function blogVideoBlockHtml(d) {
+    var v = (d && d.video) || {};
+    var name = String(v.name || '').trim();
+    if (!name) return '';   /* 영상이 없는 예전 원고는 블록 자체를 그리지 않습니다. */
+    var title = blogVideoTitleOf(d);
+    var desc = blogVideoDescOf(d);
+    var saved = !!(d && (d.video_title || d.video_desc));
+    return '<div class="bg-video">' +
+      '<div class="bg-video-head">' +
+        '<b>🎬 30초 영상</b>' +
+        '<span class="bg-video-file">' + esc(name) + '</span>' +
+        '<button type="button" class="bg-videodl" data-blog-video="' + esc(name) + '" data-idle="🎬 30초 영상 다운로드">🎬 30초 영상 다운로드</button>' +
+      '</div>' +
+      '<div class="bg-video-copy">' +
+        '<div class="bg-video-row">' +
+          '<span class="bg-video-k">동영상 제목 <i>' + title.length + '/' + BLOG_VIDEO_TITLE_MAX + '</i></span>' +
+          '<p class="bg-video-v">' + esc(title) + '</p>' +
+          '<button type="button" class="bg-video-cp" data-blog-copy-video="title">제목 복사</button>' +
+        '</div>' +
+        '<div class="bg-video-row">' +
+          '<span class="bg-video-k">동영상 정보 <i>' + desc.length + '/' + BLOG_VIDEO_DESC_MAX + '</i></span>' +
+          '<p class="bg-video-v">' + esc(desc) + '</p>' +
+          '<button type="button" class="bg-video-cp" data-blog-copy-video="desc">정보 복사</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="bg-video-hint">네이버 에디터 <b>동영상 → 내 PC에서 올리기</b>로 영상을 올리고, 뜨는 창의 <b>제목·정보</b> 칸에 위 글을 붙여넣으세요.' + (saved ? ' <i>(원고에 저장된 값)</i>' : ' <i>(글 제목·본문에서 자동 생성)</i>') + '</p>' +
+    '</div>';
+  }
+
   /* 보기(탭) — 처음 열면 '복붙 대기'만 보여 주고, 예약을 마친 원고는
      '예약·발행 완료'로 옮겨 대기 목록이 곧바로 짧아지게 합니다. */
   function blogView() {
@@ -7239,6 +7404,7 @@
             '<div class="bg-thumbs">' + imgs.map(function (img) { return blogThumbHtml(d, img); }).join('') + '</div>' +
           '</div>'
         : '') +
+      blogVideoBlockHtml(d) +
       '<details class="bg-body"><summary>본문 미리보기 (붙여넣을 모양)</summary>' +
         '<div class="bg-body-view">' + blogBodyPreviewHtml(d) + '</div>' +
       '</details>' +
@@ -8044,6 +8210,17 @@
           imgCopy.getAttribute('data-label') || '사진', imgCopy);
         return;
       }
+
+      var vcopy = e.target.closest('[data-blog-copy-video]');
+      if (vcopy) {
+        var vkind = vcopy.getAttribute('data-blog-copy-video');
+        if (vkind === 'desc') blogCopyText(blogVideoDescOf(d), '동영상 정보를');
+        else blogCopyText(blogVideoTitleOf(d), '동영상 제목을');
+        return;
+      }
+
+      var vbtn = e.target.closest('[data-blog-video]');
+      if (vbtn) { blogVideoSave(vbtn.getAttribute('data-blog-video'), vbtn); return; }
 
       var retry = e.target.closest('[data-blog-img-retry]');
       if (retry) {

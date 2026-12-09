@@ -191,6 +191,24 @@
   .bg-thumb figcaption .bg-imgcopy:hover { background: #fbf2dd; }
   .bg-thumb figcaption .bg-imgcopy[disabled] { opacity: .6; cursor: default; }
   .bg-thumb .bg-loading { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; font-size: 11.5px; color: #8a94a6; }
+  /* 🎬 30초 영상 — 다운로드 + 네이버 동영상 업로드 창의 제목(40자)·정보(300자) 복사 */
+  .bg-video { margin-top: 13px; padding: 12px 13px; border: 1px solid #e4d9bd; border-radius: 12px; background: #fffdf7; }
+  .bg-video-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bg-video-head b { font-size: 12.5px; color: #0F1F38; }
+  .bg-video-file { font-size: 11.5px; color: #8a94a6; word-break: break-all; }
+  .bg-video-head .bg-videodl { margin-left: auto; padding: 8px 13px; border: 0; border-radius: 10px; background: #0F1F38; color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .bg-video-head .bg-videodl:hover { background: #1b3358; }
+  .bg-video-head .bg-videodl[disabled] { opacity: .6; cursor: default; }
+  .bg-video-copy { display: grid; gap: 7px; margin-top: 10px; }
+  .bg-video-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 9px; border: 1px solid #efe6d2; border-radius: 10px; background: #fff; }
+  .bg-video-k { font-size: 11.5px; font-weight: 800; color: #7a5c14; line-height: 1.6; }
+  .bg-video-k i { display: block; font-style: normal; font-weight: 700; color: #8a94a6; }
+  .bg-video-v { margin: 0; font-size: 12.5px; line-height: 1.65; color: #2a3446; word-break: break-word; }
+  .bg-video-cp { padding: 6px 10px; border: 1px solid #C8A45D; border-radius: 8px; background: #fffdf7; font-family: inherit; font-size: 11.5px; font-weight: 800; color: #7a5c14; cursor: pointer; white-space: nowrap; }
+  .bg-video-cp:hover { background: #fbf2dd; }
+  .bg-video-hint { margin: 9px 0 0; font-size: 11.5px; line-height: 1.6; color: #6b7688; }
+  .bg-video-hint b { color: #0F1F38; }
+  .bg-video-hint i { font-style: normal; color: #8a94a6; }
   .bg-body { margin-top: 12px; }
   .bg-body summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #1b4d8a; }
   .bg-body-view { margin-top: 8px; padding: 14px 16px; border: 1px solid #e8edf4; border-radius: 12px; background: #fff; max-height: 340px; overflow: auto; }
@@ -213,6 +231,10 @@
   @media (max-width: 720px) {
     .bg-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bg-status { margin-left: 0; }
+    .bg-video { padding: 11px 11px; }
+    .bg-video-head .bg-videodl { margin-left: 0; width: 100%; padding: 10px 12px; }
+    .bg-video-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .bg-video-k { grid-column: 1 / -1; }
   }
   /* 📞 점주 연락처 DB (비공개 Drive) */
   .oc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1436,7 +1458,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120918"></script>
+<script src="admin.js?v=2026120919"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.
