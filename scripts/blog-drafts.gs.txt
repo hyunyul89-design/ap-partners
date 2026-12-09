@@ -1,0 +1,197 @@
+/**
+ * ============================================================================
+ *  AP파트너 · 관리자 비공개 「📝 블로그 복붙함」 — Google Apps Script 파일
+ *  작성: 2026-12-04  (프로젝트: AP파트너_물건카드_대기손님)
+ * ============================================================================
+ *
+ *  블로그 예약 원고(제목·본문 HTML·태그)와 사진은 공개 GitHub 저장소에 절대 올리지 않습니다.
+ *  관리자 비공개 Drive 폴더(AP파트너_물건카드_비공개) 안의
+ *    · ap-blog-drafts.json  — 원고 목록(JSON)
+ *    · b3-ap149-cover.jpg 같은 사진 파일 4장
+ *  에만 두고, 관리자 연동 키(CARD_SECRET_KEY)를 통과한 요청만 읽고 씁니다.
+ *
+ *    GET  ?action=getBlogDrafts&key=****
+ *         → { ok, updated, count, fileId, data:{ schema, drafts:[…] } }
+ *    GET  ?action=getBlogImage&key=****&name=b3-ap149-cover.jpg
+ *         → { ok, name, mime, bytes, b64, updated }
+ *    GET  ?action=getBlogVideo&key=****&name=ap158-blog30.mp4
+ *         → { ok, name, mime, bytes, b64, updated }  (영상 20MB 상한)
+ *    POST { action:'saveBlogDraft', key, draft:{ id, status, reserved_url, … } }
+ *         → { ok, count, fileId, updated, draft }
+ */
+
+var BLOG_DRAFTS_FILE = 'ap-blog-drafts.json';
+var BLOG_IMAGE_MAX_BYTES = 4 * 1024 * 1024;   // 사진 1장 상한(4MB)
+var BLOG_VIDEO_MAX_BYTES = 20 * 1024 * 1024;  // 30초 영상 1개 상한(20MB — 지금 영상은 1.2MB)
+var BLOG_DRAFTS_MAX = 500;                    // 원고 상한(안전장치)
+
+/** 비공개 폴더에서 ap-blog-drafts.json 중 가장 최근 파일 하나 (없으면 null) */
+function blogDraftsFile_() {
+  var folder = cardFolder_();
+  if (!folder) return null;
+  var it = folder.getFilesByName(BLOG_DRAFTS_FILE);
+  var best = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!best || f.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = f;
+  }
+  return best;
+}
+
+/** 읽기 — 관리자 화면 「📝 블로그 복붙함」 */
+function cardBlogDrafts_(p, cb) {
+  if (!cardKeyOk_(p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
+  var folder = cardFolder_();
+  if (!folder) return cardOut_({ ok: false, reason: 'folder_unavailable' }, cb);
+  var file = blogDraftsFile_();
+  if (!file) {
+    return cardOut_({
+      ok: true, updated: '', count: 0, fileId: '',
+      data: { schema: 'ap-blog-drafts/1', updated_at: '', drafts: [] }
+    }, cb);
+  }
+  var json;
+  try {
+    json = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+  } catch (err) {
+    return cardOut_({ ok: false, reason: 'bad_json' }, cb);
+  }
+  var list = (json && json.drafts) || [];
+  return cardOut_({
+    ok: true,
+    updated: file.getLastUpdated().toISOString(),
+    count: list.length,
+    fileId: file.getId(),
+    data: json
+  }, cb);
+}
+
+/** 사진 1장 — 이름으로 찾아 base64로 돌려줍니다(관리자 화면 미리보기·다운로드용) */
+function cardBlogImage_(p, cb) {
+  if (!cardKeyOk_(p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
+  var name = String(p.name || '').trim();
+  if (!name || /[\\/]/.test(name)) return cardOut_({ ok: false, reason: 'bad_name' }, cb);
+  var folder = cardFolder_();
+  if (!folder) return cardOut_({ ok: false, reason: 'folder_unavailable' }, cb);
+  var it = folder.getFilesByName(name);
+  var file = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!file || f.getLastUpdated().getTime() > file.getLastUpdated().getTime()) file = f;
+  }
+  if (!file) return cardOut_({ ok: false, reason: 'not_found', name: name }, cb);
+  var blob = file.getBlob();
+  var bytes = blob.getBytes();
+  if (bytes.length > BLOG_IMAGE_MAX_BYTES) {
+    return cardOut_({ ok: false, reason: 'too_large', name: name, bytes: bytes.length }, cb);
+  }
+  return cardOut_({
+    ok: true,
+    name: name,
+    mime: blob.getContentType() || 'image/jpeg',
+    bytes: bytes.length,
+    b64: Utilities.base64Encode(bytes),
+    updated: file.getLastUpdated().toISOString()
+  }, cb);
+}
+
+/** 30초 영상 1개 — 이름으로 찾아 base64로 돌려줍니다(관리자 화면 「🎬 30초 영상 다운로드」).
+ *  사진은 4MB 상한이지만 영상은 더 커서 따로 상한(20MB)을 두고, 확장자가 영상일 때만 돌려줍니다. */
+function cardBlogVideo_(p, cb) {
+  if (!cardKeyOk_(p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
+  var name = String(p.name || '').trim();
+  if (!name || /[\\/]/.test(name) || !/\.(mp4|m4v|mov)$/i.test(name)) {
+    return cardOut_({ ok: false, reason: 'bad_name' }, cb);
+  }
+  var folder = cardFolder_();
+  if (!folder) return cardOut_({ ok: false, reason: 'folder_unavailable' }, cb);
+  var it = folder.getFilesByName(name);
+  var file = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!file || f.getLastUpdated().getTime() > file.getLastUpdated().getTime()) file = f;
+  }
+  if (!file) return cardOut_({ ok: false, reason: 'not_found', name: name }, cb);
+  var blob = file.getBlob();
+  var bytes = blob.getBytes();
+  if (bytes.length > BLOG_VIDEO_MAX_BYTES) {
+    return cardOut_({ ok: false, reason: 'too_large', name: name, bytes: bytes.length }, cb);
+  }
+  return cardOut_({
+    ok: true,
+    name: name,
+    mime: blob.getContentType() || 'video/mp4',
+    bytes: bytes.length,
+    b64: Utilities.base64Encode(bytes),
+    updated: file.getLastUpdated().toISOString()
+  }, cb);
+}
+
+/** 저장 — 원고 1건을 id로 찾아 바꾸고, 없으면 새로 넣습니다(같은 파일 ID 유지). */
+function handleSaveBlogDraft_(body) {
+  body = body || {};
+  if (!cardKeyOk_(body.key)) return cardJson_({ ok: false, reason: 'unauthorized' });
+  var patch = body.draft;
+  if (!patch || typeof patch !== 'object' || !patch.id) {
+    return cardJson_({ ok: false, reason: 'bad_draft' });
+  }
+  var folder = cardFolder_();
+  if (!folder) return cardJson_({ ok: false, reason: 'folder_unavailable' });
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (e) { /* 잠금을 못 잡아도 저장은 진행 */ }
+
+  var json = { schema: 'ap-blog-drafts/1', drafts: [] };
+  var file = blogDraftsFile_();
+  if (file) {
+    try {
+      var read = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+      if (read && typeof read === 'object') json = read;
+    } catch (err) {
+      return cardJson_({ ok: false, reason: 'bad_json' });
+    }
+  }
+  if (!(json.drafts instanceof Array)) json.drafts = [];
+
+  var id = String(patch.id).slice(0, 60);
+  var idx = -1;
+  for (var i = 0; i < json.drafts.length; i++) {
+    if (json.drafts[i] && String(json.drafts[i].id) === id) { idx = i; break; }
+  }
+  if (idx < 0 && json.drafts.length >= BLOG_DRAFTS_MAX) {
+    return cardJson_({ ok: false, reason: 'too_many', max: BLOG_DRAFTS_MAX });
+  }
+
+  var now = new Date().toISOString();
+  var out;
+  if (idx >= 0) {
+    out = json.drafts[idx];
+    for (var k in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, k) && k !== 'id') out[k] = patch[k];
+    }
+    out.updated_at = now;
+  } else {
+    out = {};
+    for (var k2 in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, k2)) out[k2] = patch[k2];
+    }
+    out.id = id;
+    out.created_at = patch.created_at || now;
+    out.updated_at = now;
+    json.drafts.push(out);
+  }
+  json.updated_at = now;
+
+  var text = JSON.stringify(json, null, 2);
+  var fileId, updated;
+  if (file) {
+    file.setContent(text);
+    fileId = file.getId();
+    updated = file.getLastUpdated().toISOString();
+  } else {
+    var created = folder.createFile(BLOG_DRAFTS_FILE, text, 'application/json');
+    fileId = created.getId();
+    updated = created.getLastUpdated().toISOString();
+  }
+  return cardJson_({ ok: true, count: json.drafts.length, fileId: fileId, updated: updated, draft: out });
+}
