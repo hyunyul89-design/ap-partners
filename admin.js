@@ -7955,11 +7955,13 @@
         return '<button type="button" class="inf-st" data-infer-status="' + esc(s) + '" data-st="' + esc(s) + '" aria-pressed="' + (st === s ? 'true' : 'false') + '">' + esc(s) + '</button>';
       }).join('') + '</div>';
 
-    var memoWhen = c.memo_saved_at ? ' · ' + esc(inferWhen(c.memo_saved_at)) + ' 저장' : '';
+    var memoWhen = '';
+    if (c.memo_saved_at) memoWhen = '<span class="inf-memo-when">메모 저장 ' + esc(inferWhen(c.memo_saved_at)) + '</span>';
+    else if (c.updated_at) memoWhen = '<span class="inf-memo-when">최근 수정 ' + esc(inferWhen(c.updated_at)) + '</span>';
     var memo = '<div class="inf-memo-row">' +
       '<textarea data-infer-memo rows="2" placeholder="통화 메모 — 누구와 언제, 무슨 답을 들었는지 한 줄">' + esc(c.memo || '') + '</textarea>' +
       '<button type="button" class="inf-memo-save" data-infer-memo-save>통화 메모 저장</button>' +
-      '<span class="inf-memo-when">' + (c.updated_at ? '최근 수정 ' + esc(inferWhen(c.updated_at)) : '') + memoWhen + '</span>' +
+      memoWhen +
       '</div>';
 
     return '<article class="inf-card" data-id="' + esc(c.id || '') + '">' + head + title + src + note +
