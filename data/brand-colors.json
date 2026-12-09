@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-09",
   "note": "브랜드별 카드 상단 띠 색. 키는 data/listings.json 의 brand 값과 같아야 하고, 값은 [시작색, 끝색] 두 개입니다. 여기에 없는 브랜드는 기본 네이비로 표시됩니다. build_seo_pages.py 가 assets/brand-colors.css 로 만들어 배포합니다.",
   "default": [
     "#16294B",
@@ -109,6 +109,10 @@
     "무인 스터디카페": [
       "#1E2A44",
       "#0B1220"
+    ],
+    "곤트란쉐리에": [
+      "#FFC72C",
+      "#D99A0B"
     ]
   }
 }

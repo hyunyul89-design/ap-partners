@@ -219,3 +219,11 @@
   --bc-line: rgba(255,255,255,.30);
   --bc-wash: rgba(255,255,255,.09);
 }
+[data-brand="곤트란쉐리에"] {
+  --bc: #FFC72C;
+  --bc2: #D99A0B;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
