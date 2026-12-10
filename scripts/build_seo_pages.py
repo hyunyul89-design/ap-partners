@@ -1006,7 +1006,8 @@ def brand_stats(items: list) -> dict:
 def prem_range(st: dict) -> str:
     """권리금 범위 표기 — 무권리 매장이 있으면 '없음 (무권리) ~ X'로 적습니다.
 
-    중앙값과 같은 페이지에서 범위가 어긋나 보이지 않도록 브랜드·비교·지역 표가 모두 이 함수를 씁니다.
+    중앙값(무권리 0원 포함)과 범위가 같은 페이지에서 어긋나 보이지 않도록
+    브랜드·비교·지역·지역+브랜드 페이지와 llms.txt·RSS가 모두 이 규칙을 씁니다.
     """
     no_n = st.get("no_premium_n", st.get("no_premium", 0))
     if not st.get("prem_max"):
@@ -1014,11 +1015,6 @@ def prem_range(st: dict) -> str:
     if no_n:
         return f"없음 (무권리) ~ {fmt_manwon(st['prem_max'])}"
     return range_label(st["prem_min"], st["prem_max"])
-
-
-def hub_range(st: dict) -> str:
-    """지역·구 허브용 권리금 범위 — 무권리 점포는 '무권리 N곳' 태그와 FAQ에서 따로 밝히므로 금액 범위만 적습니다."""
-    return range_label(st["prem_min"], st["prem_max"]) if st.get("prem_max") else "무권리(0원)"
 
 
 def deposit_of(L: dict) -> int:
@@ -3299,7 +3295,7 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
     if st["prem_min"] == st["prem_max"] and not st.get("no_premium"):
         prem_sentence = f"권리금은 {fmt_manwon(st['prem_med'])}으로 같습니다."
     else:
-        prem_sentence = (f"권리금은 {range_label(st['prem_min'], st['prem_max'])}"
+        prem_sentence = (f"권리금은 {prem_range(st)}"
                          f"(중앙값 {fmt_manwon(st['prem_med'])})입니다.")
         if st.get("no_premium"):
             prem_sentence += f" 이 가운데 {st['no_premium']}곳은 권리금이 0원인 무권리 점포입니다."
@@ -3377,7 +3373,7 @@ def region_facts_html(st: dict, extra_tag: str = "") -> str:
         f'<div class="sx-facts">'
         f'<div class="sx-fact"><span>등록 점포</span><b class="gold">{st["n"]}곳</b></div>'
         f'<div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(st["prem_med"]))}</b></div>'
-        f'<div class="sx-fact"><span>권리금 범위</span><b>{esc(range_label(st["prem_min"], st["prem_max"]))}</b></div>'
+        f'<div class="sx-fact"><span>권리금 범위</span><b>{esc(prem_range(st))}</b></div>'
         f'<div class="sx-fact"><span>브랜드</span><b>{len(st["brands"])}개</b></div>'
         f'<div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(st["profit_med"]))}</b></div>'
         f'<div class="sx-fact"><span>회수 기간(권리금 중앙값 기준)</span><b>{esc(payback_label(st["prem_med"], st["profit_med"]))}</b></div>'
@@ -3414,7 +3410,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
              + ("·구별 현황" if has_units_title else "") + " | 에이피파트너")
     description = (
         f"{region}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
-        f"권리금은 {hub_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}). "
+        f"권리금은 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}). "
         f"{as_of} 기준 구·시별 점포 수와 시세, 업종·브랜드 분포를 정리했습니다."
     )
     keywords = ",".join(hub_keywords(region, items, st))
@@ -3526,7 +3522,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
       <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(region)}</p>
       <h1>{esc(region)} 양도양수 창업<br /><em>실사 점포 {n}곳{esc(' · 구·시별 시세' if has_units else ' 시세')}</em></h1>
       <p class="sx-lead">{esc(full)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳을 한 페이지에 모았습니다.
-        권리금은 {esc(hub_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']))})입니다.
+        권리금은 {esc(prem_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']))})입니다.
         지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
       {trust_strip_html(total, as_of)}
       {region_facts_html(st)}
@@ -3588,7 +3584,7 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
     title = f"{label} 양도양수 창업 — 실사 점포 {n}곳 권리금 시세 | 에이피파트너"
     description = (
         f"{label}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
-        f"권리금은 {hub_range(st)}(중앙값 {fmt_manwon(st['prem_med'])})입니다. {as_of} 기준입니다."
+        f"권리금은 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])})입니다. {as_of} 기준입니다."
     )
     keywords = ",".join(hub_keywords(label, items, st))
     faqs = hub_faqs(label, items, st, region)
@@ -3739,7 +3735,7 @@ def build_region_index(rgs: list, brand_links: list, as_of: str, total: int,
             f'<td data-label="점포">{st["n"]}곳</td>'
             f'<td data-label="브랜드">{len(st["brands"])}개</td>'
             f'<td data-label="권리금 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
-            f'<td data-label="권리금 범위">{esc(hub_range(st))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(st))}</td>'
             f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(st["profit_med"]))}</td></tr>'
         )
     table = (
@@ -4481,7 +4477,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         title = f"{rg['region']} 프랜차이즈 양도양수 창업 — 실사 점포 {st['n']}곳 시세 | 에이피파트너"
         desc = (
             f"{rg['region']}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {st['n']}곳. "
-            f"권리금 {hub_range(st)} · "
+            f"권리금 {prem_range(st)} · "
             f"{rss_amount_label('월 매출 중앙값', st['sales_med'])}. "
             f"{brand_names} 등 브랜드·구별 시세를 정리했습니다."
         )
@@ -4496,7 +4492,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         title = f"{a['label']} {a['brand']} 양도양수 매물 {st['n']}곳 | 에이피파트너"
         desc = (
             f"{a['label']}에서 현장 실사를 마친 {a['brand']} 양도양수 점포 {st['n']}곳. "
-            f"권리금 {hub_range(st)} · "
+            f"권리금 {prem_range(st)} · "
             f"{rss_amount_label('월 매출', st['sales_med'])}. "
             f"같은 상권·브랜드 매장을 권리금 기준으로 나란히 비교할 수 있습니다."
         )
@@ -4808,7 +4804,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         rst = hub_stats(rg["items"])
         out.append(
             f"| {rg['region']} | {rst['n']}곳 | {len(rst['brands'])}개 | {fmt_manwon(rst['prem_med'])} | "
-            f"{hub_range(rst)} | "
+            f"{prem_range(rst)} | "
             f"월 약 {fmt_manwon(rst['profit_med'])} | {BASE_URL}/regions/{rg['slug']}.html |"
         )
     out += ["", f"- [지역별 보기 전체]({BASE_URL}/regions/index.html): 시·도·구·시 허브 색인", ""]

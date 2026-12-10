@@ -62,7 +62,7 @@
 
 | 시·도 | 공개 점포 | 브랜드 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 지역 허브 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 서울 | 70곳 | 20개 | 1억 9,250만 원 | 3,000만 원 ~ 5억 9,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/seoul.html |
+| 서울 | 70곳 | 20개 | 1억 9,250만 원 | 없음 (무권리) ~ 5억 9,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/seoul.html |
 | 경기 | 56곳 | 19개 | 1억 9,500만 원 | 2,000만 원 ~ 5억 2,000만 원 | 월 약 1,005만 원 | https://apchangup.com/regions/gyeonggi.html |
 | 인천 | 17곳 | 10개 | 2억 2,000만 원 | 5,500만 원 ~ 3억 5,000만 원 | 월 약 1,107만 원 | https://apchangup.com/regions/incheon.html |
 | 대전 | 4곳 | 4개 | 2억 8,500만 원 | 2억 원 ~ 3억 2,000만 원 | 월 약 1,478만 원 | https://apchangup.com/regions/daejeon.html |
