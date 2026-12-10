@@ -535,7 +535,7 @@
       <guid isPermaLink="true">https://apchangup.com/brands/twosome.html</guid>
       <pubDate>Thu, 10 Dec 2026 09:00:00 +0900</pubDate>
       <category>투썸플레이스 시세</category>
-      <description>투썸플레이스 양도양수 실사 매장 12곳. 권리금 6,000만 원 ~ 4억 7,500만 원(중앙값 2억 7,500만 원). 월 매출 중앙값 6,050만 원 이상 · 월 순수익 중앙값(예상) 1,200만 원 이상. 투썸플레이스 인수 전에 확인할 비용과 상권을 정리했습니다.</description>
+      <description>투썸플레이스 양도양수 실사 매장 12곳. 권리금 없음 (무권리) ~ 4억 7,500만 원(중앙값 2억 6,000만 원). 월 매출 중앙값 6,050만 원 이상 · 월 순수익 중앙값(예상) 1,200만 원 이상. 투썸플레이스 인수 전에 확인할 비용과 상권을 정리했습니다.</description>
     </item>
     <item>
       <title>파리바게뜨 양도양수 매물·창업비용 시세 10곳 | 에이피파트너</title>
@@ -778,6 +778,14 @@
       <description>현장 실사를 마친 프랜차이즈 양도양수 매장 162곳의 권리금·월 매출·예상 순수익을 한 화면에서 비교합니다. 브랜드·지역·예산으로 찾아보고 상담을 신청할 수 있습니다.</description>
     </item>
     <item>
+      <title>브랜드별 양도양수 시세 — 프랜차이즈 31개 브랜드 | 에이피파트너</title>
+      <link>https://apchangup.com/brands/index.html</link>
+      <guid isPermaLink="true">https://apchangup.com/brands/index.html</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0900</pubDate>
+      <category>브랜드 색인</category>
+      <description>메가커피·컴포즈커피·교촌치킨 등 31개 브랜드의 양도양수 시세와 인수 전 확인 항목을 모았습니다.</description>
+    </item>
+    <item>
       <title>지역별 점포 찾기 — 시·도·구·시 양도양수 시세 | 에이피파트너</title>
       <link>https://apchangup.com/regions/index.html</link>
       <guid isPermaLink="true">https://apchangup.com/regions/index.html</guid>
@@ -800,14 +808,6 @@
       <pubDate>Wed, 09 Dec 2026 09:00:00 +0900</pubDate>
       <category>점포 색인</category>
       <description>공개 점포 162곳을 한 번에 보는 색인입니다. 권리금·월 매출·규모로 정렬해 볼 수 있습니다.</description>
-    </item>
-    <item>
-      <title>브랜드별 양도양수 시세 — 프랜차이즈 31개 브랜드 | 에이피파트너</title>
-      <link>https://apchangup.com/brands/index.html</link>
-      <guid isPermaLink="true">https://apchangup.com/brands/index.html</guid>
-      <pubDate>Wed, 09 Dec 2026 09:00:00 +0900</pubDate>
-      <category>브랜드 색인</category>
-      <description>메가커피·컴포즈커피·교촌치킨 등 31개 브랜드의 양도양수 시세와 인수 전 확인 항목을 모았습니다.</description>
     </item>
   </channel>
 </rss>

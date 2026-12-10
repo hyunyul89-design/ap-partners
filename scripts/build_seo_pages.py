@@ -796,12 +796,15 @@ def profit_basis_html(as_of: str, scope: str = "store") -> str:
         rows.append(("범위 읽는 법",
                      "브랜드 페이지의 금액 범위는 공개된 매장 가운데 가장 낮은 값과 가장 높은 값입니다. "
                      "브랜드 전체 평균이 아니며, 매장마다 매장 규모·상권·시설 상태에 따라 달라집니다."))
+        rows.append(("회수 기간 계산",
+                     "회수 기간은 그 브랜드 공개 매장의 권리금 중앙값을 예상 월 순수익 중앙값으로 나눠 올림한 값입니다. "
+                     "중앙값에는 무권리(0원) 매장도 포함하고, 매장별 금액과 인력 운영, 본사 로열티·가맹비에 따라 실제 회수 기간은 달라질 수 있습니다."))
     elif scope == "compare":
         rows.append(("범위 읽는 법",
                      "두 브랜드의 금액 범위는 각 브랜드 공개 점포 가운데 가장 낮은 값과 가장 높은 값입니다. "
                      "브랜드 전체 평균이 아니고, 공개 점포 수가 서로 달라 범위의 폭도 다르게 보일 수 있습니다."))
         rows.append(("회수 기간 계산",
-                     "회수 기간은 각 브랜드 공개 점포의 초기 인수 비용 중앙값을 예상 월 순수익 중앙값으로 나눠 올림한 값입니다. "
+                     "회수 기간은 각 브랜드 공개 점포의 권리금 중앙값을 예상 월 순수익 중앙값으로 나눠 올림한 값입니다. "
                      "매장별 금액과 인력 운영, 본사 로열티·가맹비에 따라 실제 회수 기간은 달라질 수 있고, "
                      "예상 월 순수익이 0 이하인 브랜드는 표기하지 않습니다."))
     rows.append(("기준 시점",
@@ -959,10 +962,16 @@ def brand_stats(items: list) -> dict:
     """브랜드 공개 점포의 시세 통계 — 중앙값·중간 50% 구간·범위·지역 분포.
 
     모두 listings.json 원본 값으로만 계산합니다(추정·보정 없음).
+    중앙값(prem_med)은 공개 매장 **전부**를 그대로 넣어 계산합니다 — 무권리(0원) 매장도
+    0으로 포함하고, 같은 금액이 두 번 나와도 빼지 않습니다. 그래야 본문·시세 요약·
+    FAQ·메타·비교 페이지가 같은 값을 씁니다(2026-12-10 투썸 2억 7,500 vs 2억 6,000 오류 수정).
+    범위(prem_min~prem_max)와 중간 50% 구간은 실제 권리금이 있는 매장만으로 계산하고,
+    무권리 매장 수는 no_premium_n 으로 따로 표기합니다.
     """
     n = len(items)
     costs = [L["initial_cost"]["total_manwon"] for L in items]
-    prems = [premium_of(L) for L in items if premium_of(L) > 0]
+    prems_all = [premium_of(L) for L in items]
+    prems = [p for p in prems_all if p > 0]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
     profits = [L["profit"]["avg_manwon"] for L in items]
     region_counts = {}
@@ -976,11 +985,12 @@ def brand_stats(items: list) -> dict:
         "n": n,
         "cost_min": min(costs), "cost_max": max(costs),
         "cost_med": median_int(costs),
-        "prem_med": median_int(prems),
+        "prem_med": median_int(prems_all),
         "prem_min": min(prems) if prems else 0,
         "prem_max": max(prems) if prems else 0,
         "prem_lo": percentile_int(prems, 0.25),
         "prem_hi": percentile_int(prems, 0.75),
+        "no_premium_n": len(prems_all) - len(prems),
         "sales_med": median_int(sales),
         "sales_lo": percentile_int(sales, 0.25),
         "sales_hi": percentile_int(sales, 0.75),
@@ -991,6 +1001,24 @@ def brand_stats(items: list) -> dict:
         "region_counts": dict(sorted(region_counts.items(), key=lambda kv: (-kv[1], kv[0]))),
         "districts": sorted(district_groups, key=lambda d: (-len(district_groups[d]), d)),
     }
+
+
+def prem_range(st: dict) -> str:
+    """권리금 범위 표기 — 무권리 매장이 있으면 '없음 (무권리) ~ X'로 적습니다.
+
+    중앙값과 같은 페이지에서 범위가 어긋나 보이지 않도록 브랜드·비교·지역 표가 모두 이 함수를 씁니다.
+    """
+    no_n = st.get("no_premium_n", st.get("no_premium", 0))
+    if not st.get("prem_max"):
+        return "없음 (무권리)"
+    if no_n:
+        return f"없음 (무권리) ~ {fmt_manwon(st['prem_max'])}"
+    return range_label(st["prem_min"], st["prem_max"])
+
+
+def hub_range(st: dict) -> str:
+    """지역·구 허브용 권리금 범위 — 무권리 점포는 '무권리 N곳' 태그와 FAQ에서 따로 밝히므로 금액 범위만 적습니다."""
+    return range_label(st["prem_min"], st["prem_max"]) if st.get("prem_max") else "무권리(0원)"
 
 
 def deposit_of(L: dict) -> int:
@@ -1356,7 +1384,8 @@ def hub_stats(items: list) -> dict:
     """지역 허브 시세 통계 — 모두 listings.json 원본 값으로만 계산합니다."""
     n = len(items)
     costs = [L["initial_cost"]["total_manwon"] for L in items]
-    prems = [premium_of(L) for L in items if premium_of(L) > 0]
+    prems_all = [premium_of(L) for L in items]
+    prems = [p for p in prems_all if p > 0]
     deposits = [deposit_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
     profits = [L["profit"]["avg_manwon"] for L in items]
@@ -1369,8 +1398,9 @@ def hub_stats(items: list) -> dict:
     return {
         "n": n,
         "cost_min": min(costs), "cost_max": max(costs), "cost_med": median_int(costs),
-        "prem_med": median_int(prems), "prem_min": min(prems) if prems else 0,
+        "prem_med": median_int(prems_all), "prem_min": min(prems) if prems else 0,
         "prem_max": max(prems) if prems else 0,
+        "no_premium_n": len(prems_all) - len(prems),
         "deposit_med": median_int(deposits),
         "sales_med": median_int(sales),
         "profit_med": median_int(profits),
@@ -1959,7 +1989,7 @@ def sise_block_html(brand: str, items: list, as_of: str) -> str:
     if st["show_iqr"]:
         rows.append(("권리금 중간 50% 구간", range_label(st["prem_lo"], st["prem_hi"])))
     rows += [
-        ("권리금 범위", range_label(st["prem_min"], st["prem_max"])),
+        ("권리금 범위", prem_range(st)),
         ("월 평균 매출 중앙값", fmt_manwon(st["sales_med"])),
         ("예상 순수익 중앙값", f"월 약 {fmt_manwon(st['profit_med'])}"),
     ]
@@ -1973,10 +2003,14 @@ def sise_block_html(brand: str, items: list, as_of: str) -> str:
         group = [L for L in items if L["region"] == region]
         region_rows.append(
             f'<tr><th scope="row">{esc(region)}</th><td>{len(group)}곳</td>'
-            f'<td>{esc(fmt_manwon(median_int([premium_of(L) for L in group if premium_of(L) > 0])))}</td>'
+            f'<td>{esc(fmt_manwon(median_int([premium_of(L) for L in group])))}</td>'
             f'<td>{esc(fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in group])))}</td></tr>'
         )
     region_table = "".join(region_rows)
+    no_prem_note = ""
+    if st.get("no_premium_n"):
+        no_prem_note = (f" 권리금이 0원인 무권리 매장 {st['no_premium_n']}곳은 중앙값 계산에 0원으로 포함했고, "
+                        "범위·중간 50% 구간은 권리금이 있는 매장만으로 계산했습니다.")
 
     return f"""
   <section class="sx-sise" aria-labelledby="siseTitle">
@@ -2000,7 +2034,7 @@ def sise_block_html(brand: str, items: list, as_of: str) -> str:
           <tbody>{region_table}</tbody>
         </table>
       </div>
-      <p class="sx-note">지역별 값은 그 지역에 공개된 매장만 모아 계산했고, 1곳뿐인 지역은 그 매장의 값입니다. 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 순수익에 반영되지 않았을 수 있습니다.</p>{ftc}
+      <p class="sx-note">지역별 값은 그 지역에 공개된 매장만 모아 계산했고, 1곳뿐인 지역은 그 매장의 값입니다. 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 순수익에 반영되지 않았을 수 있습니다.{no_prem_note}</p>{ftc}
     </div>
   </section>
 """
@@ -2048,22 +2082,22 @@ def payback_calculator_html(brand: str, cost_med: int, profit_med: int) -> str:
         <div class="sx-calc-copy">
           <p class="sx-sise-eyebrow">PAYBACK</p>
           <h2 id="calcTitle">초기 인수 비용 회수 기간 계산기</h2>
-          <p class="sx-calc-lead">{esc(brand)} 공개 매장의 중앙값을 채워 두었습니다. 인수 예정 금액으로 바꿔 보세요.</p>
+          <p class="sx-calc-lead">{esc(brand)} 공개 매장의 권리금 중앙값을 채워 두었습니다. 인수 예정 금액으로 바꿔 보세요.</p>
         </div>
         <div class="sx-calc-body">
           <div class="sx-calc-fields">
-            <label for="calcCost"><span>초기 인수 비용 (만 원)</span>
+            <label for="calcCost"><span>인수 예정 금액 (만 원)</span>
               <input id="calcCost" name="calcCost" type="number" inputmode="numeric" min="0" step="100" value="{cost_med}" /></label>
             <label for="calcProfit"><span>예상 월 순수익 (만 원)</span>
               <input id="calcProfit" name="calcProfit" type="number" inputmode="numeric" min="0" step="10" value="{profit_med}" /></label>
           </div>
           <div class="sx-calc-result" role="status" aria-live="polite">
-            <span>초기 인수 비용 ÷ 예상 월 순수익</span>
+            <span>인수 예정 금액 ÷ 예상 월 순수익</span>
             <b id="calcOut">{esc(out)}</b>
             <em id="calcSub">{esc(sub)}</em>
           </div>
         </div>
-        <p class="sx-calc-note">산정 전제 — 초기 인수 비용을 예상 월 순수익으로 나눠 올림한 값입니다. 본사 로열티·가맹비·교육비처럼 점주 자료에 없는 비용과 인력 운영 방식에 따라 실제 회수 기간은 달라질 수 있습니다. 매출·비용은 {esc(MANAGER)}이 현장 실사에서 점주 제시 자료로 확인한 값입니다.</p>
+        <p class="sx-calc-note">산정 전제 — 인수 예정 금액을 예상 월 순수익으로 나눠 올림한 값입니다. 본사 로열티·가맹비·교육비처럼 점주 자료에 없는 비용과 인력 운영 방식에 따라 실제 회수 기간은 달라질 수 있습니다. 매출·비용은 {esc(MANAGER)}이 현장 실사에서 점주 제시 자료로 확인한 값입니다.</p>
       </div>
     </div>
   </section>
@@ -2214,7 +2248,6 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
 def brand_snapshot_text(brand: str, items: list, as_of: str) -> str:
     """브랜드 페이지 상단·비교표 위에 쓰는 한 문단 요약 — listings.json 값만으로 만듭니다."""
     st = brand_stats(items)
-    prems_all = [premium_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
     cheap = min(items, key=lambda L: premium_of(L))
     pricey = max(items, key=lambda L: premium_of(L))
@@ -2227,9 +2260,9 @@ def brand_snapshot_text(brand: str, items: list, as_of: str) -> str:
     if mix:
         parts.append(f"공개 매장의 규모는 {mix}입니다.")
     parts.append(
-        f"권리금은 {range_label(min(prems_all), max(prems_all))}이고 중앙값은 {fmt_manwon(st['prem_med'])}입니다. "
+        f"권리금은 {prem_range(st)}이고 중앙값은 {fmt_manwon(st['prem_med'])}입니다. "
         f"월 평균 매출 중앙값은 {fmt_manwon(st['sales_med'])}, 예상 순수익 중앙값은 월 약 {fmt_manwon(st['profit_med'])}이고, "
-        f"이 두 중앙값으로 계산한 회수 기간은 {payback_label(st['cost_med'], st['profit_med'])}입니다."
+        f"권리금 중앙값을 예상 순수익 중앙값으로 나눈 회수 기간은 {payback_label(st['prem_med'], st['profit_med'])}입니다."
     )
     if st["n"] > 1:
         parts.append(
@@ -2299,7 +2332,6 @@ def brand_faqs(brand: str, items: list, as_of: str) -> list:
     """
     st = brand_stats(items)
     n = st["n"]
-    prems = [premium_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
     districts = unique([L.get("district", "") for L in items])
     district_text = ", ".join(districts[:8]) + (" 등" if len(districts) > 8 else "")
@@ -2317,7 +2349,7 @@ def brand_faqs(brand: str, items: list, as_of: str) -> list:
     return [
         (f"{brand} 양도 시세는 어느 정도인가요?", sise),
         (f"{brand} 양도양수 권리금은 얼마인가요?",
-         f"지금 공개된 {brand} 매장은 {n}곳이고, 권리금은 {range_label(min(prems), max(prems))}입니다. "
+         f"지금 공개된 {brand} 매장은 {n}곳이고, 권리금은 {prem_range(st)}입니다. "
          f"같은 브랜드라도 매장 규모·상권·시설 상태에 따라 달라지며, 매장별 권리금은 각 점포 상세 페이지에서 확인할 수 있습니다. "
          f"임대 조건과 항목별 지출은 희망 조건을 한 번 남기면 바로 확인하실 수 있습니다."),
         (f"{brand} 매장은 어느 지역에 있나요?",
@@ -2370,8 +2402,8 @@ def brand_faqs_extra(brand: str, items: list, st: dict) -> list:
 
     out.append((
         f"{brand} 매장은 회수 기간이 얼마나 걸리나요?",
-        f"{count_phrase(n)}의 권리금 중앙값 {fmt_manwon(st['cost_med'])}과 예상 순수익 중앙값 월 약 {fmt_manwon(st['profit_med'])}으로 "
-        f"계산하면 {payback_label(st['cost_med'], st['profit_med'])}입니다. "
+        f"{count_phrase(n)}의 권리금 중앙값 {fmt_manwon(st['prem_med'])}을 예상 순수익 중앙값 월 약 {fmt_manwon(st['profit_med'])}으로 "
+        f"나눈 회수 기간은 {payback_label(st['prem_med'], st['profit_med'])}입니다. "
         f"이 값은 권리금을 예상 순수익으로 나눠 올림한 것이고, 본사 로열티·가맹비와 인력 운영 방식에 따라 실제 기간은 달라집니다. "
         f"매장별 금액은 위 계산기에 넣어 직접 확인할 수 있습니다.",
     ))
@@ -2384,7 +2416,7 @@ def brand_faqs_extra(brand: str, items: list, st: dict) -> list:
             f"{brand} 신규 창업 비용과 양도 비용은 어떻게 다른가요?",
             f"공정거래위원회 정보공개서({year}년 실적)에 적힌 {brand} 창업비용 합계는 {fee_text} {fmt_thousand(cost)}이고, "
             f"임대 조건과 권리금은 이 합계에 들어 있지 않습니다. "
-            f"이 페이지의 양도 매장 권리금은 {range_label(st['cost_min'], st['cost_max'])}으로, 두 금액은 담는 항목이 달라 그대로 비교할 수 없습니다. "
+            f"이 페이지의 양도 매장 권리금은 {prem_range(st)}으로, 두 금액은 담는 항목이 달라 그대로 비교할 수 없습니다. "
             f"신규 창업은 매출이 0에서 시작하고, 양도는 이미 영업 중인 매장의 권리금을 인수하는 방식이라는 차이가 있습니다.",
         ))
 
@@ -2434,7 +2466,7 @@ def store_card(L: dict) -> str:
 
 
 def brand_card(brand: str, items: list) -> str:
-    prems = [premium_of(L) for L in items]
+    card_stats = brand_stats(items)
     areas = unique([L.get("district", "") for L in items])
     photo = card_photo(brand, "sx-card-photo sx-brand-photo")
     if photo:
@@ -2452,7 +2484,7 @@ def brand_card(brand: str, items: list) -> str:
           <h3>{esc(brand)} 양도양수</h3>
           <p>{esc(', '.join(areas[:4]))} 실사 매장</p>
           <dl>
-            <div><dt>권리금</dt><dd>{esc(range_label(min(prems), max(prems)))}</dd></div>
+            <div><dt>권리금</dt><dd>{esc(prem_range(card_stats))}</dd></div>
           </dl>
           <span class="sx-store-more">매장 보기 →</span>
           {body_close}
@@ -2519,7 +2551,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     size_text = f"규모 {size_text}" if size_text else ""
     description = (
         f"{brand}{('(' + note + ')') if note else ''} 양도양수 시세·비용 — 실사 매장 {n}곳. "
-        f"권리금 {range_label(st['prem_min'], st['prem_max'])}(중앙값 {fmt_manwon(st['prem_med'])}), "
+        f"권리금 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}), "
         f"예상 순수익 월 약 {fmt_manwon(st['profit_med'])}. {size_text} · {as_of} 기준."
     )
     keywords = ",".join(unique(
@@ -2619,16 +2651,16 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
       <div class="sx-facts">
         <div class="sx-fact"><span>등록 매장</span><b class="gold">{n}곳</b></div>
         <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(st['prem_med']))}</b></div>
-        <div class="sx-fact"><span>권리금 범위</span><b>{esc(range_label(st['prem_min'], st['prem_max']))}</b></div>
+        <div class="sx-fact"><span>권리금 범위</span><b>{esc(prem_range(st))}</b></div>
         <div class="sx-fact"><span>월 평균 매출</span><b>{esc(range_label(min(sales), max(sales)))}</b></div>
         <div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(st['profit_med']))}</b></div>
-        <div class="sx-fact"><span>회수 기간(중앙값 기준)</span><b>{esc(payback_label(st['cost_med'], st['profit_med']))}</b></div>
+        <div class="sx-fact"><span>회수 기간(권리금 중앙값 기준)</span><b>{esc(payback_label(st['prem_med'], st['profit_med']))}</b></div>
       </div>
     </div>
   </section>
 {photo_band(brand)}
 {sise_block_html(brand, items, as_of)}
-{payback_calculator_html(brand, st['cost_med'], st['profit_med'])}
+{payback_calculator_html(brand, st['prem_med'], st['profit_med'])}
   <div class="wrap sx-body">
     <div class="sx-main">
       <h2>{esc(brand)} 매장 {n}곳 한눈에</h2>
@@ -2880,19 +2912,25 @@ def compare_pairs(groups: dict) -> list:
 
 
 def compare_metrics(items: list) -> dict:
-    costs = [premium_of(L) for L in items]
+    prems = [premium_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
     profits = [L["profit"]["avg_manwon"] for L in items]
-    cost_med, profit_med = median_int(costs), median_int(profits)
+    prem_med, profit_med = median_int(prems), median_int(profits)
+    prems_pos = [p for p in prems if p > 0]
+    st = {
+        "prem_min": min(prems_pos) if prems_pos else 0,
+        "prem_max": max(prems_pos) if prems_pos else 0,
+        "no_premium_n": len(prems) - len(prems_pos),
+    }
     return {
         "n": len(items),
-        "cost": range_label(min(costs), max(costs)),
+        "cost": prem_range(st),
         "sales": range_label(min(sales), max(sales)),
         "profit": range_label(min(profits), max(profits)),
-        "prem_med": median_int([premium_of(L) for L in items if premium_of(L) > 0]),
-        "cost_med": cost_med,
+        "prem_med": prem_med,
+        "cost_med": median_int([L["initial_cost"]["total_manwon"] for L in items]),
         "profit_med": profit_med,
-        "payback": payback_label(cost_med, profit_med),
+        "payback": payback_label(prem_med, profit_med),
         "category": items[0]["category"],
         "regions": unique([L["region"] for L in items]),
     }
@@ -3258,11 +3296,13 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
         brand_sentence = f"브랜드는 {top_brand} 하나입니다"
     else:
         brand_sentence = f"브랜드는 {brand_text} 모두 {len(st['brands'])}개입니다"
-    if st["prem_min"] == st["prem_max"]:
-        prem_sentence = f"권리금은 {fmt_manwon(st['prem_med'])}으로 같고"
+    if st["prem_min"] == st["prem_max"] and not st.get("no_premium"):
+        prem_sentence = f"권리금은 {fmt_manwon(st['prem_med'])}으로 같습니다."
     else:
         prem_sentence = (f"권리금은 {range_label(st['prem_min'], st['prem_max'])}"
-                         f"(중앙값 {fmt_manwon(st['prem_med'])})이고")
+                         f"(중앙값 {fmt_manwon(st['prem_med'])})입니다.")
+        if st.get("no_premium"):
+            prem_sentence += f" 이 가운데 {st['no_premium']}곳은 권리금이 0원인 무권리 점포입니다."
     if cheapest["code"] == dearest["code"]:
         compare_sentence = "공개 점포가 이 한 곳이라 지역 안에서 금액을 나눠 비교하기는 어렵습니다. 인근 구·시까지 넓히면 비교할 수 있는 점포가 늘어납니다."
     else:
@@ -3275,7 +3315,7 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
          f"{category_text}. {brand_sentence}. "
          f"지점명과 상세 위치는 점주 보호를 위해 공개하지 않고 상담에서 안내합니다."),
         (f"{name} 점포의 권리금은 얼마인가요?",
-         f"공개 {n}곳의 {prem_sentence}입니다. "
+         f"공개 {n}곳의 {prem_sentence} "
          f"권리금은 매장 시설과 영업 기반을 넘겨받는 값이고, 금액은 점주 제시 자료 기준입니다. "
          f"임대 조건과 항목별 지출은 연락처를 남기면 상세 내역에서 확인할 수 있습니다."),
         (f"{name}에서 권리금이 가장 낮은 점포는 어디인가요?",
@@ -3291,7 +3331,7 @@ def hub_faqs(name: str, items: list, st: dict, scope_label: str) -> list:
         faqs.append((
             f"{name} {cat} 창업은 얼마나 드나요?",
             f"{name} 공개 점포 가운데 {cat}는 {len(cat_items)}곳입니다. "
-            f"권리금은 {range_label(cat_stats['prem_min'], cat_stats['prem_max'])}(중앙값 {fmt_manwon(cat_stats['prem_med'])})입니다. "
+            f"권리금은 {prem_range(cat_stats)}(중앙값 {fmt_manwon(cat_stats['prem_med'])})입니다. "
             f"예상 순수익 중앙값은 월 약 {fmt_manwon(cat_stats['profit_med'])}이며, 본사 로열티·가맹비는 점주 자료에 따라 달라질 수 있습니다."
         ))
     if st["no_premium"]:
@@ -3340,7 +3380,7 @@ def region_facts_html(st: dict, extra_tag: str = "") -> str:
         f'<div class="sx-fact"><span>권리금 범위</span><b>{esc(range_label(st["prem_min"], st["prem_max"]))}</b></div>'
         f'<div class="sx-fact"><span>브랜드</span><b>{len(st["brands"])}개</b></div>'
         f'<div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(st["profit_med"]))}</b></div>'
-        f'<div class="sx-fact"><span>회수 기간(중앙값 기준)</span><b>{esc(payback_label(st["cost_med"], st["profit_med"]))}</b></div>'
+        f'<div class="sx-fact"><span>회수 기간(권리금 중앙값 기준)</span><b>{esc(payback_label(st["prem_med"], st["profit_med"]))}</b></div>'
         f'</div>'
     )
 
@@ -3374,7 +3414,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
              + ("·구별 현황" if has_units_title else "") + " | 에이피파트너")
     description = (
         f"{region}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
-        f"권리금은 {range_label(st['prem_min'], st['prem_max'])}(중앙값 {fmt_manwon(st['prem_med'])}). "
+        f"권리금은 {hub_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}). "
         f"{as_of} 기준 구·시별 점포 수와 시세, 업종·브랜드 분포를 정리했습니다."
     )
     keywords = ",".join(hub_keywords(region, items, st))
@@ -3422,7 +3462,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
                 f'<tr><th scope="row"><a href="{href}">{esc(label)}</a></th>'
                 f'<td data-label="점포">{ust["n"]}곳</td>'
                 f'<td data-label="권리금 중앙값">{esc(fmt_manwon(ust["prem_med"]))}</td>'
-                f'<td data-label="권리금 범위">{esc(range_label(ust["prem_min"], ust["prem_max"]))}</td>'
+                f'<td data-label="권리금 범위">{esc(prem_range(ust))}</td>'
                 f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(ust["profit_med"]))}</td></tr>'
             )
         units_table = (
@@ -3446,7 +3486,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
             f'<tr><th scope="row"><a href="../brands/{esc(slug_for(brand))}.html">{esc(brand)}</a></th>'
             f'<td data-label="점포">{bst["n"]}곳</td>'
             f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
-            f'<td data-label="권리금 범위">{esc(range_label(bst["prem_min"], bst["prem_max"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(bst))}</td>'
             f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td></tr>'
         )
     brand_table = (
@@ -3486,7 +3526,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
       <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(region)}</p>
       <h1>{esc(region)} 양도양수 창업<br /><em>실사 점포 {n}곳{esc(' · 구·시별 시세' if has_units else ' 시세')}</em></h1>
       <p class="sx-lead">{esc(full)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳을 한 페이지에 모았습니다.
-        권리금은 {esc(range_label(st['prem_min'], st['prem_max']))}(중앙값 {esc(fmt_manwon(st['prem_med']))})입니다.
+        권리금은 {esc(hub_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']))})입니다.
         지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
       {trust_strip_html(total, as_of)}
       {region_facts_html(st)}
@@ -3548,7 +3588,7 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
     title = f"{label} 양도양수 창업 — 실사 점포 {n}곳 권리금 시세 | 에이피파트너"
     description = (
         f"{label}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
-        f"권리금은 {range_label(st['prem_min'], st['prem_max'])}(중앙값 {fmt_manwon(st['prem_med'])})입니다. {as_of} 기준입니다."
+        f"권리금은 {hub_range(st)}(중앙값 {fmt_manwon(st['prem_med'])})입니다. {as_of} 기준입니다."
     )
     keywords = ",".join(hub_keywords(label, items, st))
     faqs = hub_faqs(label, items, st, region)
@@ -3699,7 +3739,7 @@ def build_region_index(rgs: list, brand_links: list, as_of: str, total: int,
             f'<td data-label="점포">{st["n"]}곳</td>'
             f'<td data-label="브랜드">{len(st["brands"])}개</td>'
             f'<td data-label="권리금 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
-            f'<td data-label="권리금 범위">{esc(range_label(st["prem_min"], st["prem_max"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(hub_range(st))}</td>'
             f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(st["profit_med"]))}</td></tr>'
         )
     table = (
@@ -3902,6 +3942,7 @@ def area_stats(items: list) -> dict:
 
 
 def area_premium_range(st: dict) -> str:
+    """지역+브랜드 페이지의 권리금 범위 — 무권리 점포는 바로 뒤 문장에서 따로 설명하므로 여기선 금액 범위만 적습니다."""
     return range_label(st["prem_min"], st["prem_max"]) if st["prem_max"] else "무권리(0원)"
 
 
@@ -4422,7 +4463,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         url = f"{BASE_URL}/brands/{slug_for(brand)}.html"
         title = f"{brand} 양도양수 매물·창업비용 시세 {st['n']}곳 | 에이피파트너"
         desc = (
-            f"{brand} 양도양수 실사 매장 {st['n']}곳. 권리금 {range_label(st['prem_min'], st['prem_max'])}"
+            f"{brand} 양도양수 실사 매장 {st['n']}곳. 권리금 {prem_range(st)}"
             f"(중앙값 {fmt_manwon(st['prem_med'])}). "
             f"{rss_amount_label('월 매출 중앙값', st['sales_med'])} · "
             f"{rss_amount_label('월 순수익 중앙값(예상)', st['profit_med'])}. "
@@ -4440,7 +4481,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         title = f"{rg['region']} 프랜차이즈 양도양수 창업 — 실사 점포 {st['n']}곳 시세 | 에이피파트너"
         desc = (
             f"{rg['region']}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {st['n']}곳. "
-            f"권리금 {range_label(st['prem_min'], st['prem_max'])} · "
+            f"권리금 {hub_range(st)} · "
             f"{rss_amount_label('월 매출 중앙값', st['sales_med'])}. "
             f"{brand_names} 등 브랜드·구별 시세를 정리했습니다."
         )
@@ -4455,7 +4496,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         title = f"{a['label']} {a['brand']} 양도양수 매물 {st['n']}곳 | 에이피파트너"
         desc = (
             f"{a['label']}에서 현장 실사를 마친 {a['brand']} 양도양수 점포 {st['n']}곳. "
-            f"권리금 {range_label(st['prem_min'], st['prem_max'])} · "
+            f"권리금 {hub_range(st)} · "
             f"{rss_amount_label('월 매출', st['sales_med'])}. "
             f"같은 상권·브랜드 매장을 권리금 기준으로 나란히 비교할 수 있습니다."
         )
@@ -4733,7 +4774,8 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"## 브랜드별 시세 요약 ({updated_at} 기준 · 에이피파트너 공개 실사 매물 {total}곳)",
         "",
         "브랜드별 공개 매장 수와 권리금의 중앙값·범위입니다. "
-        "중앙값은 그 브랜드 공개 점포를 순서대로 놓았을 때 가운데 값이고, 범위는 가장 낮은 값과 가장 높은 값입니다. "
+        "중앙값은 그 브랜드 공개 점포를 순서대로 놓았을 때 가운데 값이고(무권리 매장은 0원으로 포함), "
+        "범위는 권리금이 있는 점포의 가장 낮은 값과 가장 높은 값입니다. "
         "브랜드 전체 평균이 아니며, 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 반영되지 않았습니다.",
         "",
         "| 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 |",
@@ -4741,10 +4783,9 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
     ]
     for brand, items in groups.items():
         st = brand_stats(items)
-        prems = [premium_of(L) for L in items if premium_of(L) > 0]
         out.append(
             f"| {brand} | {st['n']}곳 | {fmt_manwon(st['prem_med'])} | "
-            f"{range_label(min(prems), max(prems))} | "
+            f"{prem_range(st)} | "
             f"월 약 {fmt_manwon(st['profit_med'])} |"
         )
     out += [
@@ -4767,7 +4808,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         rst = hub_stats(rg["items"])
         out.append(
             f"| {rg['region']} | {rst['n']}곳 | {len(rst['brands'])}개 | {fmt_manwon(rst['prem_med'])} | "
-            f"{range_label(rst['prem_min'], rst['prem_max'])} | "
+            f"{hub_range(rst)} | "
             f"월 약 {fmt_manwon(rst['profit_med'])} | {BASE_URL}/regions/{rg['slug']}.html |"
         )
     out += ["", f"- [지역별 보기 전체]({BASE_URL}/regions/index.html): 시·도·구·시 허브 색인", ""]
@@ -4853,21 +4894,20 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
 
     out += [f"## 공개 점포가 있는 브랜드 {len(groups)}개", ""]
     for brand, items in groups.items():
-        costs = [L["initial_cost"]["total_manwon"] for L in items]
         st = brand_stats(items)
         out.append(
             f"- [{brand}]({BASE_URL}/brands/{slug_for(brand)}.html) — {items[0]['category']} · "
             f"{len(items)}곳 · 권리금 중앙값 {fmt_manwon(st['prem_med'])} · "
-            f"초기 인수 비용 {range_label(min(costs), max(costs))} · 예상 순수익 중앙값 월 약 {fmt_manwon(st['profit_med'])}"
+            f"권리금 {prem_range(st)} · 예상 순수익 중앙값 월 약 {fmt_manwon(st['profit_med'])}"
         )
     out += [f"## 브랜드 비교 {len(compare_pairs(groups))}개", "",
-            "두 브랜드의 점포 수·초기 인수 비용·권리금 중앙값·월 매출·예상 순수익 범위와 회수 기간을 비교합니다. "
+            "두 브랜드의 점포 수·권리금 범위·권리금 중앙값·월 매출·예상 순수익 범위와 회수 기간을 비교합니다. "
             "범위는 각 브랜드 공개 점포의 가장 낮은 값과 가장 높은 값이며, 브랜드 전체 평균이 아닙니다.", ""]
     for x, y in compare_pairs(groups):
         mx, my = compare_metrics(groups[x]), compare_metrics(groups[y])
         out.append(
             f"- [{x} vs {y}]({BASE_URL}/brands/{compare_slug(x, y)}.html) — 공개 {mx['n']}곳 vs {my['n']}곳 · "
-            f"초기 인수 비용 {mx['cost']} / {my['cost']} · 예상 월 순수익 {mx['profit']} / {my['profit']} · "
+            f"권리금 {mx['cost']} / {my['cost']} · 예상 월 순수익 {mx['profit']} / {my['profit']} · "
             f"회수 기간 {mx['payback']} / {my['payback']}"
         )
     out += [""]
