@@ -88,7 +88,8 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120627 — 지역+브랜드 전용 페이지(areas/) 40곳 신설 · 사이트맵·브랜드/지역 허브 안내 링크 추가 · 캐시 갱신
 # 2026120641 — AP-154 투썸플레이스 서울 영등포구(권리금 1억 7,000만 원 · 대형 매장 · 월매출 6,800만) 등록(151→152곳) · 캐시 갱신
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
-ASSET_VERSION = "2026120920"
+# 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
+ASSET_VERSION = "2026121110"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -731,6 +732,10 @@ def brand_brief(brand: str) -> dict | None:
     return BRAND_BRIEFS.get(brand)
 
 GUIDE_BY_SLUG = {B["slug"]: B for B in GUIDE_BRANDS}
+
+# 지금은 공개 점포가 0곳이지만 진행 중이던 매물이 거래완료로 내려간 브랜드.
+# main() 이 채우고, "최근 거래 완료된 브랜드" 페이지·브랜드 색인에 함께 싣습니다.
+SOLD_OUT_BRANDS: list[dict] = []
 
 # ---------------------------------------------------------------- 브랜드 비교
 # 양쪽 공개 점포 수·비용·매출·순수익 범위를 나란히 놓을 쌍과, 그 쌍을 만들 최소 점포 수.
@@ -1667,7 +1672,7 @@ def group_by_brand(listings: list) -> dict:
 
 # ---------------------------------------------------------------- layout
 def page_head(title: str, description: str, keywords: str, canonical: str,
-              extra_ld: dict | list | None = None) -> str:
+              extra_ld: dict | list | None = None, robots: str = "index,follow") -> str:
     ld = ""
     if extra_ld:
         blocks = extra_ld if isinstance(extra_ld, list) else [extra_ld]
@@ -1686,7 +1691,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}" />
 <meta name="keywords" content="{esc(keywords)}" />
-<meta name="robots" content="index,follow" />
+<meta name="robots" content="{esc(robots)}" />
 <link rel="canonical" href="{esc(canonical)}" />
 <meta name="theme-color" content="#0F1F38" />
 <meta name="application-name" content="AP파트너" />
@@ -2238,6 +2243,276 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
 </main>
 """
     html_out += page_foot(brand_links)
+    return html_out
+
+
+# ---------------------------------------------------------------- 거래완료 매물
+# 2026-12-11 — 거래가 끝난 매물(AP-001 종로구 메가커피 · AP-005 서초구 우지커피)이
+# 404로 죽으면 블로그·유튜브·스레드에 이미 나간 링크로 들어온 손님이 빈 화면을 봅니다.
+# 목록·통계·사이트맵에는 live 매물만 싣고, closed 매물은 '거래완료 안내 + 같은 브랜드·지역의
+# 진행 중인 매물 + 맞춤 상담' 페이지로 남깁니다. (특정 매물에 맞춘 코드가 아니라 status 기준)
+def load_closed_listings() -> list:
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    items = [L for L in data.get("listings", []) if str(L.get("status", "")) == "closed"]
+    items.sort(key=lambda L: str(L.get("code", "")))
+    return items
+
+
+def closed_reco(live: list, L: dict | None, limit: int = 4) -> list:
+    """거래완료 매물 대신 보여 줄 진행 중인 매물 — 같은 브랜드 → 같은 구 → 같은 시·도 순.
+    같은 브랜드 안에서도 가까운 지역(같은 구 → 같은 시·도)을 앞에 놓습니다."""
+    out: list[tuple[dict, str]] = []
+    seen: set[str] = set()
+
+    def near_rank(S: dict) -> tuple:
+        if not L:
+            return (2, str(S.get("code", "")))
+        if S.get("district") and S.get("district") == L.get("district"):
+            return (0, str(S.get("code", "")))
+        if S.get("region") == L.get("region"):
+            return (1, str(S.get("code", "")))
+        return (2, str(S.get("code", "")))
+
+    def take(pool: list, why: str) -> None:
+        for S in sorted(pool, key=near_rank):
+            if len(out) >= limit:
+                return
+            if S["id"] in seen:
+                continue
+            seen.add(S["id"])
+            out.append((S, why))
+
+    if L:
+        take([S for S in live if S.get("brand") == L.get("brand")], "같은 브랜드")
+        take([S for S in live if L.get("district") and S.get("district") == L.get("district")], "같은 지역")
+        take([S for S in live if S.get("region") == L.get("region")], "같은 지역")
+    take(live, "비슷한 조건")
+    return out[:limit]
+
+
+def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, total: int) -> str:
+    """거래완료 매물의 점포 상세 — 금액·조건은 빗기고 대체 매물과 상담으로 잇습니다."""
+    code = L["code"]
+    brand = L["brand"]
+    area = L["area"]
+    category = L.get("category", "")
+    slug = slug_for(brand)
+    canonical = f"{BASE_URL}/stores/{code.lower()}.html"
+
+    title = f"{brand} {area_short(area)} 매장 거래 완료 안내 | 에이피파트너"
+    description = (
+        f"{area} {brand} 매장은 거래가 완료되었습니다. 같은 브랜드·지역에서 지금 인수할 수 있는 "
+        f"매장 {len(recs)}곳과 맞춤 상담 절차를 안내합니다. {MANAGER} {PHONE}."
+    )
+    keywords = ",".join(unique([
+        f"{brand} 양도양수", f"{brand} 매장", f"{L['region']} {category} 양도양수", code,
+    ]))
+
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "브랜드별 보기", "item": f"{BASE_URL}/brands/index.html"},
+            {"@type": "ListItem", "position": 3, "name": f"{brand} 양도양수", "item": f"{BASE_URL}/brands/{slug}.html"},
+            {"@type": "ListItem", "position": 4, "name": f"No. {code} {area}", "item": canonical},
+        ],
+    }
+
+    if recs:
+        cards = "".join(store_card(S) for S, _why in recs)
+        reco_section = (
+            f'<h2>지금 진행 중인 매장 <span class="sx-count">{len(recs)}곳</span></h2>\n'
+            f'      <p class="sx-para">같은 브랜드({esc(brand)})와 가까운 지역 순으로 골랐습니다. 카드를 누르면 그 매장의 상세 안내로 이동합니다.</p>\n'
+            f'      <div class="sx-card-grid">{cards}</div>'
+        )
+    else:
+        reco_section = (
+            '<h2>지금 진행 중인 매장</h2>\n'
+            f'      <p class="sx-para">지금은 {esc(brand)}·{esc(area_short(area))}에 진행 중인 매장이 없습니다. '
+            '조건을 남겨 주시면 비슷한 매장이 들어오는 대로 먼저 안내드립니다.</p>\n'
+            '      <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a></p>'
+        )
+
+    html_out = page_head(title, description, keywords, canonical, ld)
+    html_out += crumbs([
+        ("홈", "../index.html"),
+        ("브랜드별 보기", "../brands/index.html"),
+        (f"{brand} 양도양수", f"../brands/{slug}.html"),
+        (f"No. {code}", None),
+    ])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>STORE DETAIL · NO. {esc(code)}</p>
+      <h1>{esc(brand)} · {esc(area)}<br /><em>거래가 완료된 매장입니다</em></h1>
+      <p class="sx-lead">이 매장은 새 점주님과 인수 절차가 마무리되어 거래가 완료되었습니다. 상세 수치와 조건은 더 이상 안내하지 않고, 지금 인수할 수 있는 비슷한 매장과 상담 연결을 안내합니다.</p>
+      <div class="sx-tags">
+        <span>거래 완료</span>
+        <span>{esc(L['region'])} · {esc(category)}</span>
+        <span>{esc(public_spec(L))}</span>
+        <span>상세 위치 비공개</span>
+      </div>
+      <div class="sx-facts">
+        <div class="sx-fact"><span>브랜드</span><b>{esc(brand)}</b></div>
+        <div class="sx-fact"><span>지역</span><b>{esc(area_short(area))}</b></div>
+        <div class="sx-fact"><span>업종</span><b>{esc(category)}</b></div>
+        <div class="sx-fact"><span>진행 중인 매장</span><b class="gold">{len(recs)}곳 안내</b></div>
+      </div>
+    </div>
+  </section>
+{photo_band(brand)}
+
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>거래 완료 안내</h2>
+      <p class="sx-para">블로그·유튜브·SNS에서 이 매장을 보고 들어오셨다면, 이 매장은 이미 새 점주님이 인수해 거래가 끝난 상태입니다. 같은 브랜드와 상권에서 지금 인수할 수 있는 매장을 아래에 정리했습니다.</p>
+      <p class="sx-note">거래가 완료된 매장은 금액·조건을 다시 표시하지 않습니다. 같은 상권의 새 매장이 들어오면 상담에서 먼저 안내드립니다.</p>
+
+      {reco_section}
+
+      <div class="sx-lock">
+        <p class="sx-lock-badge">맞춤 상담</p>
+        <h3>비슷한 조건 매물 맞춤 상담</h3>
+        <p>원하시는 지역·브랜드·예산을 알려 주시면, 지금 진행 중인 매장 중에서 조건에 맞는 곳을 추려 드립니다. 이 매장과 같은 상권의 매물이 들어오면 먼저 알려 드립니다.</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-gold btn-lg" href="../index.html#concierge">내 조건으로 매물 찾기</a>
+          <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담</a>
+        </div>
+        <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
+      </div>
+
+      <p class="sx-more"><a href="../brands/{esc(slug)}.html">{esc(brand)} 매장 전체 보기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+    </div>
+
+    <aside class="sx-side">
+      {contact_card(f'{brand} 비슷한 매장 상담', None)}
+    </aside>
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def sold_out_card(B: dict) -> str:
+    """브랜드 색인의 '최근 거래 완료' 카드."""
+    n = len(B["items"])
+    return f"""
+        <a class="sx-brand-card" href="../brands/{esc(B['slug'])}.html">
+          <div class="sx-brand-tags">
+            <span class="sx-store-code">{esc(B['category'])}</span>
+            <span class="sx-badge sx-badge-alert">거래 완료 {n}곳</span>
+          </div>
+          <h3>{esc(B['brand'])} 양도양수</h3>
+          <p>지금은 진행 중인 매장이 없고, 최근 거래가 마무리된 매장만 있습니다.</p>
+          <dl>
+            <div><dt>공개 점포</dt><dd>0곳</dd></div>
+            <div><dt>최근 거래 완료</dt><dd>{n}곳</dd></div>
+          </dl>
+          <span class="sx-store-more">안내 보기 →</span>
+        </a>"""
+
+
+def build_sold_out_brand_page(B: dict, live: list, store_links: list, as_of: str, total: int) -> str:
+    """진행 중인 매장이 하나도 없는 브랜드 — 빈 페이지·옛 매물이 남지 않게
+    '최근 거래 완료' 안내와 비슷한 브랜드 매장으로 채웁니다."""
+    brand = B["brand"]
+    slug = B["slug"]
+    category = B["category"]
+    items = B["items"]
+    canonical = f"{BASE_URL}/brands/{slug}.html"
+
+    title = f"{brand} 양도양수 · 진행 중인 매장 안내 | 에이피파트너"
+    description = (
+        f"{brand} 매장은 지금 진행 중인 공개 매물이 0곳입니다. 최근 거래가 마무리된 매장 "
+        f"{len(items)}곳의 안내와 비슷한 조건의 다른 브랜드 매장, 맞춤 상담 절차를 정리했습니다. "
+        f"{MANAGER} {PHONE}."
+    )
+    keywords = ",".join(unique([
+        f"{brand} 양도양수", f"{brand} 창업", f"{brand} 매장", f"{category} 창업",
+    ]))
+
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "브랜드별 보기", "item": f"{BASE_URL}/brands/index.html"},
+            {"@type": "ListItem", "position": 3, "name": f"{brand} 양도양수", "item": canonical},
+        ],
+    }
+
+    done_rows = "".join(
+        f'<li><a href="../stores/{esc(L["id"].lower())}.html"><b>No. {esc(L["code"])}</b> '
+        f'{esc(L["area"])} — 거래 완료 안내</a></li>'
+        for L in items
+    )
+    same_cat = [S for S in live if S.get("category") == category][:4]
+    if not same_cat:
+        same_cat = live[:4]
+    other_cards = "".join(store_card(S) for S in same_cat)
+
+    html_out = page_head(title, description, keywords, canonical, ld)
+    html_out += crumbs([
+        ("홈", "../index.html"),
+        ("브랜드별 보기", "../brands/index.html"),
+        (f"{brand} 양도양수", None),
+    ])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>BRAND · {esc(brand)}</p>
+      <h1>{esc(brand)} 양도양수<br /><em>지금은 진행 중인 매장이 없습니다</em></h1>
+      <p class="sx-lead">{esc(brand)}({esc(category)}) 매장은 최근 거래가 마무리되어 지금 공개된 매물이 0곳입니다. 대신 최근 거래 완료된 매장 안내와 비슷한 조건의 다른 브랜드 매장을 함께 보실 수 있습니다.</p>
+      <div class="sx-tags">
+        <span>{esc(category)}</span>
+        <span>진행 중인 매장 0곳</span>
+        <span>최근 거래 완료 {len(items)}곳</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>브랜드</span><b>{esc(brand)}</b></div>
+        <div class="sx-fact"><span>업종</span><b>{esc(category)}</b></div>
+        <div class="sx-fact"><span>진행 중인 매장</span><b class="gold">0곳</b></div>
+        <div class="sx-fact"><span>최근 거래 완료</span><b>{len(items)}곳</b></div>
+      </div>
+    </div>
+  </section>
+{photo_band(brand)}
+
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>최근 거래 완료된 {esc(brand)} 매장</h2>
+      <p class="sx-para">아래 매장은 이미 인수 절차가 끝나 거래가 완료되었습니다. 금액·조건은 표시하지 않고, 같은 상권의 다음 매장이 들어오면 상담에서 먼저 안내드립니다.</p>
+      <ul class="sx-list">{done_rows}</ul>
+
+      <h2>비슷한 조건의 다른 브랜드 매장 <span class="sx-count">{len(same_cat)}곳</span></h2>
+      <p class="sx-para">같은 업종({esc(category)})에서 지금 인수할 수 있는 매장입니다. 카드를 누르면 상세 안내로 이동합니다.</p>
+      <div class="sx-card-grid">{other_cards}</div>
+
+      <div class="sx-lock">
+        <p class="sx-lock-badge">맞춤 상담</p>
+        <h3>{esc(brand)} 매장 우선 안내</h3>
+        <p>원하시는 지역과 예산을 남겨 주시면, {esc(brand)} 매장이 들어오는 대로 먼저 알려 드리고 그 전까지 비슷한 조건의 매장을 추려 드립니다.</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-gold btn-lg" href="../index.html#concierge">내 조건으로 매물 찾기</a>
+          <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담</a>
+        </div>
+        <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
+      </div>
+
+      <p class="sx-more"><a href="index.html">브랜드별 보기 전체 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+    </div>
+
+    <aside class="sx-side">
+      {contact_card(f'{brand} 상담', None)}
+    </aside>
+  </div>
+</main>
+"""
+    html_out += page_foot(store_links)
     return html_out
 
 
@@ -3119,7 +3394,8 @@ def build_compare_page(a: str, items_a: list, b: str, items_b: list,
 # ---------------------------------------------------------------- index pages
 def build_brand_index(brand_links: list, groups: dict) -> str:
     guide_links = [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
-    total_pages = len(groups) + len(GUIDE_BRANDS)
+    sold_out = SOLD_OUT_BRANDS
+    total_pages = len(groups) + len(GUIDE_BRANDS) + len(sold_out)
     total_stores = sum(len(v) for v in groups.values())
     pairs = compare_pairs(groups)
     top3 = list(groups)[:3]
@@ -3127,26 +3403,36 @@ def build_brand_index(brand_links: list, groups: dict) -> str:
         f"브랜드별 보기 · {'·'.join(top3)} 등 {total_pages}개 브랜드 양도양수 창업 가이드 | 에이피파트너"
     )
     guide_names = ", ".join(B["brand"] for B in GUIDE_BRANDS)
+    sold_names = ", ".join(B["brand"] for B in sold_out)
     description = (
         f"프랜차이즈 양도양수 창업 브랜드별 페이지입니다. 현장 실사를 마친 {total_stores}곳을 "
         f"{len(groups)}개 브랜드로 나누어 초기 인수 비용·월 매출·예상 순수익을 비교합니다. "
         f"공개 점포가 없는 {guide_names} {len(GUIDE_BRANDS)}개 브랜드는 실사 체크포인트와 우선 알림을 안내합니다."
+        + (f" 최근 거래가 끝난 {sold_names} {len(sold_out)}개 브랜드는 대체 매장을 안내합니다." if sold_out else "")
     )
     keywords = ",".join(unique(
         [f"{b} 양도양수" for b in groups] + [f"{b} 창업" for b in groups]
         + [f"{B['brand']} 양도양수" for B in GUIDE_BRANDS]
         + [f"{B['brand']} 창업" for B in GUIDE_BRANDS]
+        + [f"{B['brand']} 양도양수" for B in sold_out]
         + ["프랜차이즈 양도양수", "카페 창업", "치킨 창업", "양도양수 창업"]
     ))
     canonical = f"{BASE_URL}/brands/index.html"
     cards = "".join(brand_card(b, items) for b, items in groups.items())
     guide_cards = "".join(guide_card(B) for B in GUIDE_BRANDS)
+    sold_cards = "".join(sold_out_card(B) for B in sold_out)
     compare_cards = "".join(compare_card(x, groups[x], y, groups[y]) for x, y in pairs)
     compare_section = (
         f'      <h2>브랜드 비교 <span class="sx-count">{len(pairs)}개</span></h2>\n'
         f'      <p class="sx-para">공개 점포가 4곳 이상인 브랜드 쌍은 점포 수·초기 인수 비용·월 매출·예상 순수익·회수 기간을 한 표에 나란히 놓았습니다. 점포가 2곳뿐인 브랜드는 그 사실을 페이지에 밝혔습니다. 범위와 산정 전제를 함께 보세요.</p>\n'
         f'      <div class="sx-brand-grid">{compare_cards}</div>'
         if pairs else ""
+    )
+    sold_section = (
+        f'      <h2>최근 거래가 끝난 브랜드 <span class="sx-count">{len(sold_out)}개</span></h2>\n'
+        f'      <p class="sx-para">최근까지 매장이 있었지만 지금은 거래가 마무리되어 진행 중인 매물이 0곳인 브랜드입니다. 그 브랜드의 최근 매장 안내와 같은 업종의 다른 매장을 함께 담았습니다.</p>\n'
+        f'      <div class="sx-brand-grid">{sold_cards}</div>'
+        if sold_out else ""
     )
     ld = {
         "@context": "https://schema.org",
@@ -3160,6 +3446,7 @@ def build_brand_index(brand_links: list, groups: dict) -> str:
             for i, (b, s) in enumerate(
                 [(b, slug_for(b) + ".html") for b in groups]
                 + [(B["brand"], B["slug"] + ".html") for B in GUIDE_BRANDS]
+                + [(B["brand"], B["slug"] + ".html") for B in sold_out]
             )
         ],
     }
@@ -3183,6 +3470,8 @@ def build_brand_index(brand_links: list, groups: dict) -> str:
       <h2>가이드 · 비공개 우선 알림 브랜드 <span class="sx-count">{len(GUIDE_BRANDS)}개</span></h2>
       <p class="sx-para">아래 브랜드는 지금 공개된 점포가 0곳입니다. 대신 브랜드별로 인수 전에 확인할 실사 항목을 정리했고, 조건을 남기면 비공개로 들어오는 점포를 먼저 알려 드립니다.</p>
       <div class="sx-brand-grid">{guide_cards}</div>
+
+{sold_section}
 
 {compare_section}
       <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a></p>
@@ -3881,8 +4170,12 @@ def area_slug(region: str, unit: str, brand: str) -> str:
     return "-".join(parts)
 
 
-def area_groups(listings: list) -> list:
-    """지역(시·도)+브랜드, 구·시+브랜드 조합 중 공개 점포가 2곳 이상인 것만."""
+def area_groups(listings: list, keep_slugs: set | None = None) -> list:
+    """지역(시·도)+브랜드, 구·시+브랜드 조합 중 공개 점포가 2곳 이상인 것만.
+
+    keep_slugs — 이미 배포된 페이지는 점포가 1곳으로 줄어도 지우지 않습니다
+    (색인된 주소가 404가 되지 않도록). 그 조합의 남은 점포로 내용을 다시 씁니다.
+    """
     buckets: dict[tuple, list] = {}
     for L in listings:
         region = str(L.get("region") or "").strip()
@@ -3896,16 +4189,17 @@ def area_groups(listings: list) -> list:
     order = {r: i for i, r in enumerate(REGION_ORDER)}
     out = []
     for key, items in buckets.items():
-        if len(items) < AREA_MIN_STORES:
-            continue
         region, brand = key[0], key[-1]
         unit = key[1] if len(key) == 3 else ""
+        slug = area_slug(region, unit, brand)
+        if len(items) < AREA_MIN_STORES and not (keep_slugs and slug in keep_slugs):
+            continue
         out.append({
             "region": region,
             "unit": unit,
             "brand": brand,
             "label": area_label(region, unit),
-            "slug": area_slug(region, unit, brand),
+            "slug": slug,
             "items": sorted(items, key=lambda L: (premium_of(L) == 0, premium_of(L), L.get("code", ""))),
         })
     out.sort(key=lambda g: (order.get(g["region"], 99), g["unit"] != "", g["label"], g["brand"]))
@@ -4259,7 +4553,7 @@ def build_area_index(areas: list, brand_links: list, rgs: list, as_of: str, tota
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>AREA × BRAND</p>
       <h1>지역+브랜드 점포 찾기<br /><em>{len(areas)}개 지역 · 브랜드 조합</em></h1>
-      <p class="sx-lead">공개 점포가 2곳 이상인 지역과 브랜드 조합만 모았습니다.
+      <p class="sx-lead">공개 점포가 있는 지역과 브랜드 조합을 모았습니다.
         '서울 메가커피'처럼 지역과 브랜드를 함께 고르면, 그 조건의 점포 카드와 권리금·매출 시세를 바로 볼 수 있습니다.</p>
       {trust_strip_html(total, as_of)}
       <div class="sx-facts sx-facts-four">
@@ -4954,7 +5248,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         out += [
             f"## 지역+브랜드 페이지 ({len(areas)}개 조합)",
             "",
-            "지역(시·도 또는 구·시)과 브랜드를 함께 고른 페이지입니다. 공개 점포가 2곳 이상인 조합만 만들었습니다. "
+            "지역(시·도 또는 구·시)과 브랜드를 함께 고른 페이지입니다. 공개 점포가 있는 조합만 만들었습니다. "
             "괄호 안은 그 조건의 공개 점포 수입니다.",
             "",
         ]
@@ -5093,8 +5387,20 @@ def main() -> int:
 
     listings = public_safe_listings(load_listings())
     groups = group_by_brand(listings)
+    # 거래완료(closed) 매물 — 목록·통계에서는 빠지지만 안내 페이지는 남깁니다.
+    closed_listings = load_closed_listings()
+    global SOLD_OUT_BRANDS
+    SOLD_OUT_BRANDS = []
+    for brand in sorted({str(L.get("brand") or "") for L in closed_listings}):
+        if not brand or brand in groups:
+            continue
+        items = [L for L in closed_listings if L.get("brand") == brand]
+        SOLD_OUT_BRANDS.append({
+            "brand": brand, "slug": slug_for(brand),
+            "category": items[0].get("category", ""), "items": items,
+        })
     rgs = region_hub_groups(listings)
-    areas = area_groups(listings)
+    areas = area_groups(listings, keep_slugs={p.stem for p in AREAS_DIR.glob("*.html")} - {"index"})
     area_by_brand: dict[str, list] = {}
     area_by_region: dict[str, list] = {}
     area_by_unit: dict[tuple, list] = {}
@@ -5135,6 +5441,14 @@ def main() -> int:
         for L in items:
             outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_store_page(
                 L, brand_links, items, today)
+    # 거래완료 매물 — 정적 페이지를 지우지 않고 '거래완료 안내 + 대체 매물' 페이지로 만듭니다.
+    for L in closed_listings:
+        outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_closed_store_page(
+            L, closed_reco(listings, L), brand_links, today, len(listings))
+    # 진행 중인 매장이 0곳이 된 브랜드 — 옛 매물이 남은 빈 페이지 대신 안내 페이지로 다시 쑤니다.
+    for B in SOLD_OUT_BRANDS:
+        outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_sold_out_brand_page(
+            B, listings, store_links, today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(

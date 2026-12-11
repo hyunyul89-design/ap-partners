@@ -1,12 +1,12 @@
 {
   "updated_at": "2026-12-11",
-  "version": "3.2-check-note-163b",
+  "version": "3.3-closed-161",
   "notice": "공개 화면에는 권리금·매출·순수익·매장 규모 구분만 싣습니다. 임대 조건과 세부 내역은 내역서 요청 후 안내합니다.",
   "listings": [
     {
       "id": "ap-001",
       "code": "AP-001",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "종로구",
       "area": "서울 종로구 대학가 상권",
@@ -48,7 +48,7 @@
         "테이크아웃",
         "주말"
       ],
-      "visible": true,
+      "visible": false,
       "size_band": "소형",
       "store_size": "소형 매장(테이크아웃형)",
       "premium_manwon": 22000
@@ -207,7 +207,7 @@
     {
       "id": "ap-005",
       "code": "AP-005",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "서초구",
       "area": "서울 서초구 주거상권",
@@ -252,7 +252,7 @@
         "배달",
         "서초"
       ],
-      "visible": true,
+      "visible": false,
       "size_band": "소형",
       "store_size": "소형 매장",
       "premium_manwon": 22500

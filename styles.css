@@ -3795,3 +3795,104 @@ body { background: var(--page); color: #334155; }
   #storeFilters .filter-select.is-chip-backed { display: flex; }
   .store-chip-row .oc-chips .chip { padding: 5px 9px; font-size: 11.5px; }
 }
+
+/* ---------------- 거래완료 매물 안내 모달 (2026-12-11) ----------------
+   이미 나간 링크(?id=AP-001)로 들어온 손님에게 거래 완료를 알리고
+   같은 브랜드·지역의 진행 중인 매물로 넘기는 화면입니다. */
+.closed-banner {
+  margin: 2px 0 0;
+  padding: 16px;
+  border: 1px solid #E7D6B0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #FDFBF5 0%, #FBF7EC 100%);
+}
+.closed-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #F1E3C2;
+  color: #8A6D3B;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.closed-banner strong {
+  display: block;
+  margin: 10px 0 6px;
+  color: var(--navy);
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.closed-banner p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.7; word-break: keep-all; }
+
+.closed-rec-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.closed-rec {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.closed-rec:hover, .closed-rec:focus-visible { border-color: #D8C59A; background: #FCFAF4; outline: none; }
+.closed-rec-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.closed-rec-top { display: flex; align-items: center; gap: 6px; margin-bottom: 1px; }
+.closed-rec-why {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F6EFDD;
+  color: #8A6D3B;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.closed-rec-code { color: var(--muted); font-size: 11px; letter-spacing: .01em; }
+.closed-rec-body b { color: var(--navy); font-size: 14px; font-weight: 700; line-height: 1.35; }
+.closed-rec-body em {
+  font-style: normal;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.closed-rec-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.closed-rec-meta em { font-style: normal; color: var(--ink-2); font-size: 11.5px; font-weight: 500; }
+.closed-rec-go { flex: none; color: #B9A47A; font-size: 18px; line-height: 1; }
+
+@media (max-width: 520px) {
+  .closed-banner { padding: 14px; }
+  .closed-banner strong { font-size: 14px; }
+  .closed-rec { gap: 10px; padding: 10px 11px; }
+  .closed-rec-body b { font-size: 13.5px; }
+  .closed-rec-body em { font-size: 11.5px; }
+  .closed-rec-meta { font-size: 12px; }
+  .closed-rec-meta em { font-size: 11px; }
+}
+
+/* 사진이 없는 모달 히어로(거래완료 안내·사진 없는 브랜드)에서 매물번호 칩이
+   흰 글자로 묻히지 않게 — 흰 바탕 히어로용 색으로 바꿉니다. */
+.modal-hero:not(.has-photo) .modal-hero-tags .modal-code {
+  color: var(--navy);
+  background: #fff;
+  border-color: #D5DAE3;
+}

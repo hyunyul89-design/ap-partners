@@ -3341,6 +3341,108 @@
       '</div>';
   }
 
+  /* ---------------- 거래완료 매물 안내 (status: "closed") ----------------
+     블로그·유튜브·스레드에 이미 나간 링크(?id=AP-001)로 손님이 들어와도 404·빈 화면 대신
+     '거래가 완료되었습니다' 안내와 함께 같은 브랜드·지역의 진행 중인 매물을 바로 보여 주고
+     상담으로 잇습니다. 특정 매물에 맞춘 코드가 아니라 closed 상태면 모두 같은 화면입니다. */
+  function isClosedListing(L) {
+    return !!L && L.status === 'closed';
+  }
+
+  /* 대체 추천 — 같은 브랜드 → 같은 구 → 같은 시·도 → 나머지 순으로 최대 limit곳.
+     같은 브랜드 안에서도 가까운 지역(같은 구 → 같은 시·도)을 앞에 놓습니다. */
+  function closedRecoListings(L, limit) {
+    limit = limit || 4;
+    var pool = (state.listings || []).filter(function (x) {
+      return !!x && x.visible !== false && x.status !== 'closed';
+    });
+    function nearRank(x) {
+      if (!L) return 2;
+      if (x.district && x.district === L.district) return 0;
+      if (x.region === L.region) return 1;
+      return 2;
+    }
+    function byNear(a, b) {
+      var d = nearRank(a) - nearRank(b);
+      if (d) return d;
+      return String(codeOf(a)).localeCompare(String(codeOf(b)));
+    }
+    var picked = [], seen = {};
+    function take(list, why) {
+      list = list.slice().sort(byNear);
+      for (var i = 0; i < list.length && picked.length < limit; i++) {
+        var x = list[i];
+        if (!x || seen[x.id]) continue;
+        seen[x.id] = true;
+        picked.push({ L: x, why: why });
+      }
+    }
+    if (!L) { take(pool, '지금 볼 수 있는 매물'); return picked; }
+    if (L.brand) take(pool.filter(function (x) { return x.brand === L.brand; }), '같은 브랜드');
+    if (L.district) take(pool.filter(function (x) { return x.district === L.district; }), '같은 지역');
+    if (L.region) take(pool.filter(function (x) { return x.region === L.region; }), '같은 지역');
+    take(pool, '비슷한 조건');
+    return picked;
+  }
+
+  /* 대체 매물 한 줄 — 누르면 그 매물의 상세 모달이 열립니다. */
+  function closedRecoHTML(rec) {
+    var x = rec.L;
+    var c = costPartsOf(x);
+    return '<button type="button" class="closed-rec" data-closed-open="' + esc(x.id) + '">' +
+        '<span class="closed-rec-body">' +
+          '<span class="closed-rec-top"><span class="closed-rec-why">' + esc(rec.why) + '</span>' +
+            '<span class="closed-rec-code">No. ' + esc(codeOf(x)) + '</span></span>' +
+          '<b>' + esc(x.brand) + ' · ' + esc(x.district || x.region) + '</b>' +
+          '<em>' + esc(x.area) + '</em>' +
+        '</span>' +
+        '<span class="closed-rec-meta">' + (c.noPremium ? '무권리' : esc(c.premiumLabel)) +
+          '<em>' + esc(x.profit && x.profit.label ? x.profit.label : '') + '</em></span>' +
+        '<span class="closed-rec-go" aria-hidden="true">›</span>' +
+      '</button>';
+  }
+
+  function modalClosedHTML(L) {
+    var recs = closedRecoListings(L, 4);
+    var code = L ? codeOf(L) : '';
+    var hero = '<div class="modal-hero">' +
+        '<p class="modal-kicker">거래 완료</p>' +
+        '<h3 id="modalTitle">' + (L ? esc(L.area) + ' · ' + esc(L.brand) : '요청하신 매물') + '</h3>' +
+        '<p>' + (L ? '이 매장은 거래가 완료되었습니다.' : '지금 목록에 없는 매물입니다.') + '</p>' +
+        (code ? '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(code) + '</span>' +
+          (L.category ? '<span>' + esc(L.category) + '</span>' : '') +
+          '<span>거래 완료</span></div>' : '') +
+      '</div>';
+    var body = '<div class="closed-banner">' +
+        '<span class="closed-badge">거래 완료</span>' +
+        '<strong>상세 수치와 임대 조건은 더 이상 안내하지 않습니다</strong>' +
+        '<p>이미 거래가 끝난 매장이라 금액·조건을 다시 표시하지 않습니다. 대신 같은 브랜드와 가까운 지역에서 지금 인수할 수 있는 매물을 골라 두었습니다.</p>' +
+      '</div>';
+    if (recs.length) {
+      body += '<section class="modal-section">' +
+          '<h4>지금 진행 중인 비슷한 매물</h4>' +
+          '<p class="section-mini">같은 브랜드 → 가까운 지역 순으로 골랐습니다. 누르면 상세 안내가 열립니다.</p>' +
+          '<div class="closed-rec-list">' + recs.map(closedRecoHTML).join('') + '</div>' +
+        '</section>';
+    } else {
+      body += '<section class="modal-section"><h4>지금 진행 중인 매물</h4>' +
+        '<p class="section-mini">조건을 알려 주시면 맞는 매물을 바로 추려 드립니다.</p></section>';
+    }
+    var foot = '<div class="modal-consult">' +
+        '<img src="assets/consultant-hyun.jpg" alt="" width="30" height="30" loading="lazy" />' +
+        '<p class="modal-consult-text"><b>에이피파트너 김현율 팀장</b>' +
+          '<span class="sep" aria-hidden="true">·</span><span>평일·주말 09:00~21:00</span></p>' +
+      '</div>' +
+      '<div class="modal-cta-row">' +
+        '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
+        '<button class="btn btn-gold" type="button" data-closed-request="' + esc(recs.length ? recs[0].L.id : '') + '">' +
+          '<span class="emo" aria-hidden="true">📋</span> 맞춤 상담 신청</button>' +
+      '</div>';
+    return modalShell(hero, body +
+      '<p class="modal-sample-line">거래가 완료된 매물은 상세 수치를 표시하지 않습니다. 아래 추천 매물은 현장 실사를 마친 공개 매물입니다.</p>',
+      foot);
+  }
+
   function modalFormHTML(L) {
     var c = costPartsOf(L);
     var cats = LEAD_CATEGORY_CHIPS.indexOf(L.category) !== -1 ? [L.category] : ['기타'];
@@ -3532,12 +3634,29 @@
     state.currentListing = L;
     state.modalView = view || 'detail';
     state.lastFocus = document.activeElement;
-    if (!reopening && !opts.noHistory) {
-      rememberListScroll();
-      pushModalUrl(L);
+    if (!opts.noHistory) {
+      if (reopening) {
+        /* 모달이 열린 상태에서 다른 매물(거래완료 안내의 추천 매물 등)로 바뀌면
+           주소도 그 매물로 바꿉니다 — 뒤로 가기를 누르면 이전 화면으로 돌아갑니다. */
+        var curCode = listingCodeInUrl();
+        var nextCode = codeOf(L);
+        if (nextCode && curCode && normalizeCode(curCode) !== nextCode) {
+          try {
+            var nu = new URL(location.href);
+            nu.searchParams.set('id', nextCode);
+            nu.hash = '';
+            history.pushState({ apView: 'modal', id: nextCode }, '', nu.pathname + '?' + nu.searchParams.toString());
+            modalHistoryOn = true;
+          } catch (e) { /* 무시 */ }
+        }
+      } else {
+        rememberListScroll();
+        pushModalUrl(L);
+      }
     }
     var body = $('#modalBody');
-    body.innerHTML = view === 'form' ? modalFormHTML(L) : modalDetailHTML(L);
+    body.innerHTML = view === 'form' ? modalFormHTML(L)
+      : (view === 'closed' ? modalClosedHTML(L) : modalDetailHTML(L));
     if (modal) modal.setAttribute('data-listing-code', codeOf(L) || '');
     if (view === 'form' && L) {
       apEvent('request_open', {
@@ -3556,6 +3675,13 @@
     if (target) target.focus({ preventScroll: true });
     bindModalBody();
     if (state.modalView === 'detail' && !reopening) trackListingView(L);
+    if (state.modalView === 'closed' && !reopening) {
+      apEvent('view_closed_listing', {
+        listing_code: codeOf(L) || '',
+        listing_brand: (L && L.brand) || '',
+        listing_area: (L && L.area) || ''
+      });
+    }
   }
 
   function closeModalNow() {
@@ -3580,15 +3706,18 @@
     }
   }
 
-  /* 뒤로·앞으로 가기: 주소에 ?id= 가 있으면 그 점포를 열고, 없으면 모달만 닫습니다. */
+  /* 뒤로·앞으로 가기: 주소에 ?id= 가 있으면 그 점포를 열고(거래완료면 안내 화면), 없으면 모달만 닫습니다. */
   function handleModalPopState() {
     var code = listingCodeInUrl();
     if (code) {
       var L = findListingByCode(code);
-      if (L && L.status !== 'closed' && L.visible !== false && modal && modal.hidden) {
-        openModal(L, 'detail', { noHistory: true });
-        modalHistoryOn = true;
-      }
+      if (!L) return;
+      var view = isClosedListing(L) ? 'closed' : (L.visible === false ? '' : 'detail');
+      if (!view) return;
+      /* 이미 그 매물이 열려 있으면 내용을 다시 그리지 않습니다. */
+      if (modal && !modal.hidden && state.currentListing && codeOf(state.currentListing) === codeOf(L)) return;
+      openModal(L, view, { noHistory: true });
+      modalHistoryOn = true;
       return;
     }
     if (modal && !modal.hidden) {
@@ -3600,10 +3729,18 @@
 
   function refreshOpenModal() {
     if (!modal || modal.hidden || !state.currentListing) return;
-    if (state.modalView !== 'detail') return;
+    if (state.modalView === 'form') return;
+    /* 관리자 화면에서 거래완료로 바뀐 매물이 열려 있으면 그 자리에서 안내 화면으로 바꿉니다. */
+    if (isClosedListing(state.currentListing)) {
+      if (state.modalView !== 'closed') state.modalView = 'closed';
+    } else if (state.modalView === 'closed') {
+      state.modalView = 'detail';
+    }
     var scroller = modalScroller(modal);
     var keep = scroller ? scroller.scrollTop : 0;
-    $('#modalBody').innerHTML = modalDetailHTML(state.currentListing);
+    $('#modalBody').innerHTML = state.modalView === 'closed'
+      ? modalClosedHTML(state.currentListing)
+      : modalDetailHTML(state.currentListing);
     if (scroller) scroller.scrollTop = keep;
     bindModalBody();
   }
@@ -3650,6 +3787,32 @@
         var id = btn.getAttribute('data-back');
         var L = state.listings.filter(function (x) { return x.id === id; })[0];
         if (L) openModal(L, 'detail');
+      });
+    });
+
+    /* 거래완료 안내 — 추천 매물을 누르면 그 매물 상세가 열리고,
+       '비슷한 조건 상담 신청'은 추천 1순위 매물의 내역서 요청 폼으로 잇습니다. */
+    $all('[data-closed-open]', body).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-closed-open');
+        var next = state.listings.filter(function (x) { return x.id === id; })[0];
+        if (next && !isClosedListing(next) && next.visible !== false) openModal(next, 'detail');
+      });
+    });
+
+    $all('[data-closed-request]', body).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-closed-request');
+        var rec = id ? state.listings.filter(function (x) { return x.id === id; })[0] : null;
+        if (rec && !isClosedListing(rec) && rec.visible !== false) {
+          openModal(rec, 'form');
+          return;
+        }
+        closeModal();
+        var box = $('#listings') || $('#concierge');
+        if (box && box.scrollIntoView) {
+          try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { box.scrollIntoView(); }
+        }
       });
     });
 
@@ -3942,10 +4105,12 @@
     return '';
   }
 
-  /* 지금 등록된 점포가 있는 지역인지 */
+  /* 지금 등록된 점포가 있는 지역인지 (거래완료·비노출은 빼고 셉니다) */
   function regionHasStores(name) {
     if (!name) return true;
-    return (state.listings || []).some(function (L) { return L.region === name; });
+    return (state.listings || []).some(function (L) {
+      return L.region === name && L.visible !== false && L.status !== 'closed';
+    });
   }
 
   function parseInput(text) {
@@ -4063,8 +4228,12 @@
   function matchListings(criteria) {
     var bandOrder = { under1: 0, '1': 1, '2': 2, over3: 3 };
 
+    // 거래완료(status: closed)·비노출 매물은 손님께 권하지 않습니다.
+    var pool = (state.listings || []).filter(function (L) {
+      return !!L && L.visible !== false && L.status !== 'closed';
+    });
+
     // 지역을 말씀하셨으면 같은 지역 안에서 먼저 찾습니다.
-    var pool = state.listings;
     if (criteria.region) {
       var regional = pool.filter(function (L) { return L.region === criteria.region; });
       if (regional.length) pool = regional;
@@ -4224,7 +4393,8 @@
   function respond(criteria) {
     var cond = conditionLabel(criteria);
     var res = matchListings(criteria);
-    var ctaId = res.matches.length ? res.matches[0].listing.id : (state.listings[0] || {}).id;
+    var ctaId = res.matches.length ? res.matches[0].listing.id
+      : ((state.listings || []).filter(function (L) { return L.visible !== false && L.status !== 'closed'; })[0] || {}).id;
     state.lastCriteria = criteria;
     state.lastMatches = res.matches.map(function (m) { return m.listing; });
 
@@ -4534,8 +4704,21 @@
   function openListingFromUrl() {
     var L = requestedListingFromUrl();
     if (!L) return false;
-    if (L.status === 'closed' || L.visible === false) return false;
+    if (isClosedListing(L)) { openModal(L, 'closed'); return true; }
+    if (L.visible === false) return false;
     openModal(L, 'detail');
+    return true;
+  }
+
+  /* 주소에 ?id= 가 있는데 지금 목록에 없는 매물(예전에 내렸거나 삭제한 매물)이면
+     빈 화면 대신 '지금 진행 중인 매물' 안내로 받아 줍니다.
+     관리자 화면에서 새로 올린 매물을 서버 동기화로 먼저 받아 온 뒤에 판단합니다. */
+  function openUnknownListingFromUrl() {
+    if (!listingCodeInUrl()) return false;
+    if (modal && !modal.hidden) return false;
+    if (requestedListingFromUrl()) return false;
+    if (!(state.listings || []).length) return false;
+    openModal(null, 'closed');
     return true;
   }
 
@@ -5312,6 +5495,9 @@
     }).then(function () {
       /* 관리자 화면에서 바뀐 내용(신규·수정·거래완료·삭제)을 서버에서 받아 덮어 그립니다. */
       return applyCatalogSync();
+    }).then(function () {
+      /* 동기화 뒤에도 주소의 매물을 찾지 못하면(내렸거나 삭제한 매물) 안내 화면으로 받아 줍니다. */
+      openUnknownListingFromUrl();
     });
 
     window.addEventListener('hashchange', function () { openListingFromUrl(); });
