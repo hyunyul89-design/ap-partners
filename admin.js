@@ -1950,7 +1950,10 @@
     }
     setv('#vPeriodAvg', avgHtml);
     var views = 0;
-    if (p && p.listings instanceof Array) {
+    if (p && p.views != null) {
+      /* 서버가 기간 합계를 직접 내려 줍니다(인기 점포 목록은 상위 20건만이라 합계로는 모자람). */
+      views = Number(p.views) || 0;
+    } else if (p && p.listings instanceof Array) {
       p.listings.forEach(function (r) { views += Number((r && r.views) || 0); });
     } else if (s && s.listings instanceof Array) {
       s.listings.forEach(function (r) {
@@ -1974,7 +1977,9 @@
 
     /* 오늘·어제·누적은 기간과 상관없이 한 줄로 함께 보여 줍니다 */
     var todayViews = 0;
-    if (s && s.listings instanceof Array) {
+    if (t && t.views != null) {
+      todayViews = Number(t.views) || 0;
+    } else if (s && s.listings instanceof Array) {
       s.listings.forEach(function (r) { todayViews += Number((r && r.today) || 0); });
     }
     setText('#vMini', '오늘 ' + visitNum(t.visitors) + '명 · 어제 ' + visitNum(y.visitors) + '명 · 누적 ' + visitNum(tot.visitors) + '명 · 오늘 점포 조회 ' + visitNum(todayViews) + '건');
