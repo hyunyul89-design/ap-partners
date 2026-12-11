@@ -213,7 +213,8 @@ function apvDoGet_(p, cb) {
     return {
       date: key,
       visitors: (d.vids instanceof Array) ? d.vids.length : Number(d.visitors || 0),
-      pv: Number(d.pv || 0)
+      pv: Number(d.pv || 0),
+      views: apvViews_(d)
     };
   };
 
@@ -281,6 +282,15 @@ function apvDoGet_(p, cb) {
     }).slice(0, 20);
   };
   var periods = {};
+  /* 기간 안 점포 조회 합계 — listings 는 상위 20건만 내려 주므로 요약 카드용 합계는 따로 셉니다. */
+  var sumViews = function (from) {
+    var n = 0;
+    Object.keys(st.days).forEach(function (k) {
+      if (k < from || k > today) return;
+      n += apvViews_(st.days[k]);
+    });
+    return n;
+  };
   APV_PERIODS.forEach(function (def) {
     var from = def.days ? apvShift_(-(def.days - 1)) : dataStart;
     if (from < dataStart) from = dataStart;
@@ -292,6 +302,7 @@ function apvDoGet_(p, cb) {
       days: apvDaySpan_(from, today),
       visitors: sum.visitors,
       pv: sum.pv,
+      views: sumViews(from),
       visitors_basis: 'daily_sum',
       sources: sumBuckets(from, 'sources', 'source'),
       refs: sumBuckets(from, 'refs', 'host'),
@@ -359,6 +370,14 @@ function apvDaySpan_(from, to) {
   var a = apvDayNum_(from), b = apvDayNum_(to);
   if (isNaN(a) || isNaN(b) || b < a) return 1;
   return b - a + 1;
+}
+
+/* 하루치 기록의 점포 상세 열기 합계 */
+function apvViews_(d) {
+  var L = (d && d.listings) || {};
+  var n = 0;
+  Object.keys(L).forEach(function (code) { n += Number(L[code] || 0); });
+  return n;
 }
 
 function apvRead_() {
