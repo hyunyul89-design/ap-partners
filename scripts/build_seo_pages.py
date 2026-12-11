@@ -30,6 +30,7 @@ import json
 import math
 import re
 import statistics
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -4312,6 +4313,126 @@ def sitemap_urls(groups: dict, rgs: list, areas: list | None = None) -> list:
     return urls
 
 
+# ---------------------------------------------------------------- 페이지별 날짜 원장
+# 2026-12-11 — 배포할 때마다 320개 URL 의 lastmod·RSS pubDate 가 전부 실행일로 다시 찍히던 문제를 고칩니다.
+#   ① 페이지 본문에서 '전역 토큰'(푸터 브랜드 링크 블록 · 목록 갱신일/기준일 날짜 · 자산 버전 쿼리 ?v=)을
+#      가린 뒤 비교합니다. 그래서 그 페이지의 실제 매물·시세 내용이 달라졌을 때만 lastmod 가 실행일로 올라갑니다.
+#   ② 페이지별 '마지막 내용 변경일'은 scripts/page-dates.json 원장에 남겨 다음 배포에서도 그대로 씁니다.
+#      원장에 아직 없는 페이지는 git 에 그 파일이 처음 커밋된 날짜(매물 등록일)로 채우고,
+#      허브(브랜드·지역·지역+브랜드·색인) 페이지는 담고 있는 점포 중 가장 최근 등록일보다 앞서지 않게 합니다.
+#   → sitemap.xml lastmod 과 rss.xml pubDate 가 페이지마다 실제 날짜로 남고, 새로 올린 매물만 '오늘'이 됩니다.
+DATE_LEDGER_FILE = Path(__file__).resolve().parent / "page-dates.json"
+AS_OF_PATTERNS = [
+    (re.compile(r"(목록 갱신일\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
+    (re.compile(r"(기준일\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
+    (re.compile(r"(최종 갱신:\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
+    (re.compile(r"(집계 시점:\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
+    (re.compile(r"\d{4}-\d{2}-\d{2}(\s*기준)"), r"{{AS_OF}}\1"),
+]
+GLOBAL_TOKEN_PATTERNS = [
+    (re.compile(r"\?v=[0-9A-Za-z._-]+"), "?v={{ASSET}}"),
+    # 푸터 전체(로고·전체 메뉴·브랜드 목록·지역 목록·공식 채널) — 모든 페이지에 똑같이 박히는 전역 블록이라
+    # 브랜드·지역이 늘거나 점포 수가 바뀌어도 각 페이지의 lastmod 를 올리지 않습니다.
+    (re.compile(r'<footer class="site-footer">.*?</footer>', re.S), "{{FOOTER}}"),
+    (re.compile(r'<div class="sx-foot-brands[^"]*">.*?</div>', re.S),
+     '<div class="sx-foot-brands">{{FOOTER_BRANDS}}</div>'),
+    # 사이트 전체 점포 수 배지(모든 허브 페이지 동일) · 지역 이동 칩 목록(지역 페이지마다 동일)
+    (re.compile(r'<div class="sx-trust"[^>]*>.*?</div>', re.S),
+     '<div class="sx-trust">{{SITE_TRUST}}</div>'),
+    (re.compile(r'<a class="sx-chip"[^>]*>.*?</a>', re.S), '{{REGION_CHIP}}'),
+]
+
+
+def content_signature(body: str) -> str:
+    """전역 토큰(푸터 브랜드 목록·갱신일·자산 버전)을 가린 본문 — 그 페이지 자체 내용이 바뀌었는지 판단용."""
+    text = body
+    for rx, rep in GLOBAL_TOKEN_PATTERNS:
+        text = rx.sub(rep, text)
+    for rx, rep in AS_OF_PATTERNS:
+        text = rx.sub(rep, text)
+    return text
+
+
+def load_page_date_ledger() -> dict:
+    """scripts/page-dates.json — 페이지별 마지막 내용 변경일."""
+    try:
+        data = json.loads(DATE_LEDGER_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    pages = data.get("pages") if isinstance(data, dict) else None
+    if not isinstance(pages, dict):
+        return {}
+    return {str(k): str(v) for k, v in pages.items()}
+
+
+def save_page_date_ledger(pages: dict) -> None:
+    payload = {
+        "_note": ("페이지별 마지막 내용 변경일(YYYY-MM-DD). build_seo_pages.py 가 자동으로 갱신합니다. "
+                  "직접 고치지 마세요 — sitemap.xml lastmod·rss.xml pubDate 의 근거가 됩니다."),
+        "pages": {key: pages[key] for key in sorted(pages)},
+    }
+    DATE_LEDGER_FILE.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def git_first_added_map(rels) -> dict:
+    """한 번의 git 호출로 페이지별 '최초 커밋 날짜'(= 매물 등록일)를 모읍니다. git 이 없으면 빈 사전.
+
+    파일마다 git 을 따로 부르면 배포할 때마다 수백 번 실행되므로 한 번만 부릅니다.
+    """
+    paths = sorted({str(r) for r in rels if r})
+    if not paths:
+        return {}
+    try:
+        res = subprocess.run(
+            ["git", "log", "--diff-filter=A", "--format=@@%ad", "--date=short",
+             "--name-only", "--"] + paths,
+            cwd=str(SITE_DIR), capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    added: dict[str, str] = {}
+    current = ""
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("@@"):
+            current = line[2:].strip()
+            continue
+        if not current:
+            continue
+        if line not in added or current < added[line]:
+            added[line] = current
+    return added
+
+
+def hub_date_floors(groups: dict, rgs: list, areas: list, store_dates: dict) -> dict:
+    """허브 페이지의 바닥 날짜 — 담고 있는 점포 중 가장 최근 등록·수정일."""
+    def latest(items) -> str:
+        dates = [store_dates[L["id"]] for L in items if L.get("id") in store_dates]
+        return max(dates) if dates else ""
+
+    floors: dict[str, str] = {}
+    brand_floor: dict[str, str] = {}
+    for brand, items in groups.items():
+        brand_floor[brand] = latest(items)
+        floors[f"brands/{slug_for(brand)}.html"] = brand_floor[brand]
+    for a, b in compare_pairs(groups):
+        floors[f"brands/{compare_slug(a, b)}.html"] = max(brand_floor.get(a, ""), brand_floor.get(b, ""))
+    for rg in rgs:
+        floors[f"regions/{rg['slug']}.html"] = latest(rg["items"])
+        for du in rg["units"]:
+            if du["unit"] == rg["region"]:
+                continue
+            floors[f"regions/{du['slug']}.html"] = latest(du.get("items", []))
+    for a in areas:
+        floors[f"areas/{a['slug']}.html"] = latest(a["items"])
+    global_latest = latest([L for items in groups.values() for L in items])
+    for rel in ("stores/index.html", "brands/index.html", "regions/index.html", "areas/index.html"):
+        floors[rel] = global_latest
+    return floors
+
+
 def load_sitemap_lastmods() -> dict:
     """지금 배포된 sitemap.xml 의 URL별 lastmod. 실제로 바뀐 페이지만 날짜를 올리기 위해 읽습니다."""
     if not SITEMAP_FILE.exists():
@@ -5035,16 +5156,56 @@ def main() -> int:
         outputs[AREAS_DIR / f"{a['slug']}.html"] = build_area_page(
             a, areas, rgs, brand_links, today, len(listings))
 
-    # sitemap lastmod: 배포된 페이지와 새로 만든 본문을 비교해, 실제로 달라진 URL만 실행일로 올리고
-    # 나머지는 지금 sitemap.xml 에 있던 lastmod 를 그대로 유지합니다.
+    # sitemap lastmod: 배포된 페이지와 새로 만든 본문을 '전역 토큰을 가린 상태'로 비교해,
+    # 그 페이지의 실제 내용이 달라졌을 때만 실행일로 올리고, 아니면 page-dates.json 원장에 남은 날짜를 유지합니다.
     existing_lastmods = load_sitemap_lastmods()
     run_date = date.today().isoformat()
+    ledger = load_page_date_ledger()
+    ledger_before = dict(ledger)
     lastmod_by_url = {}
+    page_dirs = {BRANDS_DIR, STORES_DIR, REGIONS_DIR, AREAS_DIR}
+    page_rels = [path.relative_to(SITE_DIR).as_posix() for path in outputs
+                 if path.parent in page_dirs]
+    added_dates = git_first_added_map(page_rels)
+
+    def page_is_unchanged(path: Path, body: str) -> bool:
+        if not path.exists():
+            return False
+        return content_signature(path.read_text(encoding="utf-8")) == content_signature(public_wording(body))
+
+    def resolve_date(rel: str, url: str, unchanged: bool, floor: str = "") -> str:
+        if not unchanged:
+            value = run_date
+        else:
+            seeds = [d for d in (added_dates.get(rel, ""), floor) if d]
+            seed = max(seeds) if seeds else ""
+            known = [d for d in (ledger.get(rel, ""), seed) if d]
+            value = max(known) if known else (existing_lastmods.get(url, "") or today)
+        if ledger.get(rel) != value:
+            ledger[rel] = value
+        return value
+
+    # 1) 점포 상세 — 매물 등록·수정일 그대로 (허브 바닥 날짜의 기준이 됩니다)
+    store_dates: dict[str, str] = {}
     for path, body in outputs.items():
+        if path.parent != STORES_DIR or path.name == "index.html":
+            continue
         url = f"{BASE_URL}/{path.parent.name}/{path.name}"
-        unchanged = (path.exists()
-                     and path.read_text(encoding="utf-8") == public_wording(body))
-        lastmod_by_url[url] = existing_lastmods.get(url, today) if unchanged else run_date
+        unchanged = page_is_unchanged(path, body)
+        value = resolve_date(path.relative_to(SITE_DIR).as_posix(), url, unchanged)
+        lastmod_by_url[url] = value
+        store_dates[path.stem] = value
+
+    # 2) 브랜드·지역·지역+브랜드·색인 — 자기 날짜와 담고 있는 점포의 최신 등록일 중 늦은 쪽
+    floors = hub_date_floors(groups, rgs, areas, store_dates)
+    for path, body in outputs.items():
+        if path.parent not in page_dirs or (path.parent == STORES_DIR and path.name != "index.html"):
+            continue
+        url = f"{BASE_URL}/{path.parent.name}/{path.name}"
+        rel = path.relative_to(SITE_DIR).as_posix()
+        unchanged = page_is_unchanged(path, body)
+        lastmod_by_url[url] = resolve_date(rel, url, unchanged, floors.get(rel, ""))
+
     index_url = f"{BASE_URL}/"
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
     lastmod_by_url[index_url] = max(existing_lastmods.get(index_url, ""), today)
@@ -5076,6 +5237,9 @@ def main() -> int:
     for path, body in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
+    if ledger != ledger_before:
+        save_page_date_ledger(ledger)
+        print(f"scripts/page-dates.json 갱신 — {len(ledger)}페이지")
     if update_index_footer(brand_links):
         print("index.html 푸터 브랜드 링크 갱신")
     if update_index_store_links(listings):
@@ -5093,6 +5257,11 @@ def main() -> int:
     region_pages = sum(1 for path in outputs if path.parent == REGIONS_DIR and path.name != "index.html")
     print(f"생성 완료 — 점포 {len(listings)}곳 · 브랜드 {len(groups)}개 · "
           f"지역 허브 {region_pages}개 · 지역+브랜드 {len(areas)}개 · 파일 {len(outputs) + 1}개")
+    date_rows: dict[str, int] = {}
+    for value in lastmod_by_url.values():
+        date_rows[value] = date_rows.get(value, 0) + 1
+    print("sitemap lastmod 분포 — " + " · ".join(
+        f"{d} {n}개" for d, n in sorted(date_rows.items(), reverse=True)))
     for path in sorted(outputs):
         print(f"  {path.relative_to(SITE_DIR)}")
     return 0
