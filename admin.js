@@ -101,7 +101,7 @@
     blog: {
       drafts: [], updated: '', loaded: false, busy: false, pending: null,
       /* view: wait(복붙 대기·기본) | done(예약·발행 완료) | all(전체) */
-      q: '', blogNo: '', view: 'wait', imgs: {}, imgBusy: {},
+      q: '', blogNo: '', view: 'wait', imgs: {}, imgBusy: {}, imgQueue: [],
       /* 30초 영상 파일(Blob) 캐시 — 한 번 받은 영상은 다시 내려받지 않고 바로 저장합니다 */
       vids: {},
       /* 원고별 복사 옵션 — photo: 이미지 자리 표시 포함, color: 핵심 숫자 강조색 유지 */
@@ -7314,16 +7314,16 @@
     return (head + BLOG_VIDEO_DESC_TAIL).slice(0, BLOG_VIDEO_DESC_MAX);
   }
 
-  /* 영상 파일을 한 번만 받아 Blob으로 캐시 — 받은 뒤에는 다시 누를 때 즉시 저장됩니다. */
-  function blogVideoGet(name) {
+  /* 비공개 Drive(Apps Script 웹 앱)에서 파일 하나를 JSONP로 받아옵니다. */
+  function blogJsonpOnce(action, name, timeoutMs) {
     var cfg = cardConfig();
     if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
     if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
     return new Promise(function (resolve) {
-      var name2 = 'apBlogVidCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var name2 = 'apBlogCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var done = false;
       var script = document.createElement('script');
-      var timer = setTimeout(function () { finish({ ok: false, reason: 'timeout' }); }, 90000);
+      var timer = setTimeout(function () { finish({ ok: false, reason: 'timeout' }); }, timeoutMs || 45000);
       function finish(data) {
         if (done) return;
         done = true;
@@ -7334,9 +7334,33 @@
       }
       window[name2] = finish;
       script.onerror = function () { finish({ ok: false, reason: 'network' }); };
-      script.src = cardQueryString('getBlogVideo', 'name=' + encodeURIComponent(name), name2);
+      script.src = cardQueryString(action, 'name=' + encodeURIComponent(name), name2);
       document.head.appendChild(script);
     });
+  }
+
+  /* 연달아 요청하다 Apps Script가 잠깐 막거나(script.onerror) 응답이 늦어도
+     곧바로 '불러오지 못했습니다'로 굳지 않게 잠시 쉬고 한두 번 더 시도합니다. */
+  function blogJsonpGet(action, name, timeoutMs, tries) {
+    var max = tries || 3;
+    function attempt(n) {
+      return blogJsonpOnce(action, name, timeoutMs).then(function (r) {
+        var why = (r && r.reason) || '';
+        if (n + 1 < max && (why === 'network' || why === 'timeout')) {
+          return new Promise(function (res) { setTimeout(res, 1200 * (n + 1)); }).then(function () {
+            return attempt(n + 1);
+          });
+        }
+        return r;
+      });
+    }
+    return attempt(0);
+  }
+
+  /* 영상 파일을 한 번만 받아 Blob으로 캐시 — 받은 뒤에는 다시 누를 때 즉시 저장됩니다.
+     한 건이 90초까지 걸릴 수 있어 시간 초과 재시도는 한 번만 합니다. */
+  function blogVideoGet(name) {
+    return blogJsonpGet('getBlogVideo', name, 90000, 2);
   }
 
   function blogB64Blob(b64, mime) {
@@ -7475,7 +7499,7 @@
           '<a href="' + src + '" download="' + esc(name) + '">받기</a>' +
         '</span>'
       : '';
-    return '<figure class="bg-thumb">' + inner +
+    return '<figure class="bg-thumb" data-blog-img="' + esc(name) + '">' + inner +
       '<figcaption><span class="bg-thumb-label">사진 ' + esc(slot) + ' · ' + esc(name) + '</span>' + cap + '</figcaption></figure>';
   }
 
@@ -7630,54 +7654,95 @@
     return p;
   }
 
-  /* 사진은 JSONP로 한 장씩 받습니다(응답이 커서 Apps Script가 15초를 넘길 때도 있어
-     타임아웃을 45초로 넉넉히 잡고, 한 장이 도착할 때마다 바로 다시 그립니다). */
+  /* 사진도 JSONP로 한 장씩 받습니다(응답이 커서 Apps Script가 15초를 넘길 때도 있어
+     타임아웃을 45초로 넉넉히 잡고, 일시 실패는 조용히 다시 시도합니다). */
   function blogImageGet(name) {
-    var cfg = cardConfig();
-    if (!cfg.endpoint) return Promise.resolve({ ok: false, reason: 'no-endpoint' });
-    if (!cfg.secret) return Promise.resolve({ ok: false, reason: 'no-secret' });
-    return new Promise(function (resolve) {
-      var name2 = 'apBlogImgCb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      var done = false;
-      var script = document.createElement('script');
-      var timer = setTimeout(function () { finish({ ok: false, reason: 'timeout' }); }, 45000);
-      function finish(data) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        try { delete window[name2]; } catch (e) { window[name2] = null; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        resolve(data && typeof data === 'object' ? data : { ok: false, reason: 'bad_response' });
-      }
-      window[name2] = finish;
-      script.onerror = function () { finish({ ok: false, reason: 'network' }); };
-      script.src = cardQueryString('getBlogImage', 'name=' + encodeURIComponent(name), name2);
-      document.head.appendChild(script);
+    return blogJsonpGet('getBlogImage', name, 45000, 3);
+  }
+
+  /* 지금 보고 있는 탭(복붙 대기 / 예약·발행 완료 / 전체)의 원고 사진만 받습니다.
+     접힌 탭의 사진(예약완료 18건 ≈ 90장)까지 미리 받으면 대기 탭 사진이 몇 분씩
+     '불러오는 중…'으로 남고, 연속 요청에 Apps Script가 막혀 실패했습니다. */
+  function blogVisibleImageNames() {
+    var out = [];
+    blogFiltered().forEach(function (d) {
+      (d.images || []).forEach(function (img) {
+        var name = img && img.name;
+        if (!name) return;
+        if (state.blog.imgs[name] || state.blog.imgBusy[name]) return;
+        if (out.indexOf(name) === -1) out.push(name);
+      });
+    });
+    return out;
+  }
+
+  function blogImgBusyCount() {
+    var n = 0, b = state.blog.imgBusy || {};
+    for (var k in b) {
+      if (Object.prototype.hasOwnProperty.call(b, k) && b[k]) n++;
+    }
+    return n;
+  }
+
+  /* 세 장까지 동시에 받습니다(한 장씩 줄 세우면 5장에 12초 넘게 걸렸습니다). */
+  var BLOG_IMG_PARALLEL = 3;
+
+  function blogImgFetch(name) {
+    if (!name || state.blog.imgBusy[name]) return;
+    state.blog.imgBusy[name] = true;
+    blogImageGet(name).then(function (r) {
+      state.blog.imgBusy[name] = false;
+      state.blog.imgs[name] = (r && r.ok && r.b64)
+        ? 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64
+        : 'err';
+      blogThumbRefresh(name);
+      blogImgPump();
     });
   }
 
+  function blogImgPump() {
+    var q = state.blog.imgQueue || [];
+    while (q.length && blogImgBusyCount() < BLOG_IMG_PARALLEL) {
+      var name = q.shift();
+      if (!name || state.blog.imgs[name] || state.blog.imgBusy[name]) continue;
+      blogImgFetch(name);
+    }
+  }
+
+  /* 탭·검색어가 바뀔 때마다 지금 보이는 원고 사진만 줄을 다시 세웁니다. */
   function blogLoadImages() {
-    var names = [];
+    state.blog.imgQueue = blogVisibleImageNames();
+    blogImgPump();
+    return Promise.resolve();
+  }
+
+  function blogImgSlot(name) {
+    var found = null;
     (state.blog.drafts || []).forEach(function (d) {
+      if (found) return;
       (d.images || []).forEach(function (img) {
-        var name = img && img.name;
-        if (name && names.indexOf(name) === -1 && !state.blog.imgs[name]) names.push(name);
+        if (!found && img && img.name === name) found = { d: d, img: img };
       });
     });
-    if (!names.length) return Promise.resolve();
-    function step(i) {
-      if (i >= names.length) return Promise.resolve();
-      var name = names[i];
-      state.blog.imgBusy[name] = true;
-      return blogImageGet(name).then(function (r) {
-        state.blog.imgBusy[name] = false;
-        if (r && r.ok && r.b64) state.blog.imgs[name] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64;
-        else state.blog.imgs[name] = 'err';
-        blogRender();
-        return step(i + 1);
-      });
-    }
-    return step(0);
+    return found;
+  }
+
+  /* 사진 한 장이 도착하면 카드 전체를 다시 그리지 않고 그 사진 칸만 바꿉니다.
+     (전체를 다시 그리면 스크롤이 튀고 복사 버튼이 사라져 누른 클릭이 씹혔습니다.) */
+  function blogThumbRefresh(name) {
+    if (!name) return;
+    var hit = blogImgSlot(name);
+    var figs = $all('#blogList [data-blog-img]').filter(function (el) {
+      return el.getAttribute('data-blog-img') === name;
+    });
+    if (!hit || !figs.length) return;
+    var box = document.createElement('div');
+    box.innerHTML = blogThumbHtml(hit.d, hit.img);
+    var fresh = box.firstElementChild;
+    if (!fresh) return;
+    figs.forEach(function (el) {
+      if (el.parentNode) el.parentNode.replaceChild(fresh.cloneNode(true), el);
+    });
   }
 
   function blogCopyText(text, label) {
@@ -8038,9 +8103,46 @@
     return size >= 1048576 ? (size / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(size / 1024)) + 'KB';
   }
 
-  function blogDownloadZip(d) {
+  /* ZIP은 이미 받아 둔 사진으로 만듭니다. 혹시 아직인 사진이 있으면 그 사진만 받아 온 뒤 만듭니다(한 번만 기다립니다). */
+  function blogZipEnsure(names, done) {
+    var i = 0;
+    function step() {
+      if (i >= names.length) { done(); return; }
+      var name = names[i];
+      var cur = state.blog.imgs[name];
+      if (cur && cur !== 'err') { i++; step(); return; }
+      if (state.blog.imgBusy[name]) { setTimeout(step, 600); return; }
+      state.blog.imgBusy[name] = true;
+      blogImageGet(name).then(function (r) {
+        state.blog.imgBusy[name] = false;
+        state.blog.imgs[name] = (r && r.ok && r.b64)
+          ? 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.b64
+          : 'err';
+        blogThumbRefresh(name);
+        i++;
+        step();
+        blogImgPump();
+      });
+    }
+    step();
+  }
+
+  function blogDownloadZip(d, waited) {
     var imgs = (d.images || []).filter(function (x) { return x && x.name; });
     if (!imgs.length) { toast('내려받을 사진이 없습니다.'); return; }
+    var notYet = imgs.filter(function (img) {
+      var cur = state.blog.imgs[img.name];
+      return !cur || cur === 'err';
+    });
+    if (notYet.length) {
+      if (waited) {
+        toast('사진 ' + notYet.length + '장을 불러오지 못했습니다. 사진 칸의 [다시 시도]를 눌러 주세요.');
+        return;
+      }
+      toast('사진 ' + notYet.length + '장을 먼저 받아 오는 중… 잠시만 기다려 주세요.');
+      blogZipEnsure(notYet.map(function (x) { return x.name; }), function () { blogDownloadZip(d, true); });
+      return;
+    }
     var used = {};
     var files = [];
     var missing = [];
@@ -8300,14 +8402,15 @@
     var sync = $('#btnBlogSync');
     if (sync) sync.addEventListener('click', function () { blogLoad(true); });
     var search = $('#blogSearch');
-    if (search) search.addEventListener('input', function () { state.blog.q = search.value; blogRender(); });
+    if (search) search.addEventListener('input', function () { state.blog.q = search.value; blogRender(); blogLoadImages(); });
     var fb = $('#blogFilterBlog');
-    if (fb) fb.addEventListener('change', function () { state.blog.blogNo = fb.value; blogRender(); });
+    if (fb) fb.addEventListener('change', function () { state.blog.blogNo = fb.value; blogRender(); blogLoadImages(); });
     /* 상단 알약 — 복붙 대기 / 예약·발행 완료 / 전체 */
     $all('[data-blog-view]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.blog.view = btn.getAttribute('data-blog-view') || 'wait';
         blogRender();
+        blogLoadImages();
       });
     });
 
@@ -8354,7 +8457,12 @@
       if (retry) {
         e.preventDefault();
         var nm = retry.getAttribute('data-blog-img-retry');
-        if (nm) { delete state.blog.imgs[nm]; delete state.blog.imgBusy[nm]; blogRender(); blogLoadImages(); }
+        if (nm) {
+          delete state.blog.imgs[nm];
+          delete state.blog.imgBusy[nm];
+          blogThumbRefresh(nm);   /* 이 칸만 '불러오는 중…'으로 */
+          blogImgFetch(nm);
+        }
         return;
       }
 
