@@ -4,7 +4,7 @@
  *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats.gs)
  *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
  *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
- *  작성: 2026-11-29 · 수정: 2026-12-06 (7·30일 합계·14일 추이·refs30d · 관리자 IP 자동 제외)
+ *  작성: 2026-11-29 · 수정: 2026-12-11 (하루·일주일·한달·90일·전체 기간 합계 · 7·30일 합계·14일 추이·refs30d · 관리자 IP 자동 제외)
  * ============================================================================
  *
  *  [무엇을 하나]
@@ -39,9 +39,15 @@
  *         ip 가 관리자 접속 기록에 있으면 { ok:true, skipped:'admin_ip' } 로 아무것도 세지 않음
  *   GET   ?action=getStats&key=…  → { ok, today, yesterday, total, listings:[…],
  *                                     sources7d, sources30d, refs30d, win7, win30, days14,
+ *                                     data_start, keep_days, periods:{…}, days:[…],
  *                                     excluded_admin_ips }
  *         (2026-12-06) 관리자 통계 화면이 7일·30일 요약, 14일 날짜별 추이, 들어온 사이트(도메인)를
  *         그릴 수 있게 날짜별 기록과 referrer 도메인을 함께 내려 줍니다.
+ *         (2026-12-11) 관리자 화면의 [하루 | 일주일 | 한달 | 90일 | 전체] 기간 버튼용으로
+ *         periods['1d'|'7d'|'30d'|'90d'|'all'] = { label, from, to, days, visitors, pv,
+ *         visitors_basis, sources:[…], refs:[…], listings:[{code, views}] } 와
+ *         보관된 날짜 전체의 추이 days:[{date, visitors, pv}](오래된 날 → 오늘)를 함께 내려 줍니다.
+ *         기존 필드는 그대로 두어 옛 관리자 화면도 계속 동작합니다.
  * ==========================================================================*/
 /* AP파트너 · 방문자·인기 점포 카운터 (2026-11-29 / 2026-12-02 관리자 IP 자동 제외)
  * 저장: 비공개 Drive AP파트너_물건카드_비공개 / ap-visitor-stats.json
@@ -144,6 +150,16 @@ function apvTrackVisit_(body) {
   }
 }
 
+/* 관리자 화면의 [하루 | 일주일 | 한달 | 90일 | 전체] 버튼과 같은 순서 — days 는 오늘 포함 일수,
+   0 은 '보관된 전체 기간'입니다. */
+var APV_PERIODS = [
+  { key: '1d', label: '하루', days: 1 },
+  { key: '7d', label: '일주일', days: 7 },
+  { key: '30d', label: '한달', days: 30 },
+  { key: '90d', label: '90일', days: 90 },
+  { key: 'all', label: '전체', days: 0 }
+];
+
 function apvDoGet_(p, cb) {
   if (!cardKeyOk_(p && p.key)) return cardOut_({ ok: false, reason: 'unauthorized' }, cb);
   var st = apvRead_();
@@ -243,6 +259,58 @@ function apvDoGet_(p, cb) {
   var sources30d = sumBuckets(monthStart, 'sources', 'source');
   var refs30d = sumBuckets(monthStart, 'refs', 'host');
 
+  /* ── 기간별(하루·일주일·한달·90일·전체) 요약 — 관리자 화면의 기간 버튼이 씁니다 ──
+     visitors 는 그 기간 안의 '일별 순 방문자 합'입니다. 같은 사람이 여러 날 오면 날마다
+     한 번씩 세므로 중복 제거한 누적 방문자(total.visitors)보다 클 수 있습니다.
+     전체(all)만 예외로, 방문자는 중복 제거한 누적(st.uvids) · 페이지 조회는 누적 총계를 씁니다. */
+  var dataStart = apvDataStart_(st, today);
+  var sumListings = function (from) {
+    var tot = {};
+    Object.keys(st.days).forEach(function (k) {
+      if (k < from || k > today) return;
+      var L = (st.days[k] && st.days[k].listings) || {};
+      Object.keys(L).forEach(function (code) {
+        tot[code] = Number(tot[code] || 0) + Number(L[code] || 0);
+      });
+    });
+    return Object.keys(tot).map(function (code) {
+      return { code: code, views: tot[code] };
+    }).sort(function (a, b) {
+      if (b.views !== a.views) return b.views - a.views;
+      return a.code < b.code ? -1 : 1;
+    }).slice(0, 20);
+  };
+  var periods = {};
+  APV_PERIODS.forEach(function (def) {
+    var from = def.days ? apvShift_(-(def.days - 1)) : dataStart;
+    if (from < dataStart) from = dataStart;
+    var sum = sumWindow(from);
+    var one = {
+      label: def.label,
+      from: from,
+      to: today,
+      days: apvDaySpan_(from, today),
+      visitors: sum.visitors,
+      pv: sum.pv,
+      visitors_basis: 'daily_sum',
+      sources: sumBuckets(from, 'sources', 'source'),
+      refs: sumBuckets(from, 'refs', 'host'),
+      listings: sumListings(from)
+    };
+    if (!def.days) {
+      one.visitors = st.uvids.length;              /* 중복 제거 누적 방문자 */
+      one.visitors_basis = 'unique';
+      one.daily_visitors = sum.visitors;           /* 참고 — 일별 합계 */
+      one.pv = Number(st.total_pv || 0);
+    }
+    periods[def.key] = one;
+  });
+
+  /* 보관된 날짜 전체 추이 — 오래된 날 → 오늘 순, 기록 없는 날은 0 으로 채웁니다. */
+  var span = apvDaySpan_(dataStart, today);
+  var allDays = [];
+  for (var pi = 0; pi < span; pi++) allDays.push(dayOf(apvShift_(-(span - 1 - pi))));
+
   /* 지금 자동 제외 중인 관리자 IP 규칙 수 — 관리자 화면이 '자동 제외 중'을 확인할 때 씁니다. */
   var ruleCount = 0;
   try { ruleCount = apvAdminIpRules_().length; } catch (e) { ruleCount = 0; }
@@ -262,8 +330,35 @@ function apvDoGet_(p, cb) {
     refs30d: refs30d,
     sources7d: sources7d,
     listings: rows.slice(0, 20),
+    /* 2026-12-11 — 관리자 기간 버튼(하루·일주일·한달·90일·전체) */
+    data_start: dataStart,
+    keep_days: APV_KEEP_DAYS,
+    periods: periods,
+    days: allDays,
     excluded_admin_ips: ruleCount
   }, cb);
+}
+
+/* 보관된 가장 오래된 날짜 'YYYY-MM-DD' — 날짜별 기록이 없으면 오늘 */
+function apvDataStart_(st, today) {
+  var keys = Object.keys((st && st.days) || {}).sort();
+  if (!keys.length) return today;
+  var first = keys[0];
+  return (first && first <= today) ? first : today;
+}
+
+/* 'YYYY-MM-DD' → 1970-01-01 부터의 일수 (날짜 간격 계산용) */
+function apvDayNum_(key) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key == null ? '' : key));
+  if (!m) return NaN;
+  return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+}
+
+/* 두 날짜 사이 일수(양 끝 포함) — 2026-12-01 ~ 2026-12-01 이면 1 */
+function apvDaySpan_(from, to) {
+  var a = apvDayNum_(from), b = apvDayNum_(to);
+  if (isNaN(a) || isNaN(b) || b < a) return 1;
+  return b - a + 1;
 }
 
 function apvRead_() {

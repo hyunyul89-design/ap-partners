@@ -1798,8 +1798,52 @@
 
   /* ---------------- 방문자·인기 점포 (자체 카운터: Apps Script getStats) ----------------
      admin.html 접속은 기록하지 않습니다(방문 통계 오염 방지).
-     getStats 는 기존 비공개 연동 키(CARD_SECRET_KEY)로 인증합니다. */
+     getStats 는 기존 비공개 연동 키(CARD_SECRET_KEY)로 인증합니다.
+     2026-12-11: [하루 | 일주일 | 한달 | 90일 | 전체] 기간 버튼 — Apps Script 가 기간별
+     합계를 periods 로 내려 주고, 이 화면은 한 번 받은 값에서 골라 그립니다(버튼은 다시 받지 않음). */
   var VISIT_CACHE_KEY = 'apVisitorStats';
+  var VISIT_PERIOD_KEY = 'apVisitPeriod';
+
+  /* 기간 버튼 정의 — Apps Script APV_PERIODS 와 같은 키·순서(days 는 오늘 포함 일수, 0=전체) */
+  var VISIT_PERIODS = [
+    { key: '1d', label: '하루', days: 1 },
+    { key: '7d', label: '일주일', days: 7 },
+    { key: '30d', label: '한달', days: 30 },
+    { key: '90d', label: '90일', days: 90 },
+    { key: 'all', label: '전체', days: 0 }
+  ];
+
+  function visitPeriodDef(key) {
+    for (var i = 0; i < VISIT_PERIODS.length; i++) {
+      if (VISIT_PERIODS[i].key === key) return VISIT_PERIODS[i];
+    }
+    return VISIT_PERIODS[2];   /* 기본 '한달' */
+  }
+
+  function visitPeriod() {
+    return visitPeriodDef(readStore(VISIT_PERIOD_KEY)).key;
+  }
+
+  /* 기간 이름 — '오늘' · '최근 7일' · '전체 12일' (버튼이 고른 기간 이름을 그대로 씁니다) */
+  function periodRangeText(p, key) {
+    if (key === 'all') {
+      var days = Number((p && p.days) || 0);
+      return days > 0 ? '전체 ' + days + '일' : '전체';
+    }
+    if (key === '1d') return '오늘';
+    return '최근 ' + visitPeriodDef(key).days + '일';
+  }
+
+  /* 서버가 아직 periods 를 내려 주지 않는 옛 배포여도 화면이 비지 않게 하루·7일·30일을 맞춰 봅니다. */
+  function legacyPeriod(s, key) {
+    if (!s) return null;
+    if (key === '1d' && s.today) {
+      return { visitors: s.today.visitors, pv: s.today.pv, days: 1, from: s.today.date, to: s.today.date };
+    }
+    var w = (key === '7d') ? s.win7 : (key === '30d' ? s.win30 : null);
+    if (w) return { visitors: w.visitors, pv: w.pv, days: key === '7d' ? 7 : 30 };
+    return null;
+  }
 
   /* 유입 경로 한국어 라벨 — track.js 가 보내는 키 · Apps Script getStats.sources7d */
   var SOURCE_LABELS = {
@@ -1873,69 +1917,128 @@
 
   function renderVisitorStats(s) {
     s = s || readVisitCache();
+    var key = visitPeriod();
+    var def = visitPeriodDef(key);
+    var has = !!(s && s.periods && s.periods[key]);
+    var p = has ? s.periods[key] : legacyPeriod(s, key);
     var t = (s && s.today) || {};
     var y = (s && s.yesterday) || {};
     var tot = (s && s.total) || {};
     var setv = function (id, v) { var el = $(id); if (el) el.innerHTML = v; };
     var setText = function (id, v) { var el = $(id); if (el) el.textContent = v; };
-    setv('#vToday', visitNum(t.visitors) + '<small>명</small>');
-    setv('#vYesterday', visitNum(y.visitors) + '<small>명</small>');
-    setv('#vTotal', visitNum(tot.visitors) + '<small>명</small>');
-    var rows = (s && s.listings instanceof Array) ? s.listings : [];
-    var todayViews = 0;
-    rows.forEach(function (r) { todayViews += Number((r && r.today) || 0); });
-    setv('#vListViews', visitNum(todayViews) + '<small>건</small>');
 
-    /* 기간 요약 — 최근 7일 · 30일 방문자(일별 순 방문자 합)와 페이지 조회 합 */
-    var w7 = (s && s.win7) || null;
-    var w30 = (s && s.win30) || null;
-    setv('#vWeek', w7 ? visitNum(w7.visitors) + '<small>명</small>' : '—');
-    setv('#vMonth', w30 ? visitNum(w30.visitors) + '<small>명</small>' : '—');
-    setText('#vWeekPv', w7 ? '페이지 조회 ' + visitNum(w7.pv) + '회' : '페이지 조회 —');
-    setText('#vMonthPv', w30 ? '페이지 조회 ' + visitNum(w30.pv) + '회' : '페이지 조회 —');
-
-    var ol = $('#vTopList');
-    if (ol) {
-      var top = rows.filter(function (r) { return r && Number(r.week || 0) > 0; }).slice(0, 5);
-      if (!top.length) {
-        ol.innerHTML = '<li class="apv-empty">아직 조회 기록이 없습니다.</li>';
-      } else {
-        ol.innerHTML = top.map(function (r, i) {
-          var code = String((r && r.code) || '');
-          var L = state.listings.filter(function (x) { return codeOf(x) === code; })[0] || null;
-          var label = L ? (code + ' · ' + (L.brand || '') + ' · ' + (L.area || '')) : code;
-          var branch = L ? branchOf(L) : '';
-          if (branch) label += ' · ' + branch;
-          return '<li><b>' + (i + 1) + '</b> ' + esc(label) + ' <em>' + visitNum(r.week) + '회</em></li>';
-        }).join('');
-      }
+    /* 기간 버튼 — 선택한 것만 진하게 */
+    var btns = document.querySelectorAll('#vPeriodTabs .apv-period-btn');
+    for (var bi = 0; bi < btns.length; bi++) {
+      var on = btns[bi].getAttribute('data-period') === key;
+      if (on) btns[bi].classList.add('is-on');
+      else btns[bi].classList.remove('is-on');
+      btns[bi].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
-    renderVisitorSources(s);
-    renderVisitorRefs(s);
-    renderVisitorDaily(s);
+    /* 핵심 요약 — 선택한 기간의 방문자·페이지 조회·일평균·점포 조회 */
+    setText('#vPeriodLabel', key === 'all' ? '전체 방문자' : (key === '1d' ? '오늘 방문자' : '최근 ' + def.days + '일 방문자'));
+    setv('#vPeriodVisitors', p ? visitNum(p.visitors) + '<small>명</small>' : '—');
+    setv('#vPeriodPv', p ? visitNum(p.pv) + '<small>회</small>' : '—');
+    var avgHtml = '—';
+    if (p) {
+      var forAvg = Number(p.visitors_basis === 'unique' && p.daily_visitors != null ? p.daily_visitors : p.visitors) || 0;
+      var dd = Number(p.days || def.days || 1) || 1;
+      var av = forAvg / dd;
+      var avTx = (Math.abs(av - Math.round(av)) < 0.05) ? visitNum(Math.round(av)) : visitNum(Math.round(av * 10) / 10);
+      avgHtml = avTx + '<small>명</small>';
+    }
+    setv('#vPeriodAvg', avgHtml);
+    var views = 0;
+    if (p && p.listings instanceof Array) {
+      p.listings.forEach(function (r) { views += Number((r && r.views) || 0); });
+    } else if (s && s.listings instanceof Array) {
+      s.listings.forEach(function (r) {
+        views += Number((r && (key === '1d' ? r.today : (key === 'all' ? r.total : r.week))) || 0);
+      });
+    }
+    setv('#vPeriodViews', p ? visitNum(views) + '<small>건</small>' : '—');
+    setText('#vPeriodPvNote', key === 'all' ? '누적 총계' : '선택 기간 합계');
+    var rangeTx = '';
+    if (p && p.from) {
+      rangeTx = (p.from === p.to ? p.from : p.from + ' ~ ' + p.to) + (p.visitors_basis === 'unique' ? ' · 중복 제거' : '');
+    } else if (s) {
+      rangeTx = 'Apps Script 방문자 코드를 새 버전으로 배포하면 기간 합계가 표시됩니다';
+    }
+    setText('#vPeriodRange', rangeTx);
+    var heroCard = document.querySelector('.apv-card.hero');
+    if (heroCard) {
+      heroCard.title = '일별 순 방문자 합계입니다. 같은 사람이 여러 날 오면 날마다 한 번씩 세므로 누적 방문자(중복 제거)보다 클 수 있습니다.';
+      if (p && p.visitors_basis === 'unique') heroCard.title = '중복을 제거한 누적 순 방문자입니다.';
+    }
+
+    /* 오늘·어제·누적은 기간과 상관없이 한 줄로 함께 보여 줍니다 */
+    var todayViews = 0;
+    if (s && s.listings instanceof Array) {
+      s.listings.forEach(function (r) { todayViews += Number((r && r.today) || 0); });
+    }
+    setText('#vMini', '오늘 ' + visitNum(t.visitors) + '명 · 어제 ' + visitNum(y.visitors) + '명 · 누적 ' + visitNum(tot.visitors) + '명 · 오늘 점포 조회 ' + visitNum(todayViews) + '건');
+
+    renderVisitorTop(s, key, p);
+    renderVisitorSources(s, key, p);
+    renderVisitorRefs(s, key, p);
+    renderVisitorDaily(s, key, p);
 
     var note = $('#visitorNote');
     if (note && s && s.updated) {
       var base = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
-      /* 서버(getStats)가 아직 7·30일 합계를 내려 주지 않는 옛 버전이면 그 사실을 조용히 알려 줍니다. */
-      if (!w7 || !w30) base += ' 기간 요약·날짜별 추이는 Apps Script 방문자 코드를 새 버전으로 배포하면 표시됩니다.';
+      /* 서버(getStats)가 아직 기간 합계를 내려 주지 않는 옛 버전이면 그 사실을 조용히 알려 줍니다. */
+      if (!has) base += ' 기간별 합계·기간 버튼은 Apps Script 방문자 코드를 새 버전으로 배포하면 표시됩니다.';
       note.textContent = base;
     }
   }
 
-  /* 유입 경로 — 최근 30일(없으면 최근 7일) 합계, 건수 많은 순 막대 + 건수 + % 비중 */
-  function renderVisitorSources(s) {
-    s = s || readVisitCache();
+  /* 인기 점포 TOP 5 — 선택한 기간의 점포 상세 열기 합계 */
+  function renderVisitorTop(s, key, p) {
+    var ol = $('#vTopList');
+    if (!ol) return;
+    var range = $('#vTopRange');
+    if (range) range.textContent = '(' + (p ? periodRangeText(p, key) : '최근 7일') + ' 조회 기준)';
+    var rows = [];
+    if (p && p.listings instanceof Array) {
+      p.listings.forEach(function (r) {
+        var n = Number((r && r.views) || 0);
+        if (n > 0) rows.push({ code: String((r && r.code) || ''), views: n });
+      });
+    } else if (s && s.listings instanceof Array) {
+      s.listings.forEach(function (r) {
+        var n = Number((r && (key === '1d' ? r.today : (key === 'all' ? r.total : r.week))) || 0);
+        if (n > 0) rows.push({ code: String((r && r.code) || ''), views: n });
+      });
+    }
+    rows = rows.slice(0, 5);
+    if (!rows.length) {
+      ol.innerHTML = '<li class="apv-empty">이 기간에는 아직 조회 기록이 없습니다.</li>';
+      return;
+    }
+    ol.innerHTML = rows.map(function (r, i) {
+      var code = r.code;
+      var L = state.listings.filter(function (x) { return codeOf(x) === code; })[0] || null;
+      var label = L ? (code + ' · ' + (L.brand || '') + ' · ' + (L.area || '')) : code;
+      var branch = L ? branchOf(L) : '';
+      if (branch) label += ' · ' + branch;
+      return '<li><b>' + (i + 1) + '</b> ' + esc(label) + ' <em>' + visitNum(r.views) + '회</em></li>';
+    }).join('');
+  }
+
+  /* 유입 경로 — 선택한 기간의 첫 방문 기준 합계, 건수 많은 순 막대 + 건수 + % 비중 */
+  function renderVisitorSources(s, key, p) {
     var box = $('#vSourceList');
     if (!box) return;
-    var has30 = !!(s && s.sources30d instanceof Array);
-    var rows = has30 ? s.sources30d : ((s && s.sources7d instanceof Array) ? s.sources7d : []);
     var range = $('#vSourceRange');
-    if (range) range.textContent = has30 ? '(최근 30일 · 첫 방문 기준)' : '(최근 7일 · 첫 방문 기준)';
+    if (range) range.textContent = '(' + (p ? periodRangeText(p, key) : '최근 30일') + ' · 첫 방문 기준)';
+    var rows;
+    if (p && p.sources instanceof Array) rows = p.sources;
+    else if (s && s.sources30d instanceof Array) rows = s.sources30d;
+    else rows = (s && s.sources7d instanceof Array) ? s.sources7d : [];
     rows = rows.filter(function (r) { return r && r.source && Number(r.count || 0) > 0; });
     if (!rows.length) {
-      box.innerHTML = '<li class="apv-empty">아직 유입 기록이 없습니다.</li>';
+      box.innerHTML = '<li class="apv-empty">이 기간에는 아직 유입 기록이 없습니다.</li>';
       return;
     }
     /* 같은 곳으로 보는 키는 한 줄로 합칩니다 (ig + instagram + insta → 인스타그램). */
@@ -1964,15 +2067,18 @@
     }).join('');
   }
 
-  /* 들어온 사이트 — 최근 30일 referrer 도메인별 막대(집계는 이번 버전부터 쌓입니다) */
-  function renderVisitorRefs(s) {
-    s = s || readVisitCache();
+  /* 들어온 사이트 — 선택한 기간의 referrer 도메인별 막대 */
+  function renderVisitorRefs(s, key, p) {
     var box = $('#vRefList');
     if (!box) return;
-    var rows = (s && s.refs30d instanceof Array) ? s.refs30d : [];
+    var range = $('#vRefRange');
+    if (range) range.textContent = '(' + (p ? periodRangeText(p, key) : '최근 30일') + ' · 도메인별)';
+    var rows;
+    if (p && p.refs instanceof Array) rows = p.refs;
+    else rows = (s && s.refs30d instanceof Array) ? s.refs30d : [];
     rows = rows.filter(function (r) { return r && r.host && Number(r.count || 0) > 0; });
     if (!rows.length) {
-      box.innerHTML = '<li class="apv-empty">아직 도메인 기록이 없습니다. 새 방문부터 쌓입니다.</li>';
+      box.innerHTML = '<li class="apv-empty">이 기간에는 아직 도메인 기록이 없습니다. 새 방문부터 쌓입니다.</li>';
       return;
     }
     rows.sort(function (a, b) { return Number(b.count || 0) - Number(a.count || 0); });
@@ -1994,18 +2100,24 @@
     }).join('');
   }
 
-  /* 날짜별 방문 — 최근 14일(오늘 위). 막대는 그날 페이지 조회, 옆에 방문자·조회수 */
-  function renderVisitorDaily(s) {
-    s = s || readVisitCache();
+  /* 날짜별 방문 — 선택한 기간의 날짜(최근 날짜가 위). 막대는 그날 페이지 조회, 옆에 방문자·조회수 */
+  function renderVisitorDaily(s, key, p) {
     var box = $('#vDailyList');
     if (!box) return;
-    var rows = (s && s.days14 instanceof Array) ? s.days14 : [];
+    var range = $('#vDailyRange');
+    if (range) range.textContent = '(' + (p ? periodRangeText(p, key) : '최근 14일') + ' · 방문자 · 페이지 조회)';
+    var rows = (s && s.days instanceof Array && s.days.length) ? s.days.slice()
+      : ((s && s.days14 instanceof Array) ? s.days14.slice() : []);
+    if (p && p.from) rows = rows.filter(function (r) { return r && String(r.date || '') >= p.from; });
+    /* 날짜가 12일을 넘으면 목록 안에서 스크롤합니다(폰 화면을 너무 길게 늘이지 않게). */
+    box.className = 'apv-daily-list' + (rows.length > 12 ? ' scroll' : '');
     if (!rows.length) {
       box.innerHTML = '<li class="apv-empty">아직 날짜별 기록이 없습니다. Apps Script 방문자 코드 새 버전을 배포하면 표시됩니다.</li>';
       return;
     }
     var max = 0;
     rows.forEach(function (r) { max = Math.max(max, Number((r && r.pv) || 0)); });
+    var todayTx = String((s && s.today && s.today.date) || '');
     /* 최근 날짜가 맨 위에 오도록 뒤집어 그립니다. */
     var out = rows.slice().reverse().map(function (r, i) {
       var date = String((r && r.date) || '');
@@ -2013,7 +2125,7 @@
       var label = (parts.length === 3) ? (Number(parts[1]) + '월 ' + parts[2] + '일') : date;
       var vis = Number((r && r.visitors) || 0);
       var pv = Number((r && r.pv) || 0);
-      var isToday = (i === 0);
+      var isToday = (date && date === todayTx) || (i === 0 && key === '1d');
       var cls = 'apv-day-row' + (isToday ? ' today' : '') + ((vis || pv) ? '' : ' zero');
       return '<li class="' + cls + '" title="' + esc(date) + ' · 방문자 ' + visitNum(vis) + '명 · 페이지 조회 ' + visitNum(pv) + '회">' +
         '<span class="apv-day-date">' + esc(label) + (isToday ? ' <b>오늘</b>' : '') + '</span>' +
@@ -2057,8 +2169,19 @@
     });
   }
 
-  /* 새로고침 버튼 */
+  /* 새로고침 버튼 · 기간 버튼(하루·일주일·한달·90일·전체) */
   function initVisitorStats() {
+    var tabs = $('#vPeriodTabs');
+    if (tabs) {
+      tabs.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.apv-period-btn') : null;
+        if (!btn || !tabs.contains(btn)) return;
+        var key = btn.getAttribute('data-period') || '30d';
+        if (key === visitPeriod()) return;
+        writeStore(VISIT_PERIOD_KEY, key);
+        renderVisitorStats();
+      });
+    }
     var btn = $('#btnVisitorRefresh');
     if (!btn) return;
     btn.addEventListener('click', function () {

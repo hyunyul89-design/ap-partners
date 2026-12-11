@@ -71,6 +71,15 @@
   .apv-day-row.zero { color: #a7b0bf; }
   .apv-day-row.zero .apv-day-n { color: #a7b0bf; font-weight: 600; }
   .apv-daily .apv-empty { font-size: 12px; color: #8a94a6; }
+  /* 기간 선택 — 하루·일주일·한달·90일·전체 (2026-12-11) */
+  .apv-period-tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .apv-period-btn { flex: 1 1 0; min-width: 0; padding: 9px 4px; border: 1px solid #dbe1ea; border-radius: 10px; background: #f7f9fc; color: #4a5567; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .apv-period-btn.is-on { background: #0F1F38; border-color: #0F1F38; color: #fff; }
+  .apv-period-btn:active { transform: translateY(1px); }
+  .apv-period-btn:focus-visible { outline: 2px solid #C8A45D; outline-offset: 1px; }
+  @media (min-width: 721px) { .apv-period-tabs { max-width: 560px; } }
+  .apv-mini { margin: 10px 0 0; font-size: 12px; color: #6b7688; }
+  .apv-daily-list.scroll { max-height: 330px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
   /* 상단 새 문의 알림 띠 */
   .ab-band { position: sticky; top: 68px; z-index: 55; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 20px; background: linear-gradient(90deg, #0F1F38 0%, #1b3556 100%); box-shadow: 0 4px 14px rgba(15,31,56,.18); }
   .ab-band[hidden] { display: none; }
@@ -89,6 +98,8 @@
   @media (max-width: 720px) {
     .apv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .apv-card b { font-size: 19px; }
+    .apv-period-tabs { gap: 5px; }
+    .apv-period-btn { padding: 9px 2px; font-size: 12px; }
     .apv-src-list li.apv-src-row { grid-template-columns: minmax(0, 104px) minmax(0, 1fr) 64px; gap: 8px; }
     .apv-day-row { grid-template-columns: 78px minmax(0, 1fr) 92px; gap: 7px; }
   }
@@ -490,32 +501,36 @@
           <button class="btn btn-quiet apv-refresh" type="button" id="btnVisitorRefresh">새로고침</button>
         </div>
         <p class="apv-excl" id="visitorExcl">🛡️ 관리자 접속 기록에 남은 최근 IP(카톡·인스타 등 인앱 브라우저 포함)는 방문자·유입 경로·인기 점포 집계에서 자동 제외됩니다.</p>
+        <div class="apv-period-tabs" id="vPeriodTabs" role="group" aria-label="조회 기간 선택">
+          <button class="apv-period-btn" type="button" data-period="1d" aria-pressed="false">하루</button>
+          <button class="apv-period-btn" type="button" data-period="7d" aria-pressed="false">일주일</button>
+          <button class="apv-period-btn is-on" type="button" data-period="30d" aria-pressed="true">한달</button>
+          <button class="apv-period-btn" type="button" data-period="90d" aria-pressed="false">90일</button>
+          <button class="apv-period-btn" type="button" data-period="all" aria-pressed="false">전체</button>
+        </div>
         <div class="apv-cards">
-          <div class="apv-card hero"><span>오늘 방문자</span><b id="vToday">—</b></div>
-          <div class="apv-card"><span>어제 방문자</span><b id="vYesterday">—</b></div>
-          <div class="apv-card"><span>누적 방문자</span><b id="vTotal">—</b></div>
-          <div class="apv-card"><span>오늘 점포 조회</span><b id="vListViews">—</b></div>
+          <div class="apv-card hero"><span id="vPeriodLabel">최근 30일 방문자</span><b id="vPeriodVisitors">—</b><em id="vPeriodRange">—</em></div>
+          <div class="apv-card"><span>페이지 조회</span><b id="vPeriodPv">—</b><em id="vPeriodPvNote">선택 기간 합계</em></div>
+          <div class="apv-card"><span>일평균 방문자</span><b id="vPeriodAvg">—</b><em>하루 평균</em></div>
+          <div class="apv-card"><span>점포 조회</span><b id="vPeriodViews">—</b><em>상세 열기</em></div>
         </div>
-        <div class="apv-cards period">
-          <div class="apv-card period" title="일별 순 방문자 합계입니다. 같은 사람이 여러 날 오면 날마다 한 번씩 세므로 누적 방문자(중복 제거)보다 클 수 있습니다."><span>최근 7일 방문자</span><b id="vWeek">—</b><em id="vWeekPv">페이지 조회 —</em></div>
-          <div class="apv-card period" title="일별 순 방문자 합계입니다. 같은 사람이 여러 날 오면 날마다 한 번씩 세므로 누적 방문자(중복 제거)보다 클 수 있습니다."><span>최근 30일 방문자</span><b id="vMonth">—</b><em id="vMonthPv">페이지 조회 —</em></div>
-        </div>
+        <p class="apv-mini" id="vMini">오늘 — · 어제 — · 누적 —</p>
         <div class="apv-two">
           <div class="apv-panel">
             <span class="apv-top-title">유입 경로 <em id="vSourceRange">(최근 30일 · 첫 방문 기준)</em></span>
             <ul class="apv-src-list" id="vSourceList"><li class="apv-empty">아직 유입 기록이 없습니다.</li></ul>
           </div>
           <div class="apv-panel">
-            <span class="apv-top-title">들어온 사이트 <em>(최근 30일 · 도메인별)</em></span>
+            <span class="apv-top-title">들어온 사이트 <em id="vRefRange">(최근 30일 · 도메인별)</em></span>
             <ul class="apv-src-list" id="vRefList"><li class="apv-empty">아직 도메인 기록이 없습니다.</li></ul>
           </div>
         </div>
         <div class="apv-top apv-daily">
-          <span class="apv-top-title">날짜별 방문 <em>(최근 14일 · 방문자 · 페이지 조회)</em></span>
+          <span class="apv-top-title">날짜별 방문 <em id="vDailyRange">(최근 30일 · 방문자 · 페이지 조회)</em></span>
           <ul class="apv-daily-list" id="vDailyList"><li class="apv-empty">아직 날짜별 기록이 없습니다.</li></ul>
         </div>
         <div class="apv-top">
-          <span class="apv-top-title">인기 점포 TOP 5 <em>(최근 7일 조회 기준)</em></span>
+          <span class="apv-top-title">인기 점포 TOP 5 <em id="vTopRange">(최근 30일 조회 기준)</em></span>
           <ol id="vTopList"><li class="apv-empty">아직 조회 기록이 없습니다.</li></ol>
         </div>
       </section>
@@ -1461,7 +1476,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026120919"></script>
+<script src="admin.js?v=2026121119"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.
