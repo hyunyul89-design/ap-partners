@@ -8720,8 +8720,9 @@
       '</div>';
 
     var when = c.posted_date ? String(c.posted_date).replace(/^\d{4}-/, '') : (c.created_at ? inferWhen(c.created_at) : '');
+    var topRank = top ? Number(top.rank || 9) : 0;
     var name = top
-      ? '1순위 · ' + esc(top.store || '(매장명 미상)') +
+      ? (topRank === 1 ? '1순위 · ' : topRank + '순위 · ') + esc(top.store || '(매장명 미상)') +
         (top.code ? ' <span class="inf-code">' + esc(top.code) + '</span>' : '') +
         (top.ceo ? ' <span class="inf-ceo">대표 ' + esc(top.ceo) + '</span>' : '')
       : '1순위 후보 미정';
@@ -8737,7 +8738,8 @@
     var p1 = top ? String(top.phone || top.phone_alt || '').trim() : '';
     var fb = p1 ? null : inferFallbackNumber(c);
     var callPhone = p1 || (fb ? String(fb.phone || '').trim() : '');
-    var callSrc = p1 ? '1순위 번호' : (fb ? (fb.rank === 99 ? '매장 자체 번호' : fb.rank + '순위 번호') : '');
+    var callSrc = p1 ? (topRank === 1 ? '1순위 번호' : topRank + '순위 번호')
+      : (fb ? (fb.rank === 99 ? '매장 자체 번호' : fb.rank + '순위 번호') : '');
     var call, hint = '';
     if (callPhone) {
       var cls = inferIs010(callPhone) ? ' is-010' : (inferIs050(callPhone) ? ' is-050' : '');
@@ -8748,7 +8750,8 @@
         '<button type="button" class="inf-copy" data-infer-copy="' + esc(callPhone) + '" data-infer-copy-label="' + esc(callSrc) + '">복사</button>' +
         tag +
         '</div>';
-      if (!p1) hint = '<p class="inf-hint">1순위 후보 번호 없음 · <b>' + esc(callSrc) + '</b>로 바로 걸 수 있습니다.</p>';
+      if (!p1) hint = '<p class="inf-hint">' + (topRank === 1 ? '1순위 후보 번호 없음' : '앞 순위 번호 없음') +
+        ' · <b>' + esc(callSrc) + '</b>로 바로 걸 수 있습니다.</p>';
     } else {
       call = '<div class="inf-call"><span class="inf-tel is-none">번호 없음</span></div>';
       hint = '<p class="inf-hint">번호가 없습니다 — 상세 후보와 점주 DB를 확인해 보세요.</p>';
