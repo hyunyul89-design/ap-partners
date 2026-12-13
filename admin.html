@@ -351,8 +351,8 @@
   .inf-chip b { font-weight: 800; color: #0F1F38; }
   .inf-chip.is-on { background: #0F1F38; border-color: #0F1F38; color: #fff; }
   .inf-chip.is-on b { color: #C8A45D; }
-  .inf-list { display: grid; gap: 14px; }
-  .inf-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; padding: 14px 14px 12px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
+  .inf-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .inf-card { min-width: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; padding: 14px 14px 12px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
   .inf-card-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 9px; }
   .inf-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 9px; border-radius: 999px; background: #f2f5fa; color: #4a5568; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .inf-pill.brand { background: #0F1F38; color: #fff; }
@@ -410,10 +410,40 @@
   .inf-form-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .inf-form-msg { margin: 8px 0 0; font-size: 12.5px; color: #146c37; }
   .inf-form-msg.err { color: #b42318; }
+  /* ===== 요약형 카드 — 접힌 상태에서도 전화·상태 변경까지 한눈에 ===== */
+  .inf-filters-sub { padding: 0 0 12px; margin-top: -4px; }
+  .inf-chip-phone.is-on { background: #146c37; border-color: #146c37; }
+  .inf-chip-phone.is-on b { color: #ffe9a8; }
+  .inf-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+  .inf-sum-name { min-width: 0; font-size: 16px; font-weight: 800; color: #0F1F38; line-height: 1.35; overflow-wrap: anywhere; }
+  .inf-sum-name .inf-code { vertical-align: middle; }
+  .inf-sum-date { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: #8a94a6; white-space: nowrap; }
+  .inf-sum-cond { margin: 0 0 10px; font-size: 13px; color: #3d4757; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inf-sum-cond.is-none { color: #8a94a6; }
+  .inf-call { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .inf-call .inf-tel { flex: 1 1 auto; min-height: 52px; font-size: 16px; }
+  .inf-call .inf-tel.is-none { flex: 0 0 auto; min-width: 120px; }
+  .inf-call .inf-copy { flex: 0 0 auto; min-height: 52px; }
+  .inf-tel.is-010 { background: linear-gradient(180deg, #D3B271 0%, #C8A45D 100%); color: #20180a; }
+  .inf-tel-note { font-size: 11px; font-weight: 700; color: #1a4b9c; }
+  .inf-tel-note.is-alt { padding: 3px 8px; border-radius: 999px; background: #fff4e0; color: #8a5b00; }
+  .inf-hint { margin: 7px 0 0; padding: 7px 10px; background: #fffdf5; border: 1px solid #efe3c6; border-radius: 9px; font-size: 12px; color: #7a5c14; line-height: 1.45; }
+  .inf-memo-peek { display: block; margin: 9px 0 0; padding: 7px 10px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 9px; font-size: 12.5px; color: #4a5568; line-height: 1.45; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inf-memo-peek[hidden] { display: none; }
+  .inf-more { display: block; width: 100%; min-height: 42px; margin-top: 9px; padding: 0 12px; border: 1px solid #dfe4ec; border-radius: 10px; background: #fff; color: #1a4b9c; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .inf-more:hover { background: #f7f9fc; }
+  .inf-detail { margin-top: 11px; padding-top: 11px; border-top: 1px dashed #e3e7ee; }
+  .inf-detail[hidden] { display: none; }
+  .inf-src-note { color: #4a5568; }
   @media (min-width: 720px) {
     .inf-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .inf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .inf-cands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* 데스크톱은 두 칸으로 — 전화 버튼이 화면 폭을 다 차지하지 않게 */
+  @media (min-width: 980px) {
+    .inf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inf-call .inf-tel { max-width: 360px; }
   }
 </style>
 </head>
@@ -1365,7 +1395,7 @@
         <div class="admin-panel-head">
           <div>
             <h2>🕵️ 타사 매물 추론함 <span class="admin-count" id="inferCountLabel">(0)</span></h2>
-            <p>타사 블로그 글 1건마다 우리 점주 DB에서 <b>1·2·3순위 후보</b>를 좁혀 둡니다. 전화로 확인해 <b>매물확보</b>까지 상태를 바꾸면 됩니다. 이 탭과 자료는 <b>최종관리자 전용</b>이며 공개 사이트·팀원 계정에는 보이지 않습니다.</p>
+            <p>타사 블로그 글 1건마다 우리 점주 DB에서 <b>1·2·3순위 후보</b>를 좁혀 둡니다. 카드는 <b>1순위 매장·핵심 조건·📞 전화 버튼</b>만 먼저 보여 주고, 원문·후보 근거·통화 메모는 <b>상세 보기</b>에서 펼칩니다. <b>📞 010 번호가 확보된 미확인·통화중 건이 맨 위로</b> 올라오니 위에서부터 전화해 <b>매물확보</b>까지 상태를 바꾸면 됩니다. 이 탭과 자료는 <b>최종관리자 전용</b>이며 공개 사이트·팀원 계정에는 보이지 않습니다.</p>
           </div>
           <div class="admin-head-actions">
             <button class="btn btn-quiet" type="button" id="btnInferSync">Drive에서 새로고침</button>
@@ -1381,6 +1411,9 @@
           <button type="button" class="inf-chip" data-infer-view="통화중" aria-pressed="false">통화중 <b data-infer-count>0</b></button>
           <button type="button" class="inf-chip" data-infer-view="매물확보" aria-pressed="false">매물확보 <b data-infer-count>0</b></button>
           <button type="button" class="inf-chip" data-infer-view="아님·보류" aria-pressed="false">아님·보류 <b data-infer-count>0</b></button>
+        </div>
+        <div class="inf-filters inf-filters-sub" role="group" aria-label="번호 보기">
+          <button type="button" class="inf-chip inf-chip-phone" data-infer-phone="010" aria-pressed="false">📞 010 번호 있음 <b data-infer-phone-count>0</b></button>
         </div>
 
         <form class="inf-form" id="inferForm" hidden>

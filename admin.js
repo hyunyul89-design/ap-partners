@@ -108,7 +108,7 @@
       opts: {}
     },
     /* 🕵️ 타사 매물 추론함 — 최종관리자 전용. 비공개 Drive에서 받은 추론 건을 화면 메모리에만 둡니다. */
-    infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false }
+    infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false, phone010: false, expanded: {} }
   };
 
   /* ---------------- utils ---------------- */
@@ -8572,6 +8572,86 @@
     return kst(iso) ? kst(iso) : String(iso);
   }
 
+  /* 번호 판정 — 하이픈·공백을 지운 숫자로 010 / 050 을 가릅니다. */
+  function inferDigits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+  function inferIs010(v) { return inferDigits(v).slice(0, 3) === '010'; }
+  function inferIs050(v) { return inferDigits(v).slice(0, 3) === '050'; }
+
+  /* 후보 정리 — 1·2·3순위 순서로, 매장명·번호·근거가 하나라도 있는 것만. */
+  function inferSortedCands(c) {
+    return ((c && c.candidates) || []).slice().sort(function (a, b) {
+      return Number((a && a.rank) || 9) - Number((b && b.rank) || 9);
+    }).filter(function (cd) { return cd && (cd.store || cd.phone || cd.phone_alt || cd.reason); });
+  }
+
+  /* 이 건에서 걸 수 있는 번호 전부(1순위부터, 매장 자체 번호는 맨 뒤). */
+  function inferPhones(c) {
+    var out = [];
+    inferSortedCands(c).forEach(function (cd) {
+      var rank = Number(cd.rank || 9);
+      if (cd.phone) out.push({ rank: rank, phone: cd.phone, store: cd.store || '', label: rank + '순위 번호' });
+      if (cd.phone_alt) out.push({ rank: rank, phone: cd.phone_alt, store: cd.store || '', label: rank + '순위 다른 번호' });
+    });
+    if (c && c.store_phone) out.push({ rank: 99, phone: c.store_phone, store: '매장 자체', label: '매장 번호' });
+    return out;
+  }
+
+  /* 📞 010 확보 — 후보 번호나 매장 자체 번호 중 하나라도 010이면 true. */
+  function inferHas010(c) {
+    return inferPhones(c).some(function (p) { return inferIs010(p.phone); });
+  }
+
+  /* 010 번호 중 가장 앞선 하나(1순위에 번호가 없을 때 대신 걸 번호). */
+  function inferFirst010(c) {
+    var list = inferPhones(c);
+    for (var i = 0; i < list.length; i++) if (inferIs010(list[i].phone)) return list[i];
+    return null;
+  }
+
+  /* 1순위에 번호가 없을 때 대신 걸 번호 — 010을 먼저, 없으면 050·일반번호 순. */
+  function inferFallbackNumber(c) {
+    var first010 = inferFirst010(c);
+    if (first010) return first010;
+    var list = inferPhones(c);
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].phone || '').replace(/[^0-9]/g, '')) return list[i];
+    }
+    return null;
+  }
+
+  /* 자동 우선순위 — 1) 미확인·통화중 + 010 확보 2) 미확인·통화중(일반·050·번호 없음) 3) 매물확보 4) 아님·보류 */
+  function inferPriority(c) {
+    var st = inferStatusOf(c);
+    if (st === '미확인' || st === '통화중') return inferHas010(c) ? 1 : 2;
+    return st === '매물확보' ? 3 : 4;
+  }
+
+  /* 같은 순위 안에서는 최신 등록순(글 날짜 → 등록 시각 → id). */
+  function inferCompare(a, b) {
+    var pa = inferPriority(a), pb = inferPriority(b);
+    if (pa !== pb) return pa - pb;
+    var da = String((a && a.posted_date) || ''), db = String((b && b.posted_date) || '');
+    if (da !== db) return da < db ? 1 : -1;
+    var ca = String((a && (a.created_at || a.updated_at)) || ''), cb = String((b && (b.created_at || b.updated_at)) || '');
+    if (ca !== cb) return ca < cb ? 1 : -1;
+    return String((a && a.id) || '').localeCompare(String((b && b.id) || ''));
+  }
+
+  /* 카드 한 줄 요약 — 월매출·권리금·평수·오픈, 없으면 글 속 특징. */
+  function inferSummaryLine(c) {
+    var k = (c && c.conditions) || {};
+    var bits = [];
+    if (k.monthly_sales) bits.push('월매출 ' + k.monthly_sales);
+    if (k.premium) bits.push('권리금 ' + k.premium);
+    if (k.size) bits.push('평수 ' + k.size);
+    if (k.opened) bits.push('오픈 ' + k.opened);
+    var feat = String(k.features || '').replace(/\s+/g, ' ').trim();
+    var line = bits.join(' · ');
+    if (feat) line = line ? line + ' · ' + feat : feat;
+    if (line.length > 96) line = line.slice(0, 95).replace(/[\s\u00b7]+$/, '') + '…';
+    return line;
+  }
+
   /* 전화 한 줄 — 원탭 전화(tel:) + 복사. 050 안심번호는 색을 달리해 구분합니다. */
   function inferPhoneRow(v, key) {
     var tel = String(v || '').trim();
@@ -8620,55 +8700,110 @@
     return '<li class="inf-cand' + (top ? ' is-top' : '') + '">' + head + reason + caution + phones + '</li>';
   }
 
+  /* 요약 카드 — 접힌 상태에서도 브랜드·지역·상태, 1순위 매장, 핵심 조건, 전화 버튼, 상태 버튼이 다 보입니다.
+     원문·후보 근거·메모는 [상세 보기]를 눌렀을 때만 펼칩니다. */
   function inferCardHtml(c) {
     var st = inferStatusOf(c);
-    var cands = (c.candidates || []).slice().sort(function (a, b) {
-      return Number((a && a.rank) || 9) - Number((b && b.rank) || 9);
-    }).filter(function (cd) { return cd && (cd.store || cd.phone || cd.reason); });
+    var cands = inferSortedCands(c);
+    var top = null;
+    for (var i = 0; i < cands.length; i++) {
+      if (Number(cands[i].rank || 9) === 1) { top = cands[i]; break; }
+    }
+    if (!top && cands.length) top = cands[0];
+    var id = String(c.id || '');
+    var expanded = !!state.infer.expanded[id];
 
     var head = '<div class="inf-card-head">' +
       '<span class="inf-pill brand">' + esc(c.brand || '브랜드 미상') + '</span>' +
       (c.region ? '<span class="inf-pill">' + esc(c.region) + '</span>' : '') +
-      (c.keyword ? '<span class="inf-pill">🔎 ' + esc(c.keyword) + '</span>' : '') +
-      '<span class="inf-pill date">' + esc(c.posted_date || '') + ' 등록</span>' +
       '<span class="inf-status-badge" data-st="' + esc(st) + '">' + esc(st) + '</span>' +
       '</div>';
 
-    var title = '<h3 class="inf-title">' + esc(c.source_title || '(제목 없음)') + '</h3>';
+    var when = c.posted_date ? String(c.posted_date).replace(/^\d{4}-/, '') : (c.created_at ? inferWhen(c.created_at) : '');
+    var name = top
+      ? '1순위 · ' + esc(top.store || '(매장명 미상)') +
+        (top.code ? ' <span class="inf-code">' + esc(top.code) + '</span>' : '') +
+        (top.ceo ? ' <span class="inf-ceo">대표 ' + esc(top.ceo) + '</span>' : '')
+      : '1순위 후보 미정';
+    var sum = '<p class="inf-sum"><span class="inf-sum-name">' + name + '</span>' +
+      (when ? '<span class="inf-sum-date">' + esc(when) + '</span>' : '') + '</p>';
 
-    var srcBits = [];
-    if (c.source_author) srcBits.push(esc(c.source_author));
-    if (c.source_url) {
-      srcBits.push('<a class="inf-src-link" href="' + esc(c.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>');
+    var cond = inferSummaryLine(c);
+    var condHtml = '<p class="inf-sum-cond' + (cond ? '' : ' is-none') + '">' +
+      esc(cond || '글 속 조건 없음 — 상세 보기에서 원문을 확인하세요.') + '</p>';
+
+    /* 1순위 후보 번호로 바로 전화 — 번호가 없으면 '번호 없음'.
+       그때 다른 순위·매장 자체 번호에 걸 번 번호가 있으면 그 번호를 바로 걸 수 있게 둡니다(순위도 함께). */
+    var p1 = top ? String(top.phone || top.phone_alt || '').trim() : '';
+    var fb = p1 ? null : inferFallbackNumber(c);
+    var callPhone = p1 || (fb ? String(fb.phone || '').trim() : '');
+    var callSrc = p1 ? '1순위 번호' : (fb ? (fb.rank === 99 ? '매장 자체 번호' : fb.rank + '순위 번호') : '');
+    var call, hint = '';
+    if (callPhone) {
+      var cls = inferIs010(callPhone) ? ' is-010' : (inferIs050(callPhone) ? ' is-050' : '');
+      var tag = !p1 ? '<span class="inf-tel-note is-alt">' + esc(callSrc) + '</span>'
+        : (inferIs050(callPhone) ? '<span class="inf-tel-note">050 안심번호</span>' : '');
+      call = '<div class="inf-call">' +
+        '<a class="inf-tel' + cls + '" href="' + esc(inferTelHref(callPhone)) + '" aria-label="' + esc(callSrc + ' ' + callPhone + '로 전화') + '">📞 ' + esc(callPhone) + '</a>' +
+        '<button type="button" class="inf-copy" data-infer-copy="' + esc(callPhone) + '" data-infer-copy-label="' + esc(callSrc) + '">복사</button>' +
+        tag +
+        '</div>';
+      if (!p1) hint = '<p class="inf-hint">1순위 후보 번호 없음 · <b>' + esc(callSrc) + '</b>로 바로 걸 수 있습니다.</p>';
+    } else {
+      call = '<div class="inf-call"><span class="inf-tel is-none">번호 없음</span></div>';
+      hint = '<p class="inf-hint">번호가 없습니다 — 상세 후보와 점주 DB를 확인해 보세요.</p>';
     }
-    var src = srcBits.length ? '<p class="inf-src">' + srcBits.join(' · ') + '</p>' : '';
-
-    var note = c.source_note ? '<p class="inf-src">' + esc(c.source_note) + '</p>' : '';
-
-    var storePhone = c.store_phone
-      ? '<div class="inf-cond"><b>매장 자체 번호(글 속 매장)</b>' + inferPhoneRow(c.store_phone, '매장 번호') + '</div>'
-      : '';
-
-    var candList = cands.length
-      ? '<ol class="inf-cands">' + cands.map(inferCandHtml).join('') + '</ol>'
-      : '<p class="inf-reason">아직 후보를 넣지 않았습니다.</p>';
 
     var actions = '<div class="inf-actions" role="group" aria-label="진행 상태">' +
       INFER_STATUSES.map(function (s) {
         return '<button type="button" class="inf-st" data-infer-status="' + esc(s) + '" data-st="' + esc(s) + '" aria-pressed="' + (st === s ? 'true' : 'false') + '">' + esc(s) + '</button>';
       }).join('') + '</div>';
 
+    /* 접힌 상태에서도 적어 둔 통화 메모는 한 줄로 보이게 두고, 누르면 상세가 열립니다. */
+    var memoTxt = String(c.memo || '').replace(/\s+/g, ' ').trim();
+    var peek = memoTxt
+      ? '<p class="inf-memo-peek" data-infer-toggle role="button" tabindex="0" aria-expanded="' + (expanded ? 'true' : 'false') + '"' +
+        (expanded ? ' hidden' : '') + '>📝 ' + esc(memoTxt.length > 70 ? memoTxt.slice(0, 69) + '…' : memoTxt) + '</p>'
+      : '';
+
+    var toggle = '<button type="button" class="inf-more" data-infer-toggle aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-controls="infDetail_' + esc(id) + '">' +
+      (expanded ? '상세 접기 ▴' : '상세 보기 ▾') + '</button>';
+
+    return '<article class="inf-card" data-id="' + esc(id) + '" data-pri="' + inferPriority(c) + '">' +
+      head + sum + condHtml + call + hint + actions + peek + toggle +
+      '<div class="inf-detail" id="infDetail_' + esc(id) + '"' + (expanded ? '' : ' hidden') + '>' +
+      inferDetailHtml(c, cands) + '</div>' +
+      '</article>';
+  }
+
+  /* 상세 — 원문 제목·링크, source_note, 1·2·3순위 후보와 추론 근거, 매장 자체 번호, 통화 메모. */
+  function inferDetailHtml(c, cands) {
+    var srcBits = [];
+    if (c.source_author) srcBits.push(esc(c.source_author));
+    if (c.posted_date) srcBits.push(esc(String(c.posted_date)) + ' 등록');
+    if (c.source_url) {
+      srcBits.push('<a class="inf-src-link" href="' + esc(c.source_url) + '" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>');
+    }
+    var out = '<h3 class="inf-title">' + esc(c.source_title || '(제목 없음)') + '</h3>';
+    if (srcBits.length) out += '<p class="inf-src">' + srcBits.join(' · ') + '</p>';
+    if (c.keyword) out += '<p class="inf-src">🔎 ' + esc(c.keyword) + '</p>';
+    if (c.source_note) out += '<p class="inf-src inf-src-note">' + esc(c.source_note) + '</p>';
+    out += inferCondHtml(c);
+    if (c.store_phone) {
+      out += '<div class="inf-cond"><b>매장 자체 번호(글 속 매장)</b>' + inferPhoneRow(c.store_phone, '매장 번호') + '</div>';
+    }
+    out += cands.length
+      ? '<ol class="inf-cands">' + cands.map(inferCandHtml).join('') + '</ol>'
+      : '<p class="inf-reason">아직 후보를 넣지 않았습니다.</p>';
     var memoWhen = '';
     if (c.memo_saved_at && String(c.memo || '').trim()) memoWhen = '<span class="inf-memo-when">메모 저장 ' + esc(inferWhen(c.memo_saved_at)) + '</span>';
     else if (c.updated_at) memoWhen = '<span class="inf-memo-when">최근 수정 ' + esc(inferWhen(c.updated_at)) + '</span>';
-    var memo = '<div class="inf-memo-row">' +
+    out += '<div class="inf-memo-row">' +
       '<textarea data-infer-memo rows="2" placeholder="통화 메모 — 누구와 언제, 무슨 답을 들었는지 한 줄">' + esc(c.memo || '') + '</textarea>' +
       '<button type="button" class="inf-memo-save" data-infer-memo-save>통화 메모 저장</button>' +
       memoWhen +
       '</div>';
-
-    return '<article class="inf-card" data-id="' + esc(c.id || '') + '">' + head + title + src + note +
-      inferCondHtml(c) + storePhone + candList + actions + memo + '</article>';
+    return out;
   }
 
   function inferCounts() {
@@ -8685,10 +8820,13 @@
     var box = $('#inferList');
     if (!box) return;
     var counts = inferCounts();
+    var view = state.infer.view || 'all';
+    var phoneOnly = !!state.infer.phone010;
+
     $all('[data-infer-view]').forEach(function (btn) {
       var v = btn.getAttribute('data-infer-view');
-      btn.classList.toggle('is-on', v === state.infer.view);
-      btn.setAttribute('aria-pressed', v === state.infer.view ? 'true' : 'false');
+      btn.classList.toggle('is-on', v === view);
+      btn.setAttribute('aria-pressed', v === view ? 'true' : 'false');
       var n = btn.querySelector('[data-infer-count]');
       if (n) n.textContent = String(counts[v] || 0);
     });
@@ -8697,13 +8835,35 @@
     var tabCount = $('#tabInferCount');
     if (tabCount) tabCount.textContent = String(counts.all);
 
-    var view = state.infer.view || 'all';
-    var list = inferCases().filter(function (c) {
+    var inView = inferCases().filter(function (c) {
       return view === 'all' || inferStatusOf(c) === view;
     });
+    /* 📞 010 칩의 건수는 지금 고른 상태 안에서 셉니다. */
+    var p010 = inView.filter(inferHas010).length;
+    $all('[data-infer-phone]').forEach(function (btn) {
+      btn.classList.toggle('is-on', phoneOnly);
+      btn.setAttribute('aria-pressed', phoneOnly ? 'true' : 'false');
+      var n = btn.querySelector('[data-infer-phone-count]');
+      if (n) n.textContent = String(p010);
+    });
+
+    /* 자동 우선순위(010 확보 미확인·통화중 → 그 외 미확인·통화중 → 매물확보 → 아님·보류) 순으로 정렬 */
+    var list = inView.filter(function (c) { return !phoneOnly || inferHas010(c); });
+    list.sort(inferCompare);
     box.innerHTML = list.map(inferCardHtml).join('');
+
     var empty = $('#inferEmpty');
-    if (empty) empty.hidden = !!list.length;
+    if (empty) {
+      empty.hidden = !!list.length;
+      var strong = empty.querySelector('strong');
+      var span = empty.querySelector('span');
+      if (strong) strong.textContent = phoneOnly ? '📞 010 번호가 있는 건이 없습니다' : '아직 추론 건이 없습니다';
+      if (span) {
+        span.innerHTML = phoneOnly
+          ? '지금 고른 상태에서 010 번호가 확보된 건이 없습니다. <b>📞 010 번호 있음</b>을 끄면 전체를 볼 수 있습니다.'
+          : '타사 블로그 글을 보다 후보를 좁히면 <b>+ 추론 건 추가</b>로 이곳에 쌓아 두세요.';
+      }
+    }
   }
 
   function inferSortKey(c) {
@@ -8732,7 +8892,8 @@
         state.infer.updated = r.updated || d.updated_at || '';
         state.infer.loaded = true;
         inferRender();
-        inferNote(state.infer.cases.length + '건 · ' + INFER_FILE_LABEL +
+        var n010 = state.infer.cases.filter(inferHas010).length;
+        inferNote(state.infer.cases.length + '건 · 📞 010 ' + n010 + '건 · ' + INFER_FILE_LABEL +
           (state.infer.updated ? ' (' + kst(state.infer.updated, true) + ' 기준)' : '') +
           ' · 최종관리자 전용(팀원 계정 0건)');
       } else {
@@ -8983,6 +9144,14 @@
       });
     });
 
+    /* 📞 010 번호 있음 — 상태 필터와 함께 걸러 봅니다(토글). */
+    $all('[data-infer-phone]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.infer.phone010 = !state.infer.phone010;
+        inferRender();
+      });
+    });
+
     var list = $('#inferList');
     if (!list) return;
     list.addEventListener('click', function (e) {
@@ -8994,10 +9163,34 @@
         blogCopyText(copyBtn.getAttribute('data-infer-copy'), copyBtn.getAttribute('data-infer-copy-label') || '번호');
         return;
       }
+      /* 상세 접기/펼치기 — 다시 그리지 않고 그 자리에서 열고 닫아 스크롤·입력 중인 메모를 지킵니다. */
+      var tog = e.target.closest('[data-infer-toggle]');
+      if (tog) {
+        var open = !state.infer.expanded[id];
+        if (open) state.infer.expanded[id] = true; else delete state.infer.expanded[id];
+        var det = card.querySelector('.inf-detail');
+        if (det) det.hidden = !open;
+        $all('[data-infer-toggle]', card).forEach(function (b) {
+          b.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (b.classList.contains('inf-more')) b.textContent = open ? '상세 접기 ▴' : '상세 보기 ▾';
+        });
+        var peekEl = card.querySelector('.inf-memo-peek');
+        if (peekEl) peekEl.hidden = open;
+        return;
+      }
       var st = e.target.closest('[data-infer-status]');
       if (st) { inferSetStatus(id, st.getAttribute('data-infer-status')); return; }
       var memoBtn = e.target.closest('[data-infer-memo-save]');
       if (memoBtn) { inferSaveMemo(id, card.querySelector('[data-infer-memo]')); return; }
+    });
+
+    /* 접힌 카드의 메모 한 줄은 버튼처럼 키보드로도 열 수 있게 합니다. */
+    list.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var tog = e.target.closest && e.target.closest('[data-infer-toggle]');
+      if (!tog) return;
+      e.preventDefault();
+      tog.click();
     });
 
     var fbox = $('#inferFormFields');
