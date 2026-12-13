@@ -4678,6 +4678,10 @@
   /* ---------------- 링크로 들어온 물건 바로 열기 ----------------
      텔레그램 알림의 링크(?id=AP-005 · ?id=ap-005 · #AP-005)를 누르면
      목록에서 그 물건을 찾아 상세 창을 바로 보여 줍니다. */
+  /* 2026-12-14 중복 정리로 내린 번호 — 같은 매장이 다른 번호로 남아 있습니다.
+     예전 링크(?id=AP-177)로 들어와도 '거래 완료'가 아니라 실제 매물이 열리게 합니다. */
+  var MERGED_LISTING_CODES = { 'AP-177': 'AP-006', 'AP-181': 'AP-009', 'AP-185': 'AP-011' };
+
   function requestedListingFromUrl() {
     var raw = '';
     try {
@@ -4698,6 +4702,7 @@
     raw = String(raw || '').trim();
     if (!raw) return null;
     var want = normalizeCode(raw);
+    if (MERGED_LISTING_CODES[want]) want = MERGED_LISTING_CODES[want];
     var wantLower = raw.toLowerCase();
     return state.listings.filter(function (L) {
       if (want && codeOf(L) === want) return true;
