@@ -22,17 +22,17 @@
 
 | 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 |
 | --- | --- | --- | --- | --- |
-| 메가커피 | 51곳 | 2억 7,000만 원 | 7,000만 원 ~ 5억 9,000만 원 | 월 약 1,200만 원 |
-| 컴포즈커피 | 39곳 | 1억 6,000만 원 | 6,500만 원 ~ 5억 원 | 월 약 850만 원 |
+| 메가커피 | 51곳 | 2억 7,000만 원 | 7,000만 원 ~ 5억 9,000만 원 | 월 약 1,190만 원 |
+| 컴포즈커피 | 39곳 | 1억 6,000만 원 | 6,500만 원 ~ 5억 원 | 월 약 800만 원 |
 | 투썸플레이스 | 26곳 | 2억 7,750만 원 | 없음 (무권리) ~ 6억 2,000만 원 | 월 약 1,127만 원 |
 | 파리바게뜨 | 21곳 | 1억 8,000만 원 | 3,700만 원 ~ 5억 2,000만 원 | 월 약 806만 원 |
 | 빽다방 | 12곳 | 1억 5,250만 원 | 4,000만 원 ~ 2억 5,000만 원 | 월 약 756만 원 |
 | 본죽 | 10곳 | 2억 1,500만 원 | 7,000만 원 ~ 2억 8,000만 원 | 월 약 1,499만 원 |
-| 교촌치킨 | 9곳 | 2억 원 | 7,000만 원 ~ 5억 원 | 월 약 1,500만 원 |
+| 교촌치킨 | 9곳 | 2억 원 | 7,000만 원 ~ 5억 원 | 월 약 1,487만 원 |
 | 맘스터치&피자 | 9곳 | 1억 6,000만 원 | 1억 원 ~ 3억 7,000만 원 | 월 약 880만 원 |
 | 이디야커피 | 9곳 | 9,000만 원 | 3,000만 원 ~ 2억 6,000만 원 | 월 약 970만 원 |
-| 서브웨이 | 7곳 | 3억 2,000만 원 | 8,000만 원 ~ 4억 2,000만 원 | 월 약 2,080만 원 |
-| 맘스터치 | 6곳 | 9,000만 원 | 5,000만 원 ~ 1억 7,000만 원 | 월 약 1,484만 원 |
+| 서브웨이 | 7곳 | 3억 2,000만 원 | 8,000만 원 ~ 4억 2,000만 원 | 월 약 1,486만 원 |
+| 맘스터치 | 6곳 | 9,000만 원 | 5,000만 원 ~ 1억 7,000만 원 | 월 약 1,239만 원 |
 | 배스킨라빈스 | 6곳 | 2억 9,000만 원 | 1억 500만 원 ~ 3억 7,000만 원 | 월 약 962만 원 |
 | 이디야 | 5곳 | 5,000만 원 | 4,000만 원 ~ 2억 7,000만 원 | 월 약 400만 원 |
 | 더벤티 | 3곳 | 5,000만 원 | 3,000만 원 ~ 7,000만 원 | 월 약 615만 원 |
@@ -51,7 +51,7 @@
 | 무인 스터디카페 | 1곳 | 8,000만 원 | 8,000만 원 | 월 약 690만 원 |
 | 백억커피 | 1곳 | 2,000만 원 | 2,000만 원 | 월 약 747만 원 |
 | 본우리반상 | 1곳 | 1억 5,000만 원 | 1억 5,000만 원 | 월 약 1,035만 원 |
-| 본죽&비빔밥 | 1곳 | 3억 8,000만 원 | 3억 8,000만 원 | 월 약 1,982만 원 |
+| 본죽&비빔밥 | 1곳 | 3억 8,000만 원 | 3억 8,000만 원 | 월 약 1,013만 원 |
 | 본죽&비빔밥cafe | 1곳 | 7,000만 원 | 7,000만 원 | 월 약 500만 원 |
 | 이삭토스트 | 1곳 | 1억 1,500만 원 | 1억 1,500만 원 | 월 약 1,318만 원 |
 | 정관장 | 1곳 | 1억 8,000만 원 | 1억 8,000만 원 | 월 약 775만 원 |
@@ -78,7 +78,7 @@
 | 경북 | 1곳 | 1개 | 9,000만 원 | 9,000만 원 | 월 약 862만 원 | https://apchangup.com/regions/gyeongbuk.html |
 | 경남 | 2곳 | 2개 | 2억 2,250만 원 | 7,500만 원 ~ 3억 7,000만 원 | 월 약 1,327만 원 | https://apchangup.com/regions/gyeongnam.html |
 | 전북 | 1곳 | 1개 | 3억 7,000만 원 | 3억 7,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/jeonbuk.html |
-| 강원 | 2곳 | 2개 | 2억 6,750만 원 | 1억 8,500만 원 ~ 3억 5,000만 원 | 월 약 1,232만 원 | https://apchangup.com/regions/gangwon.html |
+| 강원 | 2곳 | 2개 | 2억 6,750만 원 | 1억 8,500만 원 ~ 3억 5,000만 원 | 월 약 1,134만 원 | https://apchangup.com/regions/gangwon.html |
 
 - [지역별 보기 전체](https://apchangup.com/regions/index.html): 시·도·구·시 허브 색인
 
@@ -1995,7 +1995,7 @@
 - 권리금: 2억 5,500만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hanam.html
 - 월 평균 매출: 10,000만 원
-- 예상 순수익: 월 약 600만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 490만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-193.html
 
 ### No. AP-194 · 파리바게뜨 · 서울 동대문구 상권
@@ -2005,7 +2005,7 @@
 - 권리금: 5억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-dongdaemun.html
 - 월 평균 매출: 8,500만 원
-- 예상 순수익: 월 약 770만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 620만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-194.html
 
 ### No. AP-195 · 파리바게뜨 · 경기 성남시 분당구 상권
@@ -2095,7 +2095,7 @@
 - 권리금: 2억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-geumcheon.html
 - 월 평균 매출: 7,750만 원
-- 예상 순수익: 월 약 2,814만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,757만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-203.html
 
 ### No. AP-204 · 메가커피 · 서울 강남구 상권
@@ -2105,7 +2105,7 @@
 - 권리금: 3억 7,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangnam.html
 - 월 평균 매출: 7,000만 원
-- 예상 순수익: 월 약 1,590만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,128만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-204.html
 
 ### No. AP-205 · 메가커피 · 경기 안산시 단원구 상권
@@ -2245,7 +2245,7 @@
 - 권리금: 2억 4,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gwangju-gyeonggi.html
 - 월 평균 매출: 4,700만 원
-- 예상 순수익: 월 약 1,776만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,466만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-218.html
 
 ### No. AP-219 · 컴포즈커피 · 경기 파주시 상권
@@ -2255,7 +2255,7 @@
 - 권리금: 2억 3,500만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-paju.html
 - 월 평균 매출: 4,100만 원
-- 예상 순수익: 월 약 917만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 692만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-219.html
 
 ### No. AP-220 · 컴포즈커피 · 광주 광산구 상권
@@ -2275,7 +2275,7 @@
 - 권리금: 2억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-goyang.html
 - 월 평균 매출: 3,750만 원
-- 예상 순수익: 월 약 1,356만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,191만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-221.html
 
 ### No. AP-222 · 컴포즈커피 · 인천 서구 상권
@@ -2285,7 +2285,7 @@
 - 권리금: 2억 원
 - 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-seo.html
 - 월 평균 매출: 3,000만 원
-- 예상 순수익: 월 약 739만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 693만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-222.html
 
 ### No. AP-223 · 컴포즈커피 · 강원 원주시 상권
@@ -2295,7 +2295,7 @@
 - 권리금: 1억 8,500만 원
 - 지역 허브: https://apchangup.com/regions/gangwon.html · https://apchangup.com/regions/gangwon-wonju.html
 - 월 평균 매출: 3,000만 원
-- 예상 순수익: 월 약 885만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 687만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-223.html
 
 ### No. AP-224 · 컴포즈커피 · 충북 청주시 청원구 상권
@@ -2375,7 +2375,7 @@
 - 권리금: 7,000만 원
 - 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
 - 월 평균 매출: 6,300만 원
-- 예상 순수익: 월 약 1,976만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,011만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-231.html
 
 ### No. AP-232 · 맘스터치 · 서울 동대문구 상권
@@ -2405,7 +2405,7 @@
 - 권리금: 3억 1,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-seongdong.html
 - 월 평균 매출: 14,000만 원
-- 예상 순수익: 월 약 3,643만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,487만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-234.html
 
 ### No. AP-235 · 교촌치킨 · 경기 부천시 오정구 상권
@@ -2425,7 +2425,7 @@
 - 권리금: 4억 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hanam.html
 - 월 평균 매출: 9,000만 원
-- 예상 순수익: 월 약 2,080만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,486만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-236.html
 
 ### No. AP-237 · 이디야 · 서울 동대문구 상권
@@ -2505,7 +2505,7 @@
 - 권리금: 3억 8,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gimpo.html
 - 월 평균 매출: 6,300만 원
-- 예상 순수익: 월 약 1,982만 원 (점주 제시 자료 기준)
+- 예상 순수익: 월 약 1,013만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-244.html
 
 ### No. AP-245 · 빽다방 · 인천 부평구 상권
@@ -2577,17 +2577,17 @@
 
 ## 공개 점포가 있는 브랜드 34개
 
-- [메가커피](https://apchangup.com/brands/mega-coffee.html) — 카페 · 51곳 · 권리금 중앙값 2억 7,000만 원 · 권리금 7,000만 원 ~ 5억 9,000만 원 · 예상 순수익 중앙값 월 약 1,200만 원
-- [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) — 카페 · 39곳 · 권리금 중앙값 1억 6,000만 원 · 권리금 6,500만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 850만 원
+- [메가커피](https://apchangup.com/brands/mega-coffee.html) — 카페 · 51곳 · 권리금 중앙값 2억 7,000만 원 · 권리금 7,000만 원 ~ 5억 9,000만 원 · 예상 순수익 중앙값 월 약 1,190만 원
+- [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) — 카페 · 39곳 · 권리금 중앙값 1억 6,000만 원 · 권리금 6,500만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 800만 원
 - [투썸플레이스](https://apchangup.com/brands/twosome.html) — 카페 · 26곳 · 권리금 중앙값 2억 7,750만 원 · 권리금 없음 (무권리) ~ 6억 2,000만 원 · 예상 순수익 중앙값 월 약 1,127만 원
 - [파리바게뜨](https://apchangup.com/brands/paris-baguette.html) — 디저트 · 21곳 · 권리금 중앙값 1억 8,000만 원 · 권리금 3,700만 원 ~ 5억 2,000만 원 · 예상 순수익 중앙값 월 약 806만 원
 - [빽다방](https://apchangup.com/brands/paikdabang.html) — 카페 · 12곳 · 권리금 중앙값 1억 5,250만 원 · 권리금 4,000만 원 ~ 2억 5,000만 원 · 예상 순수익 중앙값 월 약 756만 원
 - [본죽](https://apchangup.com/brands/bonjuk.html) — 음식점 · 10곳 · 권리금 중앙값 2억 1,500만 원 · 권리금 7,000만 원 ~ 2억 8,000만 원 · 예상 순수익 중앙값 월 약 1,499만 원
-- [교촌치킨](https://apchangup.com/brands/kyochon.html) — 치킨 · 9곳 · 권리금 중앙값 2억 원 · 권리금 7,000만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 1,500만 원
+- [교촌치킨](https://apchangup.com/brands/kyochon.html) — 치킨 · 9곳 · 권리금 중앙값 2억 원 · 권리금 7,000만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 1,487만 원
 - [맘스터치&피자](https://apchangup.com/brands/momstouch.html) — 패스트푸드 · 9곳 · 권리금 중앙값 1억 6,000만 원 · 권리금 1억 원 ~ 3억 7,000만 원 · 예상 순수익 중앙값 월 약 880만 원
 - [이디야커피](https://apchangup.com/brands/ediya-coffee.html) — 카페 · 9곳 · 권리금 중앙값 9,000만 원 · 권리금 3,000만 원 ~ 2억 6,000만 원 · 예상 순수익 중앙값 월 약 970만 원
-- [서브웨이](https://apchangup.com/brands/subway.html) — 패스트푸드 · 7곳 · 권리금 중앙값 3억 2,000만 원 · 권리금 8,000만 원 ~ 4억 2,000만 원 · 예상 순수익 중앙값 월 약 2,080만 원
-- [맘스터치](https://apchangup.com/brands/brand-73f16a.html) — 패스트푸드 · 6곳 · 권리금 중앙값 9,000만 원 · 권리금 5,000만 원 ~ 1억 7,000만 원 · 예상 순수익 중앙값 월 약 1,484만 원
+- [서브웨이](https://apchangup.com/brands/subway.html) — 패스트푸드 · 7곳 · 권리금 중앙값 3억 2,000만 원 · 권리금 8,000만 원 ~ 4억 2,000만 원 · 예상 순수익 중앙값 월 약 1,486만 원
+- [맘스터치](https://apchangup.com/brands/brand-73f16a.html) — 패스트푸드 · 6곳 · 권리금 중앙값 9,000만 원 · 권리금 5,000만 원 ~ 1억 7,000만 원 · 예상 순수익 중앙값 월 약 1,239만 원
 - [배스킨라빈스](https://apchangup.com/brands/baskin-robbins.html) — 디저트 · 6곳 · 권리금 중앙값 2억 9,000만 원 · 권리금 1억 500만 원 ~ 3억 7,000만 원 · 예상 순수익 중앙값 월 약 962만 원
 - [이디야](https://apchangup.com/brands/brand-4dfd37.html) — 카페 · 5곳 · 권리금 중앙값 5,000만 원 · 권리금 4,000만 원 ~ 2억 7,000만 원 · 예상 순수익 중앙값 월 약 400만 원
 - [더벤티](https://apchangup.com/brands/theventi.html) — 카페 · 3곳 · 권리금 중앙값 5,000만 원 · 권리금 3,000만 원 ~ 7,000만 원 · 예상 순수익 중앙값 월 약 615만 원
@@ -2606,7 +2606,7 @@
 - [무인 스터디카페](https://apchangup.com/brands/study-cafe.html) — 판매·서비스 · 1곳 · 권리금 중앙값 8,000만 원 · 권리금 8,000만 원 · 예상 순수익 중앙값 월 약 690만 원
 - [백억커피](https://apchangup.com/brands/baekuk-coffee.html) — 카페 · 1곳 · 권리금 중앙값 2,000만 원 · 권리금 2,000만 원 · 예상 순수익 중앙값 월 약 747만 원
 - [본우리반상](https://apchangup.com/brands/bonwooribansang.html) — 음식점 · 1곳 · 권리금 중앙값 1억 5,000만 원 · 권리금 1억 5,000만 원 · 예상 순수익 중앙값 월 약 1,035만 원
-- [본죽&비빔밥](https://apchangup.com/brands/brand-7f7b87.html) — 한식 · 1곳 · 권리금 중앙값 3억 8,000만 원 · 권리금 3억 8,000만 원 · 예상 순수익 중앙값 월 약 1,982만 원
+- [본죽&비빔밥](https://apchangup.com/brands/brand-7f7b87.html) — 한식 · 1곳 · 권리금 중앙값 3억 8,000만 원 · 권리금 3억 8,000만 원 · 예상 순수익 중앙값 월 약 1,013만 원
 - [본죽&비빔밥cafe](https://apchangup.com/brands/cafe.html) — 한식 · 1곳 · 권리금 중앙값 7,000만 원 · 권리금 7,000만 원 · 예상 순수익 중앙값 월 약 500만 원
 - [이삭토스트](https://apchangup.com/brands/isaac-toast.html) — 패스트푸드 · 1곳 · 권리금 중앙값 1억 1,500만 원 · 권리금 1억 1,500만 원 · 예상 순수익 중앙값 월 약 1,318만 원
 - [정관장](https://apchangup.com/brands/jeonggwanjang.html) — 판매·서비스 · 1곳 · 권리금 중앙값 1억 8,000만 원 · 권리금 1억 8,000만 원 · 예상 순수익 중앙값 월 약 775만 원
@@ -2615,11 +2615,11 @@
 
 두 브랜드의 점포 수·권리금 범위·권리금 중앙값·월 매출·예상 순수익 범위와 회수 기간을 비교합니다. 범위는 각 브랜드 공개 점포의 가장 낮은 값과 가장 높은 값이며, 브랜드 전체 평균이 아닙니다.
 
-- [메가커피 vs 컴포즈커피](https://apchangup.com/brands/compare-mega-coffee-vs-compose-coffee.html) — 공개 51곳 vs 39곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 6,500만 원 ~ 5억 원 · 예상 월 순수익 500만 원 ~ 2,814만 원 / 325만 원 ~ 1,776만 원 · 회수 기간 약 23개월 / 약 19개월
+- [메가커피 vs 컴포즈커피](https://apchangup.com/brands/compare-mega-coffee-vs-compose-coffee.html) — 공개 51곳 vs 39곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 6,500만 원 ~ 5억 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 325만 원 ~ 1,772만 원 · 회수 기간 약 23개월 / 약 20개월
 - [투썸플레이스 vs 이디야커피](https://apchangup.com/brands/compare-twosome-vs-ediya-coffee.html) — 공개 26곳 vs 9곳 · 권리금 없음 (무권리) ~ 6억 2,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 320만 원 ~ 2,464만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 25개월 / 약 10개월
-- [본죽 vs 서브웨이](https://apchangup.com/brands/compare-bonjuk-vs-subway.html) — 공개 10곳 vs 7곳 · 권리금 7,000만 원 ~ 2억 8,000만 원 / 8,000만 원 ~ 4억 2,000만 원 · 예상 월 순수익 600만 원 ~ 2,050만 원 / 500만 원 ~ 3,712만 원 · 회수 기간 약 15개월 / 약 16개월
-- [메가커피 vs 이디야커피](https://apchangup.com/brands/compare-mega-coffee-vs-ediya-coffee.html) — 공개 51곳 vs 9곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 500만 원 ~ 2,814만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 23개월 / 약 10개월
-- [컴포즈커피 vs 빽다방](https://apchangup.com/brands/compare-compose-coffee-vs-paikdabang.html) — 공개 39곳 vs 12곳 · 권리금 6,500만 원 ~ 5억 원 / 4,000만 원 ~ 2억 5,000만 원 · 예상 월 순수익 325만 원 ~ 1,776만 원 / 400만 원 ~ 2,407만 원 · 회수 기간 약 19개월 / 약 21개월
+- [본죽 vs 서브웨이](https://apchangup.com/brands/compare-bonjuk-vs-subway.html) — 공개 10곳 vs 7곳 · 권리금 7,000만 원 ~ 2억 8,000만 원 / 8,000만 원 ~ 4억 2,000만 원 · 예상 월 순수익 600만 원 ~ 2,050만 원 / 500만 원 ~ 3,712만 원 · 회수 기간 약 15개월 / 약 22개월
+- [메가커피 vs 이디야커피](https://apchangup.com/brands/compare-mega-coffee-vs-ediya-coffee.html) — 공개 51곳 vs 9곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 23개월 / 약 10개월
+- [컴포즈커피 vs 빽다방](https://apchangup.com/brands/compare-compose-coffee-vs-paikdabang.html) — 공개 39곳 vs 12곳 · 권리금 6,500만 원 ~ 5억 원 / 4,000만 원 ~ 2억 5,000만 원 · 예상 월 순수익 325만 원 ~ 1,772만 원 / 400만 원 ~ 2,407만 원 · 회수 기간 약 20개월 / 약 21개월
 - [교촌치킨 vs BHC치킨](https://apchangup.com/brands/compare-kyochon-vs-bhc.html) — 공개 9곳 vs 2곳 · 권리금 7,000만 원 ~ 5억 원 / 5,500만 원 ~ 1억 9,000만 원 · 예상 월 순수익 945만 원 ~ 4,000만 원 / 2,149만 원 ~ 2,720만 원 · 회수 기간 약 14개월 / 약 6개월
 
 
