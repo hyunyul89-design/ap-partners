@@ -65,8 +65,8 @@
   /* 2026-12-14 — changupdv 통화내역 검증 후 일괄 이관한 AP-171~AP-191 21곳은
      추천 풀에서 뺍니다(대표님이 직접 주신 물건카드 AP-168~170 이 1~3번 고정으로 유지되게).
      개별 물건카드로 다시 접수되면 번호를 새로 받아 자동으로 풀에 들어갑니다. */
-  var RECO_BULK_MIN = 171;
-  var RECO_BULK_MAX = 191;
+  var RECO_BULK_MIN = 171;   /* 2026-12-14 — changupdv에서 일괄 이관한 매물(AP-171~AP-250)은 추천 풀에서 뺍니다 */
+  var RECO_BULK_MAX = 250;
   var RECO_FIXED = 3;               /* 맨 앞 고정(최신 3곳) */
   var RECO_SIZE = 9;                /* 추천 총 개수 */
   var RECO_WEEK_MS = 7 * 86400 * 1000;
