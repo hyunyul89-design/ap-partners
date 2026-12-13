@@ -62,6 +62,11 @@
      · 새 물건카드를 AP-150 이상 번호로 올리면 이 파일을 고치지 않아도 자동으로 풀에 들어갑니다. */
   var RECO_FIRST_MAX = 12;          /* 초기 물건카드 마지막 번호 */
   var RECO_NEW_MIN = 139;           /* 신규 물건카드 시작 번호 */
+  /* 2026-12-14 — changupdv 통화내역 검증 후 일괄 이관한 AP-171~AP-191 21곳은
+     추천 풀에서 뺍니다(대표님이 직접 주신 물건카드 AP-168~170 이 1~3번 고정으로 유지되게).
+     개별 물건카드로 다시 접수되면 번호를 새로 받아 자동으로 풀에 들어갑니다. */
+  var RECO_BULK_MIN = 171;
+  var RECO_BULK_MAX = 191;
   var RECO_FIXED = 3;               /* 맨 앞 고정(최신 3곳) */
   var RECO_SIZE = 9;                /* 추천 총 개수 */
   var RECO_WEEK_MS = 7 * 86400 * 1000;
@@ -74,6 +79,7 @@
   }
   function recoInPool(code) {
     var n = recoNum(code);
+    if (n >= RECO_BULK_MIN && n <= RECO_BULK_MAX) return false;
     return n >= 0 && (n <= RECO_FIRST_MAX || n >= RECO_NEW_MIN);
   }
   /* KST 기준 주차 — 매주 월요일 00:00 에 1씩 올라갑니다. */
