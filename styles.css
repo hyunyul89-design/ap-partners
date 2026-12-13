@@ -1996,6 +1996,11 @@ body.compare-on .toast { bottom: 100px; }
   .main-nav { gap: 15px; }
   .main-nav a { font-size: 13.5px; }
 }
+/* 2026-12-14 — 1280px 안팎 PC 폭에서 머리글 오른쪽 버튼이 19px 넘치던 것을 막습니다.
+   전화·상담 버튼은 그대로 두고 보조 카톡 버튼만 접습니다(1080 이하 규칙과 같은 처리). */
+@media (max-width: 1320px) {
+  .header-actions .btn-kakao { display: none; }
+}
 @media (max-width: 1080px) {
   .main-nav { gap: 12px; }
   .btn-sell span { display: none; }
