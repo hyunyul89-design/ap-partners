@@ -319,19 +319,25 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/seoul-geumcheon.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://apchangup.com/regions/seoul-seocho.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://apchangup.com/regions/seoul-seongdong.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://apchangup.com/regions/seoul-yeongdeungpo.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://apchangup.com/regions/seoul-jongno.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -349,13 +355,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/seoul-dongdaemun.html</loc>
+    <loc>https://apchangup.com/regions/seoul-geumcheon.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/seoul-seongdong.html</loc>
+    <loc>https://apchangup.com/regions/seoul-dongdaemun.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -368,12 +374,6 @@
   </url>
   <url>
     <loc>https://apchangup.com/regions/seoul-yongsan.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://apchangup.com/regions/seoul-jongno.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -565,13 +565,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/incheon-michuhol.html</loc>
+    <loc>https://apchangup.com/regions/incheon-namdong.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://apchangup.com/regions/incheon-namdong.html</loc>
+    <loc>https://apchangup.com/regions/incheon-michuhol.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
