@@ -12,7 +12,7 @@
 
   /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
-     30개 브랜드 모두 사진이 있고, 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
+     31개 브랜드 모두 사진이 있고, 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
   var BRAND_PHOTO_VER = '2026120608';
   var BRAND_PHOTOS = {
@@ -45,7 +45,8 @@
     '정관장': 'jeonggwanjang',
     '롯데리아': 'lotteria',
     '하삼동커피': 'hasamdong-coffee',
-    '무인 스터디카페': 'study-cafe'
+    '무인 스터디카페': 'study-cafe',
+    '쿠우쿠우': 'qooqoo'
   };
   function brandPhotoSrc(brand) {
     var slug = BRAND_PHOTOS[brand];
