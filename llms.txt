@@ -1,13 +1,13 @@
 # 에이피파트너 (AP PARTNERS)
 
-> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. 현장 실사를 마친 공개 점포 243곳의 권리금·월 매출·예상 순수익과, 브랜드 36개의 인수 전 확인 항목을 정리했습니다.
+> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. 현장 실사를 마친 공개 점포 323곳의 권리금·월 매출·예상 순수익과, 브랜드 36개의 인수 전 확인 항목을 정리했습니다.
 
 에이피파트너는 카페·디저트·치킨·패스트푸드·판매·서비스 프랜차이즈 매장의 양도양수(점포 인수)를 양도양수 컨설팅을 하는 1인 사무소입니다. 지점명과 상세 위치는 점주 보호를 위해 공개하지 않고 상담에서 안내하며, 게시된 수치는 점주 제시 자료를 기준으로 정리한 값입니다. 확인되지 않은 가맹비·로열티·매출 수치는 게시하지 않습니다.
 
 - 사이트: https://apchangup.com/
 - 담당: 김현율 팀장 · 전화 010-2885-5553 · 카카오톡 hyunyul89 · 등록 M-019448
 - 최종 갱신: 2026-12-14
-- 점포 데이터 버전: 3.6-cap-off-245 · 공개 점포 243곳
+- 점포 데이터 버전: 3.7-brands12-325 · 공개 점포 323곳
 
 ## 금액 표기 기준
 
@@ -16,7 +16,7 @@
 - 권리금이 0원인 점포는 '무권리'로 표시합니다.
 - 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.
 
-## 브랜드별 시세 요약 (2026-12-14 기준 · 에이피파트너 공개 실사 매물 243곳)
+## 브랜드별 시세 요약 (2026-12-14 기준 · 에이피파트너 공개 실사 매물 323곳)
 
 브랜드별 공개 매장 수와 권리금의 중앙값·범위입니다. 중앙값은 그 브랜드 공개 점포를 순서대로 놓았을 때 가운데 값이고(무권리 매장은 0원으로 포함), 범위는 권리금이 있는 점포의 가장 낮은 값과 가장 높은 값입니다. 브랜드 전체 평균이 아니며, 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 반영되지 않았습니다.
 
@@ -25,116 +25,125 @@
 | 메가커피 | 51곳 | 2억 9,000만 원 | 7,000만 원 ~ 5억 9,000만 원 | 월 약 1,190만 원 |
 | 컴포즈커피 | 39곳 | 1억 6,000만 원 | 6,500만 원 ~ 5억 원 | 월 약 800만 원 |
 | 투썸플레이스 | 26곳 | 2억 7,750만 원 | 없음 (무권리) ~ 6억 2,000만 원 | 월 약 1,127만 원 |
+| 역전할머니맥주 | 24곳 | 1억 4,500만 원 | 2,500만 원 ~ 3억 2,000만 원 | 월 약 998만 원 |
+| 본죽 | 22곳 | 1억 9,000만 원 | 4,000만 원 ~ 3억 8,000만 원 | 월 약 1,006만 원 |
 | 파리바게뜨 | 21곳 | 1억 8,000만 원 | 3,700만 원 ~ 5억 2,000만 원 | 월 약 806만 원 |
+| BHC치킨 | 15곳 | 1억 원 | 4,000만 원 ~ 3억 원 | 월 약 1,333만 원 |
+| 맘스터치 | 15곳 | 1억 4,000만 원 | 5,000만 원 ~ 3억 7,000만 원 | 월 약 950만 원 |
+| 이디야커피 | 14곳 | 7,000만 원 | 3,000만 원 ~ 2억 7,000만 원 | 월 약 814만 원 |
 | 빽다방 | 12곳 | 1억 5,250만 원 | 4,000만 원 ~ 2억 5,000만 원 | 월 약 756만 원 |
-| 본죽 | 10곳 | 2억 1,500만 원 | 7,000만 원 ~ 2억 8,000만 원 | 월 약 1,499만 원 |
 | 교촌치킨 | 9곳 | 2억 원 | 7,000만 원 ~ 5억 원 | 월 약 1,487만 원 |
-| 맘스터치&피자 | 9곳 | 1억 6,000만 원 | 1억 원 ~ 3억 7,000만 원 | 월 약 880만 원 |
-| 이디야커피 | 9곳 | 9,000만 원 | 3,000만 원 ~ 2억 6,000만 원 | 월 약 970만 원 |
+| 롯데리아 | 8곳 | 3억 6,500만 원 | 2억 4,000만 원 ~ 6억 2,000만 원 | 월 약 1,029만 원 |
+| 이삭토스트 | 8곳 | 1억 1,750만 원 | 6,500만 원 ~ 1억 7,000만 원 | 월 약 805만 원 |
 | 서브웨이 | 7곳 | 3억 2,000만 원 | 8,000만 원 ~ 4억 2,000만 원 | 월 약 1,486만 원 |
-| 맘스터치 | 6곳 | 9,000만 원 | 5,000만 원 ~ 1억 7,000만 원 | 월 약 1,239만 원 |
+| 굽네치킨 | 6곳 | 8,000만 원 | 4,000만 원 ~ 1억 6,000만 원 | 월 약 658만 원 |
 | 배스킨라빈스 | 6곳 | 2억 9,000만 원 | 1억 500만 원 ~ 3억 7,000만 원 | 월 약 962만 원 |
-| 이디야 | 5곳 | 5,000만 원 | 4,000만 원 ~ 2억 7,000만 원 | 월 약 400만 원 |
-| 더벤티 | 3곳 | 5,000만 원 | 3,000만 원 ~ 7,000만 원 | 월 약 615만 원 |
-| 역전할머니맥주 | 3곳 | 8,500만 원 | 6,000만 원 ~ 2억 5,000만 원 | 월 약 1,120만 원 |
+| 더벤티 | 5곳 | 5,000만 원 | 3,000만 원 ~ 7,000만 원 | 월 약 447만 원 |
+| BBQ치킨 | 4곳 | 7,500만 원 | 5,500만 원 ~ 1억 3,000만 원 | 월 약 848만 원 |
+| 매머드커피 | 4곳 | 9,250만 원 | 8,000만 원 ~ 1억 500만 원 | 월 약 535만 원 |
+| 푸라닭 | 4곳 | 6,000만 원 | 5,800만 원 ~ 7,000만 원 | 월 약 487만 원 |
+| 동대문엽기떡볶이 | 3곳 | 2억 6,000만 원 | 2억 3,000만 원 ~ 3억 1,500만 원 | 월 약 1,841만 원 |
+| 한솥도시락 | 3곳 | 6,500만 원 | 4,000만 원 ~ 1억 2,000만 원 | 월 약 600만 원 |
 | 할리스커피 | 3곳 | 1억 7,800만 원 | 1억 5,000만 원 ~ 4억 3,000만 원 | 월 약 1,000만 원 |
-| BHC치킨 | 2곳 | 1억 2,250만 원 | 5,500만 원 ~ 1억 9,000만 원 | 월 약 2,434만 원 |
 | 공차 | 2곳 | 2억 3,500만 원 | 2억 원 ~ 2억 7,000만 원 | 월 약 1,000만 원 |
-| 동대문엽기떡볶이 | 2곳 | 2억 4,500만 원 | 2억 3,000만 원 ~ 2억 6,000만 원 | 월 약 1,564만 원 |
 | 백소정 | 2곳 | 2억 원 | 1억 9,000만 원 ~ 2억 1,000만 원 | 월 약 2,166만 원 |
 | 설빙 | 2곳 | 1억 5,250만 원 | 4,000만 원 ~ 2억 6,500만 원 | 월 약 650만 원 |
-| 한솥도시락 | 2곳 | 8,000만 원 | 4,000만 원 ~ 1억 2,000만 원 | 월 약 900만 원 |
-| BBQ치킨 | 1곳 | 5,500만 원 | 5,500만 원 | 월 약 495만 원 |
 | 곤트란쉐리에 | 1곳 | 5,000만 원 | 5,000만 원 | 월 약 1,000만 원 |
+| 노랑통닭 | 1곳 | 7,000만 원 | 7,000만 원 | 월 약 750만 원 |
 | 뚜레쥬르 | 1곳 | 5,000만 원 | 5,000만 원 | 월 약 368만 원 |
-| 롯데리아 | 1곳 | 3억 6,000만 원 | 3억 6,000만 원 | 월 약 1,148만 원 |
 | 무인 스터디카페 | 1곳 | 8,000만 원 | 8,000만 원 | 월 약 690만 원 |
 | 백억커피 | 1곳 | 2,000만 원 | 2,000만 원 | 월 약 747만 원 |
 | 본우리반상 | 1곳 | 1억 5,000만 원 | 1억 5,000만 원 | 월 약 1,035만 원 |
-| 본죽&비빔밥 | 1곳 | 3억 8,000만 원 | 3억 8,000만 원 | 월 약 1,013만 원 |
-| 본죽&비빔밥cafe | 1곳 | 7,000만 원 | 7,000만 원 | 월 약 500만 원 |
-| 이삭토스트 | 1곳 | 1억 1,500만 원 | 1억 1,500만 원 | 월 약 1,318만 원 |
 | 정관장 | 1곳 | 1억 8,000만 원 | 1억 8,000만 원 | 월 약 775만 원 |
 | 하삼동커피 | 1곳 | 7,500만 원 | 7,500만 원 | 월 약 480만 원 |
 
 집계 시점: 2026-12-14 · 에이피파트너가 현장 실사를 마치고 공개한 매물만 집계했습니다.
 
-## 지역별 시세 요약 (2026-12-14 기준 · 시·도 14곳)
+## 지역별 시세 요약 (2026-12-14 기준 · 시·도 15곳)
 
 시·도별 공개 점포 수와 권리금 중앙값·범위, 예상 순수익 중앙값입니다. 중앙값은 그 지역 공개 점포를 순서대로 놓았을 때 가운데 값입니다.
 
 | 시·도 | 공개 점포 | 브랜드 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 지역 허브 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 서울 | 92곳 | 21개 | 1억 7,400만 원 | 없음 (무권리) ~ 5억 9,000만 원 | 월 약 1,000만 원 | https://apchangup.com/regions/seoul.html |
-| 경기 | 89곳 | 23개 | 2억 원 | 2,000만 원 ~ 6억 2,000만 원 | 월 약 1,000만 원 | https://apchangup.com/regions/gyeonggi.html |
-| 인천 | 29곳 | 14개 | 2억 원 | 5,000만 원 ~ 3억 5,000만 원 | 월 약 1,000만 원 | https://apchangup.com/regions/incheon.html |
-| 대전 | 6곳 | 6개 | 2억 4,250만 원 | 1억 4,000만 원 ~ 3억 2,000만 원 | 월 약 1,224만 원 | https://apchangup.com/regions/daejeon.html |
+| 서울 | 110곳 | 24개 | 1억 7,000만 원 | 없음 (무권리) ~ 5억 9,000만 원 | 월 약 972만 원 | https://apchangup.com/regions/seoul.html |
+| 경기 | 128곳 | 25개 | 1억 7,500만 원 | 2,000만 원 ~ 6억 2,000만 원 | 월 약 1,000만 원 | https://apchangup.com/regions/gyeonggi.html |
+| 인천 | 45곳 | 19개 | 1억 5,000만 원 | 4,000만 원 ~ 3억 5,000만 원 | 월 약 806만 원 | https://apchangup.com/regions/incheon.html |
+| 대전 | 7곳 | 7개 | 2억 1,500만 원 | 7,000만 원 ~ 3억 2,000만 원 | 월 약 1,015만 원 | https://apchangup.com/regions/daejeon.html |
 | 대구 | 2곳 | 2개 | 1억 9,000만 원 | 1억 8,000만 원 ~ 2억 원 | 월 약 738만 원 | https://apchangup.com/regions/daegu.html |
 | 부산 | 3곳 | 3개 | 2억 2,000만 원 | 1억 8,000만 원 ~ 3억 4,000만 원 | 월 약 900만 원 | https://apchangup.com/regions/busan.html |
-| 광주 | 2곳 | 1개 | 2억 500만 원 | 1억 2,000만 원 ~ 2억 9,000만 원 | 월 약 1,050만 원 | https://apchangup.com/regions/gwangju.html |
+| 광주 | 3곳 | 2개 | 1억 2,000만 원 | 1억 1,500만 원 ~ 2억 9,000만 원 | 월 약 800만 원 | https://apchangup.com/regions/gwangju.html |
 | 세종 | 1곳 | 1개 | 3억 4,000만 원 | 3억 4,000만 원 | 월 약 1,000만 원 | https://apchangup.com/regions/sejong.html |
-| 충남 | 11곳 | 8개 | 2억 1,000만 원 | 5,000만 원 ~ 3억 5,000만 원 | 월 약 1,300만 원 | https://apchangup.com/regions/chungnam.html |
-| 충북 | 2곳 | 2개 | 1억 9,500만 원 | 1억 6,000만 원 ~ 2억 3,000만 원 | 월 약 969만 원 | https://apchangup.com/regions/chungbuk.html |
+| 충남 | 12곳 | 8개 | 2억 500만 원 | 5,000만 원 ~ 3억 5,000만 원 | 월 약 1,439만 원 | https://apchangup.com/regions/chungnam.html |
+| 충북 | 4곳 | 4개 | 1억 5,000만 원 | 1억 원 ~ 2억 3,000만 원 | 월 약 969만 원 | https://apchangup.com/regions/chungbuk.html |
 | 경북 | 1곳 | 1개 | 9,000만 원 | 9,000만 원 | 월 약 862만 원 | https://apchangup.com/regions/gyeongbuk.html |
 | 경남 | 2곳 | 2개 | 2억 2,250만 원 | 7,500만 원 ~ 3억 7,000만 원 | 월 약 1,327만 원 | https://apchangup.com/regions/gyeongnam.html |
-| 전북 | 1곳 | 1개 | 3억 7,000만 원 | 3억 7,000만 원 | 월 약 1,200만 원 | https://apchangup.com/regions/jeonbuk.html |
+| 전북 | 2곳 | 2개 | 3억 500만 원 | 2억 4,000만 원 ~ 3억 7,000만 원 | 월 약 1,136만 원 | https://apchangup.com/regions/jeonbuk.html |
+| 전남 | 1곳 | 1개 | 4,000만 원 | 4,000만 원 | 월 약 400만 원 | https://apchangup.com/regions/jeonnam.html |
 | 강원 | 2곳 | 2개 | 2억 6,750만 원 | 1억 8,500만 원 ~ 3억 5,000만 원 | 월 약 1,134만 원 | https://apchangup.com/regions/gangwon.html |
 
 - [지역별 보기 전체](https://apchangup.com/regions/index.html): 시·도·구·시 허브 색인
 
-## 구·시별 지역 허브 (75곳)
+## 구·시별 지역 허브 (80곳)
 
 구·시 단위로 점포 카드와 권리금 시세를 모은 페이지입니다. 괄호 안은 공개 점포 수입니다.
 
-- **서울** (92곳) — [서대문구](https://apchangup.com/regions/seoul-seodaemun.html) (7곳) · [양천구](https://apchangup.com/regions/seoul-yangcheon.html) (7곳) · [강남구](https://apchangup.com/regions/seoul-gangnam.html) (6곳) · [강서구](https://apchangup.com/regions/seoul-gangseo.html) (6곳) · [광진구](https://apchangup.com/regions/seoul-gwangjin.html) (6곳) · [노원구](https://apchangup.com/regions/seoul-nowon.html) (6곳) · [구로구](https://apchangup.com/regions/seoul-guro.html) (4곳) · [서초구](https://apchangup.com/regions/seoul-seocho.html) (4곳) · [성동구](https://apchangup.com/regions/seoul-seongdong.html) (4곳) · [영등포구](https://apchangup.com/regions/seoul-yeongdeungpo.html) (4곳) · [종로구](https://apchangup.com/regions/seoul-jongno.html) (4곳) · [중구](https://apchangup.com/regions/seoul-jung.html) (4곳) · [관악구](https://apchangup.com/regions/seoul-gwanak.html) (3곳) · [금천구](https://apchangup.com/regions/seoul-geumcheon.html) (3곳) · [동대문구](https://apchangup.com/regions/seoul-dongdaemun.html) (3곳) · [송파구](https://apchangup.com/regions/seoul-songpa.html) (3곳) · [용산구](https://apchangup.com/regions/seoul-yongsan.html) (3곳) · [중랑구](https://apchangup.com/regions/seoul-jungnang.html) (3곳) · [강동구](https://apchangup.com/regions/seoul-gangdong.html) (2곳) · [강북구](https://apchangup.com/regions/seoul-gangbuk.html) (2곳) · [도봉구](https://apchangup.com/regions/seoul-dobong.html) (2곳) · [마포구](https://apchangup.com/regions/seoul-mapo.html) (2곳) · [은평구](https://apchangup.com/regions/seoul-eunpyeong.html) (2곳) · [동작구](https://apchangup.com/regions/seoul-dongjak.html) (1곳) · [성북구](https://apchangup.com/regions/seoul-seongbuk.html) (1곳)
-- **경기** (89곳) — [고양시](https://apchangup.com/regions/gyeonggi-goyang.html) (11곳) · [성남시](https://apchangup.com/regions/gyeonggi-seongnam.html) (11곳) · [용인시](https://apchangup.com/regions/gyeonggi-yongin.html) (6곳) · [의정부시](https://apchangup.com/regions/gyeonggi-uijeongbu.html) (6곳) · [김포시](https://apchangup.com/regions/gyeonggi-gimpo.html) (5곳) · [남양주시](https://apchangup.com/regions/gyeonggi-namyangju.html) (5곳) · [안산시](https://apchangup.com/regions/gyeonggi-ansan.html) (5곳) · [평택시](https://apchangup.com/regions/gyeonggi-pyeongtaek.html) (5곳) · [화성시](https://apchangup.com/regions/gyeonggi-hwaseong.html) (5곳) · [광주시](https://apchangup.com/regions/gyeonggi-gwangju-gyeonggi.html) (4곳) · [수원시](https://apchangup.com/regions/gyeonggi-suwon.html) (4곳) · [오산시](https://apchangup.com/regions/gyeonggi-osan.html) (4곳) · [하남시](https://apchangup.com/regions/gyeonggi-hanam.html) (4곳) · [부천시](https://apchangup.com/regions/gyeonggi-bucheon.html) (3곳) · [파주시](https://apchangup.com/regions/gyeonggi-paju.html) (3곳) · [광명시](https://apchangup.com/regions/gyeonggi-gwangmyeong.html) (2곳) · [시흥시](https://apchangup.com/regions/gyeonggi-siheung.html) (2곳) · [안양시](https://apchangup.com/regions/gyeonggi-anyang.html) (2곳) · [동두천시](https://apchangup.com/regions/gyeonggi-dongducheon.html) (1곳) · [안성시](https://apchangup.com/regions/gyeonggi-anseong.html) (1곳)
-- **인천** (29곳) — [서구](https://apchangup.com/regions/incheon-seo.html) (8곳) · [남동구](https://apchangup.com/regions/incheon-namdong.html) (5곳) · [미추홀구](https://apchangup.com/regions/incheon-michuhol.html) (5곳) · [부평구](https://apchangup.com/regions/incheon-bupyeong.html) (4곳) · [계양구](https://apchangup.com/regions/incheon-gyeyang.html) (3곳) · [연수구](https://apchangup.com/regions/incheon-yeonsu.html) (3곳) · [강화군](https://apchangup.com/regions/incheon-ganghwa.html) (1곳)
-- **대전** (6곳) — [서구](https://apchangup.com/regions/daejeon-seo.html) (3곳) · [대덕구](https://apchangup.com/regions/daejeon-daedeok.html) (1곳) · [동구](https://apchangup.com/regions/daejeon-dong.html) (1곳) · [유성구](https://apchangup.com/regions/daejeon-yuseong.html) (1곳)
+- **서울** (110곳) — [강남구](https://apchangup.com/regions/seoul-gangnam.html) (8곳) · [광진구](https://apchangup.com/regions/seoul-gwangjin.html) (7곳) · [노원구](https://apchangup.com/regions/seoul-nowon.html) (7곳) · [서대문구](https://apchangup.com/regions/seoul-seodaemun.html) (7곳) · [양천구](https://apchangup.com/regions/seoul-yangcheon.html) (7곳) · [영등포구](https://apchangup.com/regions/seoul-yeongdeungpo.html) (7곳) · [강서구](https://apchangup.com/regions/seoul-gangseo.html) (6곳) · [강동구](https://apchangup.com/regions/seoul-gangdong.html) (5곳) · [구로구](https://apchangup.com/regions/seoul-guro.html) (5곳) · [서초구](https://apchangup.com/regions/seoul-seocho.html) (5곳) · [관악구](https://apchangup.com/regions/seoul-gwanak.html) (4곳) · [성동구](https://apchangup.com/regions/seoul-seongdong.html) (4곳) · [종로구](https://apchangup.com/regions/seoul-jongno.html) (4곳) · [중구](https://apchangup.com/regions/seoul-jung.html) (4곳) · [금천구](https://apchangup.com/regions/seoul-geumcheon.html) (3곳) · [도봉구](https://apchangup.com/regions/seoul-dobong.html) (3곳) · [동대문구](https://apchangup.com/regions/seoul-dongdaemun.html) (3곳) · [동작구](https://apchangup.com/regions/seoul-dongjak.html) (3곳) · [마포구](https://apchangup.com/regions/seoul-mapo.html) (3곳) · [송파구](https://apchangup.com/regions/seoul-songpa.html) (3곳) · [용산구](https://apchangup.com/regions/seoul-yongsan.html) (3곳) · [은평구](https://apchangup.com/regions/seoul-eunpyeong.html) (3곳) · [중랑구](https://apchangup.com/regions/seoul-jungnang.html) (3곳) · [강북구](https://apchangup.com/regions/seoul-gangbuk.html) (2곳) · [성북구](https://apchangup.com/regions/seoul-seongbuk.html) (1곳)
+- **경기** (128곳) — [수원시](https://apchangup.com/regions/gyeonggi-suwon.html) (19곳) · [성남시](https://apchangup.com/regions/gyeonggi-seongnam.html) (15곳) · [고양시](https://apchangup.com/regions/gyeonggi-goyang.html) (12곳) · [김포시](https://apchangup.com/regions/gyeonggi-gimpo.html) (7곳) · [안양시](https://apchangup.com/regions/gyeonggi-anyang.html) (7곳) · [용인시](https://apchangup.com/regions/gyeonggi-yongin.html) (7곳) · [의정부시](https://apchangup.com/regions/gyeonggi-uijeongbu.html) (7곳) · [남양주시](https://apchangup.com/regions/gyeonggi-namyangju.html) (6곳) · [안산시](https://apchangup.com/regions/gyeonggi-ansan.html) (6곳) · [평택시](https://apchangup.com/regions/gyeonggi-pyeongtaek.html) (6곳) · [하남시](https://apchangup.com/regions/gyeonggi-hanam.html) (6곳) · [화성시](https://apchangup.com/regions/gyeonggi-hwaseong.html) (6곳) · [부천시](https://apchangup.com/regions/gyeonggi-bucheon.html) (5곳) · [광주시](https://apchangup.com/regions/gyeonggi-gwangju-gyeonggi.html) (4곳) · [오산시](https://apchangup.com/regions/gyeonggi-osan.html) (4곳) · [파주시](https://apchangup.com/regions/gyeonggi-paju.html) (3곳) · [광명시](https://apchangup.com/regions/gyeonggi-gwangmyeong.html) (2곳) · [시흥시](https://apchangup.com/regions/gyeonggi-siheung.html) (2곳) · [군포시](https://apchangup.com/regions/gyeonggi-gunpo.html) (1곳) · [동두천시](https://apchangup.com/regions/gyeonggi-dongducheon.html) (1곳) · [안성시](https://apchangup.com/regions/gyeonggi-anseong.html) (1곳) · [여주시](https://apchangup.com/regions/gyeonggi-yeoju.html) (1곳)
+- **인천** (45곳) — [남동구](https://apchangup.com/regions/incheon-namdong.html) (12곳) · [서구](https://apchangup.com/regions/incheon-seo.html) (9곳) · [부평구](https://apchangup.com/regions/incheon-bupyeong.html) (7곳) · [연수구](https://apchangup.com/regions/incheon-yeonsu.html) (6곳) · [미추홀구](https://apchangup.com/regions/incheon-michuhol.html) (5곳) · [계양구](https://apchangup.com/regions/incheon-gyeyang.html) (4곳) · [강화군](https://apchangup.com/regions/incheon-ganghwa.html) (1곳) · [동구](https://apchangup.com/regions/incheon-dong.html) (1곳)
+- **대전** (7곳) — [서구](https://apchangup.com/regions/daejeon-seo.html) (3곳) · [대덕구](https://apchangup.com/regions/daejeon-daedeok.html) (1곳) · [동구](https://apchangup.com/regions/daejeon-dong.html) (1곳) · [유성구](https://apchangup.com/regions/daejeon-yuseong.html) (1곳) · [중구](https://apchangup.com/regions/daejeon-jung.html) (1곳)
 - **대구** (2곳) — [달성군](https://apchangup.com/regions/daegu-dalseong.html) (1곳) · [수성구](https://apchangup.com/regions/daegu-suseong.html) (1곳)
 - **부산** (3곳) — [강서구](https://apchangup.com/regions/busan-gangseo.html) (1곳) · [사하구](https://apchangup.com/regions/busan-saha.html) (1곳) · [수영구](https://apchangup.com/regions/busan-suyeong.html) (1곳)
-- **광주** (2곳) — [광산구](https://apchangup.com/regions/gwangju-gwangsan.html) (1곳) · [북구](https://apchangup.com/regions/gwangju-buk.html) (1곳)
-- **충남** (11곳) — [천안시](https://apchangup.com/regions/chungnam-cheonan.html) (6곳) · [당진시](https://apchangup.com/regions/chungnam-dangjin.html) (2곳) · [아산시](https://apchangup.com/regions/chungnam-asan.html) (2곳) · [홍성군](https://apchangup.com/regions/chungnam-hongseonggun.html) (1곳)
-- **충북** (2곳) — [청주시](https://apchangup.com/regions/chungbuk-cheongju.html) (1곳) · [충주시](https://apchangup.com/regions/chungbuk-chungju.html) (1곳)
+- **광주** (3곳) — [북구](https://apchangup.com/regions/gwangju-buk.html) (2곳) · [광산구](https://apchangup.com/regions/gwangju-gwangsan.html) (1곳)
+- **충남** (12곳) — [천안시](https://apchangup.com/regions/chungnam-cheonan.html) (7곳) · [당진시](https://apchangup.com/regions/chungnam-dangjin.html) (2곳) · [아산시](https://apchangup.com/regions/chungnam-asan.html) (2곳) · [홍성군](https://apchangup.com/regions/chungnam-hongseonggun.html) (1곳)
+- **충북** (4곳) — [청주시](https://apchangup.com/regions/chungbuk-cheongju.html) (3곳) · [충주시](https://apchangup.com/regions/chungbuk-chungju.html) (1곳)
 - **경북** (1곳) — [구미시](https://apchangup.com/regions/gyeongbuk-gumi.html) (1곳)
 - **경남** (2곳) — [통영시](https://apchangup.com/regions/gyeongnam-tongyeong.html) (1곳) · [함안군](https://apchangup.com/regions/gyeongnam-haman.html) (1곳)
-- **전북** (1곳) — [전주시](https://apchangup.com/regions/jeonbuk-jeonju.html) (1곳)
+- **전북** (2곳) — [전주시](https://apchangup.com/regions/jeonbuk-jeonju.html) (2곳)
+- **전남** (1곳) — [여수시](https://apchangup.com/regions/jeonnam-yeosu.html) (1곳)
 - **강원** (2곳) — [강릉시](https://apchangup.com/regions/gangwon-gangneung.html) (1곳) · [원주시](https://apchangup.com/regions/gangwon-wonju.html) (1곳)
 
-## 지역+브랜드 페이지 (67개 조합)
+## 지역+브랜드 페이지 (90개 조합)
 
 지역(시·도 또는 구·시)과 브랜드를 함께 고른 페이지입니다. 공개 점포가 있는 조합만 만들었습니다. 괄호 안은 그 조건의 공개 점포 수입니다.
 
 - **메가커피** — [서울](https://apchangup.com/areas/seoul-mega-coffee.html) (23곳) · [서울 강남구](https://apchangup.com/areas/seoul-gangnam-mega-coffee.html) (3곳) · [서울 관악구](https://apchangup.com/areas/seoul-gwanak-mega-coffee.html) (3곳) · [서울 광진구](https://apchangup.com/areas/seoul-gwangjin-mega-coffee.html) (2곳) · [서울 금천구](https://apchangup.com/areas/seoul-geumcheon-mega-coffee.html) (1곳) · [서울 노원구](https://apchangup.com/areas/seoul-nowon-mega-coffee.html) (2곳) · [서울 종로구](https://apchangup.com/areas/seoul-jongno-mega-coffee.html) (3곳) · [경기](https://apchangup.com/areas/gyeonggi-mega-coffee.html) (18곳) · [경기 고양시](https://apchangup.com/areas/gyeonggi-goyang-mega-coffee.html) (3곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-mega-coffee.html) (3곳) · [경기 수원시](https://apchangup.com/areas/gyeonggi-suwon-mega-coffee.html) (2곳) · [경기 안산시](https://apchangup.com/areas/gyeonggi-ansan-mega-coffee.html) (2곳) · [경기 화성시](https://apchangup.com/areas/gyeonggi-hwaseong-mega-coffee.html) (2곳) · [인천](https://apchangup.com/areas/incheon-mega-coffee.html) (6곳) · [인천 미추홀구](https://apchangup.com/areas/incheon-michuhol-mega-coffee.html) (2곳) · [인천 서구](https://apchangup.com/areas/incheon-seo-mega-coffee.html) (3곳)
 - **컴포즈커피** — [서울](https://apchangup.com/areas/seoul-compose-coffee.html) (17곳) · [서울 강동구](https://apchangup.com/areas/seoul-gangdong-compose-coffee.html) (1곳) · [서울 광진구](https://apchangup.com/areas/seoul-gwangjin-compose-coffee.html) (3곳) · [서울 구로구](https://apchangup.com/areas/seoul-guro-compose-coffee.html) (2곳) · [서울 서대문구](https://apchangup.com/areas/seoul-seodaemun-compose-coffee.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-compose-coffee.html) (13곳) · [경기 고양시](https://apchangup.com/areas/gyeonggi-goyang-compose-coffee.html) (5곳) · [경기 광주시](https://apchangup.com/areas/gyeonggi-gwangju-gyeonggi-compose-coffee.html) (2곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-compose-coffee.html) (2곳) · [인천](https://apchangup.com/areas/incheon-compose-coffee.html) (3곳) · [광주](https://apchangup.com/areas/gwangju-compose-coffee.html) (2곳)
 - **투썸플레이스** — [서울](https://apchangup.com/areas/seoul-twosome.html) (7곳) · [서울 중구](https://apchangup.com/areas/seoul-jung-twosome.html) (3곳) · [경기](https://apchangup.com/areas/gyeonggi-twosome.html) (11곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-twosome.html) (2곳) · [경기 안산시](https://apchangup.com/areas/gyeonggi-ansan-twosome.html) (2곳) · [경기 용인시](https://apchangup.com/areas/gyeonggi-yongin-twosome.html) (2곳) · [인천](https://apchangup.com/areas/incheon-twosome.html) (3곳) · [충남](https://apchangup.com/areas/chungnam-twosome.html) (3곳)
+- **역전할머니맥주** — [서울](https://apchangup.com/areas/seoul-halmaebeer.html) (5곳) · [경기](https://apchangup.com/areas/gyeonggi-halmaebeer.html) (14곳) · [경기 수원시](https://apchangup.com/areas/gyeonggi-suwon-halmaebeer.html) (7곳) · [인천](https://apchangup.com/areas/incheon-halmaebeer.html) (3곳) · [인천 남동구](https://apchangup.com/areas/incheon-namdong-halmaebeer.html) (3곳)
+- **본죽** — [서울](https://apchangup.com/areas/seoul-bonjuk.html) (3곳) · [서울 마포구](https://apchangup.com/areas/seoul-mapo-bonjuk.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-bonjuk.html) (13곳) · [경기 김포시](https://apchangup.com/areas/gyeonggi-gimpo-bonjuk.html) (3곳) · [경기 안양시](https://apchangup.com/areas/gyeonggi-anyang-bonjuk.html) (4곳) · [인천](https://apchangup.com/areas/incheon-bonjuk.html) (4곳)
+- **BHC치킨** — [서울](https://apchangup.com/areas/seoul-bhc.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-bhc.html) (7곳) · [경기 수원시](https://apchangup.com/areas/gyeonggi-suwon-bhc.html) (6곳) · [인천](https://apchangup.com/areas/incheon-bhc.html) (3곳) · [충남](https://apchangup.com/areas/chungnam-bhc.html) (2곳) · [충남 천안시](https://apchangup.com/areas/chungnam-cheonan-bhc.html) (2곳)
 - **파리바게뜨** — [서울](https://apchangup.com/areas/seoul-paris-baguette.html) (9곳) · [서울 용산구](https://apchangup.com/areas/seoul-yongsan-paris-baguette.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-paris-baguette.html) (7곳) · [인천](https://apchangup.com/areas/incheon-paris-baguette.html) (2곳)
+- **맘스터치** — [서울](https://apchangup.com/areas/seoul-momstouch.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-momstouch.html) (6곳) · [경기 화성시](https://apchangup.com/areas/gyeonggi-hwaseong-momstouch.html) (2곳) · [인천](https://apchangup.com/areas/incheon-momstouch.html) (4곳) · [대전](https://apchangup.com/areas/daejeon-momstouch.html) (1곳) · [대전 서구](https://apchangup.com/areas/daejeon-seo-momstouch.html) (1곳)
+- **이디야커피** — [서울](https://apchangup.com/areas/seoul-ediya-coffee.html) (8곳) · [경기](https://apchangup.com/areas/gyeonggi-ediya-coffee.html) (6곳) · [경기 의정부시](https://apchangup.com/areas/gyeonggi-uijeongbu-ediya-coffee.html) (2곳)
 - **빽다방** — [서울](https://apchangup.com/areas/seoul-paikdabang.html) (4곳) · [서울 송파구](https://apchangup.com/areas/seoul-songpa-paikdabang.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-paikdabang.html) (4곳) · [인천](https://apchangup.com/areas/incheon-paikdabang.html) (3곳)
-- **맘스터치&피자** — [경기](https://apchangup.com/areas/gyeonggi-momstouch.html) (6곳) · [경기 화성시](https://apchangup.com/areas/gyeonggi-hwaseong-momstouch.html) (2곳) · [대전](https://apchangup.com/areas/daejeon-momstouch.html) (1곳) · [대전 서구](https://apchangup.com/areas/daejeon-seo-momstouch.html) (1곳)
-- **이디야커피** — [서울](https://apchangup.com/areas/seoul-ediya-coffee.html) (5곳) · [경기](https://apchangup.com/areas/gyeonggi-ediya-coffee.html) (4곳)
+- **롯데리아** — [서울](https://apchangup.com/areas/seoul-lotteria.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-lotteria.html) (5곳) · [경기 성남시](https://apchangup.com/areas/gyeonggi-seongnam-lotteria.html) (2곳)
 - **교촌치킨** — [서울](https://apchangup.com/areas/seoul-kyochon.html) (5곳) · [충남](https://apchangup.com/areas/chungnam-kyochon.html) (2곳) · [충남 천안시](https://apchangup.com/areas/chungnam-cheonan-kyochon.html) (1곳)
-- **본죽** — [서울](https://apchangup.com/areas/seoul-bonjuk.html) (2곳) · [경기](https://apchangup.com/areas/gyeonggi-bonjuk.html) (4곳) · [인천](https://apchangup.com/areas/incheon-bonjuk.html) (2곳)
-- **맘스터치** — [서울](https://apchangup.com/areas/seoul-brand-73f16a.html) (2곳) · [인천](https://apchangup.com/areas/incheon-brand-73f16a.html) (3곳)
-- **이디야** — [서울](https://apchangup.com/areas/seoul-brand-4dfd37.html) (3곳) · [경기](https://apchangup.com/areas/gyeonggi-brand-4dfd37.html) (2곳)
+- **굽네치킨** — [인천](https://apchangup.com/areas/incheon-goobne.html) (5곳) · [인천 남동구](https://apchangup.com/areas/incheon-namdong-goobne.html) (3곳)
+- **이삭토스트** — [서울](https://apchangup.com/areas/seoul-isaac-toast.html) (5곳)
+- **더벤티** — [경기](https://apchangup.com/areas/gyeonggi-theventi.html) (3곳) · [경기 의정부시](https://apchangup.com/areas/gyeonggi-uijeongbu-theventi.html) (2곳)
+- **매머드커피** — [서울](https://apchangup.com/areas/seoul-mammoth-coffee.html) (4곳)
 - **백소정** — [서울](https://apchangup.com/areas/seoul-baeksojeong.html) (2곳) · [서울 서초구](https://apchangup.com/areas/seoul-seocho-baeksojeong.html) (2곳)
-- **더벤티** — [경기](https://apchangup.com/areas/gyeonggi-theventi.html) (2곳) · [경기 의정부시](https://apchangup.com/areas/gyeonggi-uijeongbu-theventi.html) (2곳)
 - **서브웨이** — [경기](https://apchangup.com/areas/gyeonggi-subway.html) (4곳)
 - **할리스커피** — [서울](https://apchangup.com/areas/seoul-hollys.html) (3곳)
 - **배스킨라빈스** — [경기](https://apchangup.com/areas/gyeonggi-baskin-robbins.html) (3곳)
 - **한솥도시락** — [서울](https://apchangup.com/areas/seoul-hansot.html) (2곳)
+- **BBQ치킨** — [경기](https://apchangup.com/areas/gyeonggi-bbq.html) (2곳)
+- **동대문엽기떡볶이** — [경기](https://apchangup.com/areas/gyeonggi-yeopgi-tteokbokki.html) (2곳)
+- **푸라닭** — [경기](https://apchangup.com/areas/gyeonggi-puradak.html) (2곳)
 
-- [지역+브랜드 전체](https://apchangup.com/areas/index.html): 67개 조합 색인
+- [지역+브랜드 전체](https://apchangup.com/areas/index.html): 90개 조합 색인
 
 ## 사이트 지도
 
 - [홈](https://apchangup.com/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수
-- [지역별 보기](https://apchangup.com/regions/index.html): 시·도 14곳 · 구·시 허브 75곳 색인
+- [지역별 보기](https://apchangup.com/regions/index.html): 시·도 15곳 · 구·시 허브 80곳 색인
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 36개 색인
-- [지역+브랜드 점포](https://apchangup.com/areas/index.html): 67개 조합 색인
+- [지역+브랜드 점포](https://apchangup.com/areas/index.html): 90개 조합 색인
 - [브랜드 비교](https://apchangup.com/brands/index.html): 6개 조합 비교표
-- [전체 점포 색인](https://apchangup.com/stores/index.html): 공개 점포 243곳 목록
+- [전체 점포 색인](https://apchangup.com/stores/index.html): 공개 점포 323곳 목록
 - [사이트맵](https://apchangup.com/sitemap.xml)
 
-## 현재 공개 점포 243곳
+## 현재 공개 점포 323곳
 
 모든 금액은 만 원 단위이며 점주 제시 자료를 기준으로 정리한 값입니다. 항목별 지출(재료비·인건비·매장 고정비·기타잡비)은 사이트에서 희망 조건을 남기면 확인할 수 있고, 이 문서에는 싣지 않습니다.
 
@@ -198,9 +207,9 @@
 - 예상 순수익: 월 약 1,030만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-008.html
 
-### No. AP-009 · 맘스터치&피자 · 대전 서구 핵심 상권
+### No. AP-009 · 맘스터치 · 대전 서구 핵심 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 대형 매장 · 좌석 25석
 - 권리금: 3억 원
 - 지역 허브: https://apchangup.com/regions/daejeon.html · https://apchangup.com/regions/daejeon-seo.html
@@ -760,7 +769,7 @@
 
 ### No. AP-065 · 이디야커피 · 경기 평택시 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 3,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-pyeongtaek.html
@@ -770,7 +779,7 @@
 
 ### No. AP-066 · 이디야커피 · 서울 영등포구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 7,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-yeongdeungpo.html
@@ -780,7 +789,7 @@
 
 ### No. AP-067 · 이디야커피 · 경기 의정부시 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 6,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-uijeongbu.html
@@ -900,7 +909,7 @@
 
 ### No. AP-079 · 본죽 · 서울 강남구 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 소형 매장
 - 권리금: 7,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangnam.html
@@ -910,7 +919,7 @@
 
 ### No. AP-080 · 본죽 · 충남 당진시 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 1,000만 원
 - 지역 허브: https://apchangup.com/regions/chungnam.html · https://apchangup.com/regions/chungnam-dangjin.html
@@ -920,7 +929,7 @@
 
 ### No. AP-081 · 본죽 · 경기 안성시 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 8,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anseong.html
@@ -948,9 +957,9 @@
 - 예상 순수익: 월 약 600만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-083.html
 
-### No. AP-084 · 맘스터치&피자 · 전북 전주시 덕진구 상권
+### No. AP-084 · 맘스터치 · 전북 전주시 덕진구 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 3억 7,000만 원
 - 지역 허브: https://apchangup.com/regions/jeonbuk.html · https://apchangup.com/regions/jeonbuk-jeonju.html
@@ -1080,7 +1089,7 @@
 
 ### No. AP-097 · 본죽 · 경기 김포시 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 소형 매장
 - 권리금: 9,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gimpo.html
@@ -1090,7 +1099,7 @@
 
 ### No. AP-098 · 본죽 · 인천 남동구 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 1,000만 원
 - 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
@@ -1100,7 +1109,7 @@
 
 ### No. AP-099 · 본죽 · 경기 평택시 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-pyeongtaek.html
@@ -1110,7 +1119,7 @@
 
 ### No. AP-100 · 본죽 · 경기 파주시 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 3,500만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-paju.html
@@ -1120,7 +1129,7 @@
 
 ### No. AP-101 · 본죽 · 인천 계양구 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 소형 매장
 - 권리금: 2억 8,000만 원
 - 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-gyeyang.html
@@ -1170,7 +1179,7 @@
 
 ### No. AP-106 · 이디야커피 · 경기 용인시 처인구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 대형 매장
 - 권리금: 7,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-yongin.html
@@ -1180,7 +1189,7 @@
 
 ### No. AP-107 · 이디야커피 · 서울 성동구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 5,500만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-seongdong.html
@@ -1190,7 +1199,7 @@
 
 ### No. AP-108 · 이디야커피 · 서울 중랑구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 9,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-jungnang.html
@@ -1200,7 +1209,7 @@
 
 ### No. AP-109 · 이디야커피 · 서울 광진구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 소형 매장
 - 권리금: 2억 4,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gwangjin.html
@@ -1348,9 +1357,9 @@
 - 예상 순수익: 월 약 768만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-124.html
 
-### No. AP-125 · 맘스터치&피자 · 경기 고양시 덕양구 상권
+### No. AP-125 · 맘스터치 · 경기 고양시 덕양구 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-goyang.html
@@ -1358,9 +1367,9 @@
 - 예상 순수익: 월 약 780만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-125.html
 
-### No. AP-126 · 맘스터치&피자 · 경기 파주시 상권
+### No. AP-126 · 맘스터치 · 경기 파주시 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 4,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-paju.html
@@ -1638,9 +1647,9 @@
 - 예상 순수익: 월 약 1,660만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-154.html
 
-### No. AP-155 · 맘스터치&피자 · 경기 시흥시 상권
+### No. AP-155 · 맘스터치 · 경기 시흥시 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 6,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-siheung.html
@@ -1728,9 +1737,9 @@
 - 예상 순수익: 월 약 1,000만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-163.html
 
-### No. AP-164 · 맘스터치&피자 · 경기 화성시 상권
+### No. AP-164 · 맘스터치 · 경기 화성시 상권
 
-- 업종: 패스트푸드 (버거 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 대형 매장
 - 권리금: 1억 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hwaseong.html
@@ -1888,9 +1897,9 @@
 - 예상 순수익: 월 약 600만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-180.html
 
-### No. AP-182 · 맘스터치&피자 · 경기 수원시 팔달구 상권
+### No. AP-182 · 맘스터치 · 경기 수원시 팔달구 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 1억 5,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
@@ -1898,9 +1907,9 @@
 - 예상 순수익: 월 약 850만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-182.html
 
-### No. AP-183 · 맘스터치&피자 · 경기 화성시 상권
+### No. AP-183 · 맘스터치 · 경기 화성시 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 5,000만 원
 - 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hwaseong.html
@@ -1908,9 +1917,9 @@
 - 예상 순수익: 월 약 950만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-183.html
 
-### No. AP-184 · 맘스터치&피자 · 인천 미추홀구 상권
+### No. AP-184 · 맘스터치 · 인천 미추홀구 상권
 
-- 업종: 패스트푸드 (버거·피자 프랜차이즈)
+- 업종: 패스트푸드 (버거·치킨 프랜차이즈)
 - 규모: 대형 매장
 - 권리금: 3억 4,000만 원
 - 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-michuhol.html
@@ -1940,7 +1949,7 @@
 
 ### No. AP-188 · 본죽 · 서울 마포구 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장 · 좌석 26석
 - 권리금: 1억 7,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-mapo.html
@@ -1950,7 +1959,7 @@
 
 ### No. AP-189 · 본죽 · 부산 수영구 상권
 
-- 업종: 음식점 (죽·간편식 프랜차이즈)
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 2억 2,000만 원
 - 지역 허브: https://apchangup.com/regions/busan.html · https://apchangup.com/regions/busan-suyeong.html
@@ -1960,7 +1969,7 @@
 
 ### No. AP-190 · 이디야커피 · 서울 금천구 상권
 
-- 업종: 카페 (동네 상권 중심 커피 프랜차이즈)
+- 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
 - 권리금: 6,000만 원
 - 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-geumcheon.html
@@ -2428,7 +2437,7 @@
 - 예상 순수익: 월 약 1,486만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-236.html
 
-### No. AP-237 · 이디야 · 서울 동대문구 상권
+### No. AP-237 · 이디야커피 · 서울 동대문구 상권
 
 - 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
@@ -2438,7 +2447,7 @@
 - 예상 순수익: 월 약 900만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-237.html
 
-### No. AP-238 · 이디야 · 경기 남양주시 상권
+### No. AP-238 · 이디야커피 · 경기 남양주시 상권
 
 - 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
@@ -2448,7 +2457,7 @@
 - 예상 순수익: 월 약 320만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-238.html
 
-### No. AP-239 · 이디야 · 경기 의정부시 상권
+### No. AP-239 · 이디야커피 · 경기 의정부시 상권
 
 - 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
@@ -2458,7 +2467,7 @@
 - 예상 순수익: 월 약 400만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-239.html
 
-### No. AP-240 · 이디야 · 서울 도봉구 상권
+### No. AP-240 · 이디야커피 · 서울 도봉구 상권
 
 - 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
@@ -2468,7 +2477,7 @@
 - 예상 순수익: 월 약 99만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-240.html
 
-### No. AP-241 · 이디야 · 서울 강북구 상권
+### No. AP-241 · 이디야커피 · 서울 강북구 상권
 
 - 업종: 카페 (커피 프랜차이즈)
 - 규모: 중형 매장
@@ -2488,7 +2497,7 @@
 - 예상 순수익: 월 약 800만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-242.html
 
-### No. AP-243 · 본죽&비빔밥cafe · 경기 고양시 일산서구 상권
+### No. AP-243 · 본죽 · 경기 고양시 일산서구 상권
 
 - 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 중형 매장
@@ -2498,7 +2507,7 @@
 - 예상 순수익: 월 약 500만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-243.html
 
-### No. AP-244 · 본죽&비빔밥 · 경기 김포시 상권
+### No. AP-244 · 본죽 · 경기 김포시 상권
 
 - 업종: 한식 (죽·비빔밥 프랜차이즈)
 - 규모: 소형 매장
@@ -2568,6 +2577,806 @@
 - 예상 순수익: 월 약 400만 원 (점주 제시 자료 기준)
 - 상세 페이지: https://apchangup.com/stores/ap-250.html
 
+### No. AP-251 · BHC치킨 · 서울 강남구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangnam.html
+- 월 평균 매출: 10,550만 원
+- 예상 순수익: 월 약 1,200만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-251.html
+
+### No. AP-252 · 역전할머니맥주 · 경기 하남시 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 3억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hanam.html
+- 월 평균 매출: 7,150만 원
+- 예상 순수익: 월 약 1,772만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-252.html
+
+### No. AP-253 · BHC치킨 · 경기 수원시 팔달구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 3억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 12,000만 원
+- 예상 순수익: 월 약 2,740만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-253.html
+
+### No. AP-254 · 롯데리아 · 경기 하남시 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 6억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hanam.html
+- 월 평균 매출: 10,600만 원
+- 예상 순수익: 월 약 636만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-254.html
+
+### No. AP-255 · 동대문엽기떡볶이 · 경기 용인시 기흥구 상권
+
+- 업종: 분식 (떡볶이 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 3억 1,500만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-yongin.html
+- 월 평균 매출: 9,300만 원
+- 예상 순수익: 월 약 3,396만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-255.html
+
+### No. AP-256 · 롯데리아 · 경기 부천시 오정구 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 4억 6,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-bucheon.html
+- 월 평균 매출: 8,850만 원
+- 예상 순수익: 월 약 1,083만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-256.html
+
+### No. AP-257 · BBQ치킨 · 경기 여주시 상권
+
+- 업종: 치킨 (숯불 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 3,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-yeoju.html
+- 월 평균 매출: 8,500만 원
+- 예상 순수익: 월 약 1,750만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-257.html
+
+### No. AP-258 · 롯데리아 · 서울 강동구 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 3억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangdong.html
+- 월 평균 매출: 8,500만 원
+- 예상 순수익: 월 약 986만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-258.html
+
+### No. AP-259 · 롯데리아 · 경기 성남시 분당구 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 4억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-seongnam.html
+- 월 평균 매출: 8,500만 원
+- 예상 순수익: 월 약 2,102만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-259.html
+
+### No. AP-260 · BBQ치킨 · 서울 강동구 상권
+
+- 업종: 치킨 (숯불 치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangdong.html
+- 월 평균 매출: 8,000만 원
+- 예상 순수익: 월 약 1,200만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-260.html
+
+### No. AP-261 · 롯데리아 · 경기 의정부시 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 3억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-uijeongbu.html
+- 월 평균 매출: 7,050만 원
+- 예상 순수익: 월 약 762만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-261.html
+
+### No. AP-262 · BHC치킨 · 인천 서구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-seo.html
+- 월 평균 매출: 7,000만 원
+- 예상 순수익: 월 약 2,279만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-262.html
+
+### No. AP-263 · 롯데리아 · 서울 구로구 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 2억 9,500만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-guro.html
+- 월 평균 매출: 7,000만 원
+- 예상 순수익: 월 약 496만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-263.html
+
+### No. AP-264 · 본죽 · 인천 부평구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-bupyeong.html
+- 월 평균 매출: 6,900만 원
+- 예상 순수익: 월 약 1,500만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-264.html
+
+### No. AP-265 · BHC치킨 · 경기 수원시 영통구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 6,700만 원
+- 예상 순수익: 월 약 1,249만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-265.html
+
+### No. AP-266 · 롯데리아 · 전북 전주시 완산구 상권
+
+- 업종: 패스트푸드 (버거 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 2억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/jeonbuk.html · https://apchangup.com/regions/jeonbuk-jeonju.html
+- 월 평균 매출: 6,650만 원
+- 예상 순수익: 월 약 1,072만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-266.html
+
+### No. AP-267 · BHC치킨 · 경기 수원시 영통구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 6,250만 원
+- 예상 순수익: 월 약 1,500만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-267.html
+
+### No. AP-268 · BBQ치킨 · 경기 안양시 만안구 상권
+
+- 업종: 치킨 (숯불 치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 9,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anyang.html
+- 월 평균 매출: 6,000만 원
+- 예상 순수익: 월 약 360만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-268.html
+
+### No. AP-269 · 역전할머니맥주 · 경기 부천시 원미구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 9,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-bucheon.html
+- 월 평균 매출: 6,000만 원
+- 예상 순수익: 월 약 1,597만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-269.html
+
+### No. AP-270 · 역전할머니맥주 · 서울 서초구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2억 3,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-seocho.html
+- 월 평균 매출: 5,900만 원
+- 예상 순수익: 월 약 1,672만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-270.html
+
+### No. AP-271 · BHC치킨 · 충남 천안시 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/chungnam.html · https://apchangup.com/regions/chungnam-cheonan.html
+- 월 평균 매출: 5,800만 원
+- 예상 순수익: 월 약 2,020만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-271.html
+
+### No. AP-272 · 본죽 · 경기 안양시 동안구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 3억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anyang.html
+- 월 평균 매출: 5,700만 원
+- 예상 순수익: 월 약 1,500만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-272.html
+
+### No. AP-273 · 역전할머니맥주 · 경기 평택시 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 2억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-pyeongtaek.html
+- 월 평균 매출: 5,550만 원
+- 예상 순수익: 월 약 1,510만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-273.html
+
+### No. AP-274 · BHC치킨 · 경기 수원시 권선구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 8,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 5,500만 원
+- 예상 순수익: 월 약 2,240만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-274.html
+
+### No. AP-275 · 역전할머니맥주 · 경기 성남시 분당구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-seongnam.html
+- 월 평균 매출: 5,150만 원
+- 예상 순수익: 월 약 1,481만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-275.html
+
+### No. AP-276 · BHC치킨 · 경기 수원시 영통구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 5,000만 원
+- 예상 순수익: 월 약 300만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-276.html
+
+### No. AP-277 · 노랑통닭 · 인천 남동구 상권
+
+- 업종: 치킨 (프라이드 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 7,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 5,000만 원
+- 예상 순수익: 월 약 750만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-277.html
+
+### No. AP-278 · 역전할머니맥주 · 경기 수원시 영통구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 3억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 5,000만 원
+- 예상 순수익: 월 약 1,285만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-278.html
+
+### No. AP-279 · 한솥도시락 · 인천 연수구 상권
+
+- 업종: 한식 (도시락 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,500만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-yeonsu.html
+- 월 평균 매출: 4,850만 원
+- 예상 순수익: 월 약 500만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-279.html
+
+### No. AP-280 · 본죽 · 경기 안양시 동안구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 2억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anyang.html
+- 월 평균 매출: 4,750만 원
+- 예상 순수익: 월 약 1,208만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-280.html
+
+### No. AP-281 · 굽네치킨 · 경기 군포시 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 9,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gunpo.html
+- 월 평균 매출: 4,700만 원
+- 예상 순수익: 월 약 1,000만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-281.html
+
+### No. AP-282 · 굽네치킨 · 인천 연수구 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 5,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-yeonsu.html
+- 월 평균 매출: 4,600만 원
+- 예상 순수익: 월 약 353만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-282.html
+
+### No. AP-283 · 역전할머니맥주 · 서울 동작구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-dongjak.html
+- 월 평균 매출: 4,500만 원
+- 예상 순수익: 월 약 481만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-283.html
+
+### No. AP-284 · 역전할머니맥주 · 충북 청주시 상당구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/chungbuk.html · https://apchangup.com/regions/chungbuk-cheongju.html
+- 월 평균 매출: 4,500만 원
+- 예상 순수익: 월 약 1,515만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-284.html
+
+### No. AP-285 · 푸라닭 · 경기 성남시 분당구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 5,800만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-seongnam.html
+- 월 평균 매출: 4,400만 원
+- 예상 순수익: 월 약 500만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-285.html
+
+### No. AP-286 · BHC치킨 · 경기 수원시 권선구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 4,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 4,300만 원
+- 예상 순수익: 월 약 1,333만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-286.html
+
+### No. AP-287 · 역전할머니맥주 · 경기 수원시 영통구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 4,300만 원
+- 예상 순수익: 월 약 1,090만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-287.html
+
+### No. AP-288 · 이삭토스트 · 서울 영등포구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 5,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-yeongdeungpo.html
+- 월 평균 매출: 4,300만 원
+- 예상 순수익: 월 약 860만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-288.html
+
+### No. AP-289 · BHC치킨 · 인천 연수구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,500만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-yeonsu.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 240만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-289.html
+
+### No. AP-290 · BHC치킨 · 인천 남동구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 240만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-290.html
+
+### No. AP-291 · 굽네치킨 · 인천 남동구 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 7,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 600만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-291.html
+
+### No. AP-292 · 역전할머니맥주 · 경기 수원시 장안구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2억 6,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 1,054만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-292.html
+
+### No. AP-293 · 역전할머니맥주 · 경기 안산시 단원구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-ansan.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 1,100만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-293.html
+
+### No. AP-294 · 본죽 · 경기 성남시 분당구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 2억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-seongnam.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 1,000만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-294.html
+
+### No. AP-295 · 역전할머니맥주 · 경기 화성시 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 5,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-hwaseong.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 941만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-295.html
+
+### No. AP-296 · 이삭토스트 · 인천 부평구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-bupyeong.html
+- 월 평균 매출: 4,000만 원
+- 예상 순수익: 월 약 1,208만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-296.html
+
+### No. AP-297 · 역전할머니맥주 · 인천 남동구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 6,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 3,900만 원
+- 예상 순수익: 월 약 800만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-297.html
+
+### No. AP-298 · 역전할머니맥주 · 서울 광진구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 6,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gwangjin.html
+- 월 평균 매출: 3,700만 원
+- 예상 순수익: 월 약 917만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-298.html
+
+### No. AP-299 · 푸라닭 · 경기 수원시 권선구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 3,600만 원
+- 예상 순수익: 월 약 600만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-299.html
+
+### No. AP-300 · 본죽 · 경기 김포시 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 6,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gimpo.html
+- 월 평균 매출: 3,600만 원
+- 예상 순수익: 월 약 719만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-300.html
+
+### No. AP-301 · 역전할머니맥주 · 경기 수원시 장안구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 8,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 3,500만 원
+- 예상 순수익: 월 약 345만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-301.html
+
+### No. AP-302 · 역전할머니맥주 · 서울 영등포구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 5,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-yeongdeungpo.html
+- 월 평균 매출: 3,350만 원
+- 예상 순수익: 월 약 840만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-302.html
+
+### No. AP-303 · 이삭토스트 · 충북 청주시 흥덕구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/chungbuk.html · https://apchangup.com/regions/chungbuk-cheongju.html
+- 월 평균 매출: 3,250만 원
+- 예상 순수익: 월 약 195만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-303.html
+
+### No. AP-304 · 본죽 · 경기 안양시 만안구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anyang.html
+- 월 평균 매출: 3,200만 원
+- 예상 순수익: 월 약 730만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-304.html
+
+### No. AP-305 · BHC치킨 · 경기 김포시 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 6,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-gimpo.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 260만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-305.html
+
+### No. AP-306 · 푸라닭 · 서울 도봉구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-dobong.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 210만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-306.html
+
+### No. AP-307 · 푸라닭 · 인천 계양구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-gyeyang.html
+- 월 평균 매출: 3,250만 원
+- 예상 순수익: 월 약 474만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-307.html
+
+### No. AP-308 · 굽네치킨 · 인천 남동구 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 5,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 750만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-308.html
+
+### No. AP-309 · 이삭토스트 · 경기 고양시 덕양구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 9,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-goyang.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 750만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-309.html
+
+### No. AP-310 · 매머드커피 · 서울 노원구 상권
+
+- 업종: 카페 (테이크아웃 커피 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 8,500만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-nowon.html
+- 월 평균 매출: 2,700만 원
+- 예상 순수익: 월 약 450만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-310.html
+
+### No. AP-311 · 매머드커피 · 서울 강남구 상권
+
+- 업종: 카페 (테이크아웃 커피 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangnam.html
+- 월 평균 매출: 2,600만 원
+- 예상 순수익: 월 약 727만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-311.html
+
+### No. AP-312 · BHC치킨 · 대전 중구 상권
+
+- 업종: 치킨 (치킨 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 7,000만 원
+- 지역 허브: https://apchangup.com/regions/daejeon.html · https://apchangup.com/regions/daejeon-jung.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 1,015만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-312.html
+
+### No. AP-313 · 굽네치킨 · 인천 부평구 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 6,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-bupyeong.html
+- 월 평균 매출: 3,000만 원
+- 예상 순수익: 월 약 715만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-313.html
+
+### No. AP-314 · 굽네치킨 · 인천 남동구 상권
+
+- 업종: 치킨 (오븐 치킨 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 4,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 2,750만 원
+- 예상 순수익: 월 약 550만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-314.html
+
+### No. AP-315 · 역전할머니맥주 · 광주 북구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 1,500만 원
+- 지역 허브: https://apchangup.com/regions/gwangju.html · https://apchangup.com/regions/gwangju-buk.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 625만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-315.html
+
+### No. AP-316 · 역전할머니맥주 · 인천 남동구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 대형 매장
+- 권리금: 1억 1,000만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-namdong.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 292만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-316.html
+
+### No. AP-317 · 이삭토스트 · 서울 동작구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 2,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-dongjak.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 885만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-317.html
+
+### No. AP-318 · 본죽 · 서울 마포구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 7,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-mapo.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 150만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-318.html
+
+### No. AP-319 · 매머드커피 · 서울 강동구 상권
+
+- 업종: 카페 (테이크아웃 커피 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 500만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gangdong.html
+- 월 평균 매출: 2,500만 원
+- 예상 순수익: 월 약 620만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-319.html
+
+### No. AP-320 · 본죽 · 경기 수원시 팔달구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 1억 4,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 2,200만 원
+- 예상 순수익: 월 약 410만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-320.html
+
+### No. AP-321 · 더벤티 · 경기 남양주시 상권
+
+- 업종: 카페 (저가 커피 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 7,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-namyangju.html
+- 월 평균 매출: 2,000만 원
+- 예상 순수익: 월 약 120만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-321.html
+
+### No. AP-322 · 역전할머니맥주 · 경기 수원시 권선구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 1억 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 1,850만 원
+- 예상 순수익: 월 약 370만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-322.html
+
+### No. AP-323 · 역전할머니맥주 · 경기 수원시 영통구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 2,500만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 1,800만 원
+- 예상 순수익: 월 약 452만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-323.html
+
+### No. AP-324 · 이삭토스트 · 서울 관악구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,500만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-gwanak.html
+- 월 평균 매출: 1,700만 원
+- 예상 순수익: 월 약 296만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-324.html
+
+### No. AP-325 · 역전할머니맥주 · 경기 수원시 권선구 상권
+
+- 업종: 주점 (호프·주점 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 3,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-suwon.html
+- 월 평균 매출: 1,700만 원
+- 예상 순수익: 월 약 170만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-325.html
+
+### No. AP-326 · 매머드커피 · 서울 영등포구 상권
+
+- 업종: 카페 (테이크아웃 커피 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 8,000만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-yeongdeungpo.html
+- 월 평균 매출: 1,700만 원
+- 예상 순수익: 월 약 280만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-326.html
+
+### No. AP-327 · 본죽 · 인천 동구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,500만 원
+- 지역 허브: https://apchangup.com/regions/incheon.html · https://apchangup.com/regions/incheon-dong.html
+- 월 평균 매출: 1,600만 원
+- 예상 순수익: 월 약 447만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-327.html
+
+### No. AP-328 · 더벤티 · 전남 여수시 상권
+
+- 업종: 카페 (저가 커피 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 4,000만 원
+- 지역 허브: https://apchangup.com/regions/jeonnam.html · https://apchangup.com/regions/jeonnam-yeosu.html
+- 월 평균 매출: 1,500만 원
+- 예상 순수익: 월 약 400만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-328.html
+
+### No. AP-329 · 본죽 · 경기 안양시 동안구 상권
+
+- 업종: 한식 (죽·비빔밥 프랜차이즈)
+- 규모: 중형 매장
+- 권리금: 4,000만 원
+- 지역 허브: https://apchangup.com/regions/gyeonggi.html · https://apchangup.com/regions/gyeonggi-anyang.html
+- 월 평균 매출: 1,300만 원
+- 예상 순수익: 월 약 78만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-329.html
+
+### No. AP-330 · 이삭토스트 · 서울 은평구 상권
+
+- 업종: 패스트푸드 (토스트 프랜차이즈)
+- 규모: 소형 매장
+- 권리금: 6,500만 원
+- 지역 허브: https://apchangup.com/regions/seoul.html · https://apchangup.com/regions/seoul-eunpyeong.html
+- 월 평균 매출: 1,000만 원
+- 예상 순수익: 월 약 400만 원 (점주 제시 자료 기준)
+- 상세 페이지: https://apchangup.com/stores/ap-330.html
+
 ## 브랜드별 양도양수 가이드 2개
 
 공개 점포가 아직 없는 브랜드는 매물을 만들어 올리지 않고, 인수 전 실사 체크포인트와 신규 입고 우선 알림만 안내합니다. 각 페이지에 질문·답변(FAQ)과 구조화 데이터가 있습니다.
@@ -2580,35 +3389,35 @@
 - [메가커피](https://apchangup.com/brands/mega-coffee.html) — 카페 · 51곳 · 권리금 중앙값 2억 9,000만 원 · 권리금 7,000만 원 ~ 5억 9,000만 원 · 예상 순수익 중앙값 월 약 1,190만 원
 - [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) — 카페 · 39곳 · 권리금 중앙값 1억 6,000만 원 · 권리금 6,500만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 800만 원
 - [투썸플레이스](https://apchangup.com/brands/twosome.html) — 카페 · 26곳 · 권리금 중앙값 2억 7,750만 원 · 권리금 없음 (무권리) ~ 6억 2,000만 원 · 예상 순수익 중앙값 월 약 1,127만 원
+- [역전할머니맥주](https://apchangup.com/brands/halmaebeer.html) — 음식점 · 24곳 · 권리금 중앙값 1억 4,500만 원 · 권리금 2,500만 원 ~ 3억 2,000만 원 · 예상 순수익 중앙값 월 약 998만 원
+- [본죽](https://apchangup.com/brands/bonjuk.html) — 한식 · 22곳 · 권리금 중앙값 1억 9,000만 원 · 권리금 4,000만 원 ~ 3억 8,000만 원 · 예상 순수익 중앙값 월 약 1,006만 원
 - [파리바게뜨](https://apchangup.com/brands/paris-baguette.html) — 디저트 · 21곳 · 권리금 중앙값 1억 8,000만 원 · 권리금 3,700만 원 ~ 5억 2,000만 원 · 예상 순수익 중앙값 월 약 806만 원
+- [BHC치킨](https://apchangup.com/brands/bhc.html) — 치킨 · 15곳 · 권리금 중앙값 1억 원 · 권리금 4,000만 원 ~ 3억 원 · 예상 순수익 중앙값 월 약 1,333만 원
+- [맘스터치](https://apchangup.com/brands/momstouch.html) — 패스트푸드 · 15곳 · 권리금 중앙값 1억 4,000만 원 · 권리금 5,000만 원 ~ 3억 7,000만 원 · 예상 순수익 중앙값 월 약 950만 원
+- [이디야커피](https://apchangup.com/brands/ediya-coffee.html) — 카페 · 14곳 · 권리금 중앙값 7,000만 원 · 권리금 3,000만 원 ~ 2억 7,000만 원 · 예상 순수익 중앙값 월 약 814만 원
 - [빽다방](https://apchangup.com/brands/paikdabang.html) — 카페 · 12곳 · 권리금 중앙값 1억 5,250만 원 · 권리금 4,000만 원 ~ 2억 5,000만 원 · 예상 순수익 중앙값 월 약 756만 원
-- [본죽](https://apchangup.com/brands/bonjuk.html) — 음식점 · 10곳 · 권리금 중앙값 2억 1,500만 원 · 권리금 7,000만 원 ~ 2억 8,000만 원 · 예상 순수익 중앙값 월 약 1,499만 원
 - [교촌치킨](https://apchangup.com/brands/kyochon.html) — 치킨 · 9곳 · 권리금 중앙값 2억 원 · 권리금 7,000만 원 ~ 5억 원 · 예상 순수익 중앙값 월 약 1,487만 원
-- [맘스터치&피자](https://apchangup.com/brands/momstouch.html) — 패스트푸드 · 9곳 · 권리금 중앙값 1억 6,000만 원 · 권리금 1억 원 ~ 3억 7,000만 원 · 예상 순수익 중앙값 월 약 880만 원
-- [이디야커피](https://apchangup.com/brands/ediya-coffee.html) — 카페 · 9곳 · 권리금 중앙값 9,000만 원 · 권리금 3,000만 원 ~ 2억 6,000만 원 · 예상 순수익 중앙값 월 약 970만 원
+- [롯데리아](https://apchangup.com/brands/lotteria.html) — 패스트푸드 · 8곳 · 권리금 중앙값 3억 6,500만 원 · 권리금 2억 4,000만 원 ~ 6억 2,000만 원 · 예상 순수익 중앙값 월 약 1,029만 원
+- [이삭토스트](https://apchangup.com/brands/isaac-toast.html) — 패스트푸드 · 8곳 · 권리금 중앙값 1억 1,750만 원 · 권리금 6,500만 원 ~ 1억 7,000만 원 · 예상 순수익 중앙값 월 약 805만 원
 - [서브웨이](https://apchangup.com/brands/subway.html) — 패스트푸드 · 7곳 · 권리금 중앙값 3억 2,000만 원 · 권리금 8,000만 원 ~ 4억 2,000만 원 · 예상 순수익 중앙값 월 약 1,486만 원
-- [맘스터치](https://apchangup.com/brands/brand-73f16a.html) — 패스트푸드 · 6곳 · 권리금 중앙값 9,000만 원 · 권리금 5,000만 원 ~ 1억 7,000만 원 · 예상 순수익 중앙값 월 약 1,239만 원
+- [굽네치킨](https://apchangup.com/brands/goobne.html) — 치킨 · 6곳 · 권리금 중앙값 8,000만 원 · 권리금 4,000만 원 ~ 1억 6,000만 원 · 예상 순수익 중앙값 월 약 658만 원
 - [배스킨라빈스](https://apchangup.com/brands/baskin-robbins.html) — 디저트 · 6곳 · 권리금 중앙값 2억 9,000만 원 · 권리금 1억 500만 원 ~ 3억 7,000만 원 · 예상 순수익 중앙값 월 약 962만 원
-- [이디야](https://apchangup.com/brands/brand-4dfd37.html) — 카페 · 5곳 · 권리금 중앙값 5,000만 원 · 권리금 4,000만 원 ~ 2억 7,000만 원 · 예상 순수익 중앙값 월 약 400만 원
-- [더벤티](https://apchangup.com/brands/theventi.html) — 카페 · 3곳 · 권리금 중앙값 5,000만 원 · 권리금 3,000만 원 ~ 7,000만 원 · 예상 순수익 중앙값 월 약 615만 원
-- [역전할머니맥주](https://apchangup.com/brands/halmaebeer.html) — 음식점 · 3곳 · 권리금 중앙값 8,500만 원 · 권리금 6,000만 원 ~ 2억 5,000만 원 · 예상 순수익 중앙값 월 약 1,120만 원
+- [더벤티](https://apchangup.com/brands/theventi.html) — 카페 · 5곳 · 권리금 중앙값 5,000만 원 · 권리금 3,000만 원 ~ 7,000만 원 · 예상 순수익 중앙값 월 약 447만 원
+- [BBQ치킨](https://apchangup.com/brands/bbq.html) — 치킨 · 4곳 · 권리금 중앙값 7,500만 원 · 권리금 5,500만 원 ~ 1억 3,000만 원 · 예상 순수익 중앙값 월 약 848만 원
+- [매머드커피](https://apchangup.com/brands/mammoth-coffee.html) — 카페 · 4곳 · 권리금 중앙값 9,250만 원 · 권리금 8,000만 원 ~ 1억 500만 원 · 예상 순수익 중앙값 월 약 535만 원
+- [푸라닭](https://apchangup.com/brands/puradak.html) — 치킨 · 4곳 · 권리금 중앙값 6,000만 원 · 권리금 5,800만 원 ~ 7,000만 원 · 예상 순수익 중앙값 월 약 487만 원
+- [동대문엽기떡볶이](https://apchangup.com/brands/yeopgi-tteokbokki.html) — 음식점 · 3곳 · 권리금 중앙값 2억 6,000만 원 · 권리금 2억 3,000만 원 ~ 3억 1,500만 원 · 예상 순수익 중앙값 월 약 1,841만 원
+- [한솥도시락](https://apchangup.com/brands/hansot.html) — 음식점 · 3곳 · 권리금 중앙값 6,500만 원 · 권리금 4,000만 원 ~ 1억 2,000만 원 · 예상 순수익 중앙값 월 약 600만 원
 - [할리스커피](https://apchangup.com/brands/hollys.html) — 카페 · 3곳 · 권리금 중앙값 1억 7,800만 원 · 권리금 1억 5,000만 원 ~ 4억 3,000만 원 · 예상 순수익 중앙값 월 약 1,000만 원
-- [BHC치킨](https://apchangup.com/brands/bhc.html) — 치킨 · 2곳 · 권리금 중앙값 1억 2,250만 원 · 권리금 5,500만 원 ~ 1억 9,000만 원 · 예상 순수익 중앙값 월 약 2,434만 원
 - [공차](https://apchangup.com/brands/gongcha.html) — 카페 · 2곳 · 권리금 중앙값 2억 3,500만 원 · 권리금 2억 원 ~ 2억 7,000만 원 · 예상 순수익 중앙값 월 약 1,000만 원
-- [동대문엽기떡볶이](https://apchangup.com/brands/yeopgi-tteokbokki.html) — 음식점 · 2곳 · 권리금 중앙값 2억 4,500만 원 · 권리금 2억 3,000만 원 ~ 2억 6,000만 원 · 예상 순수익 중앙값 월 약 1,564만 원
 - [백소정](https://apchangup.com/brands/baeksojeong.html) — 음식점 · 2곳 · 권리금 중앙값 2억 원 · 권리금 1억 9,000만 원 ~ 2억 1,000만 원 · 예상 순수익 중앙값 월 약 2,166만 원
 - [설빙](https://apchangup.com/brands/seolbing.html) — 디저트 · 2곳 · 권리금 중앙값 1억 5,250만 원 · 권리금 4,000만 원 ~ 2억 6,500만 원 · 예상 순수익 중앙값 월 약 650만 원
-- [한솥도시락](https://apchangup.com/brands/hansot.html) — 음식점 · 2곳 · 권리금 중앙값 8,000만 원 · 권리금 4,000만 원 ~ 1억 2,000만 원 · 예상 순수익 중앙값 월 약 900만 원
-- [BBQ치킨](https://apchangup.com/brands/bbq.html) — 치킨 · 1곳 · 권리금 중앙값 5,500만 원 · 권리금 5,500만 원 · 예상 순수익 중앙값 월 약 495만 원
 - [곤트란쉐리에](https://apchangup.com/brands/gontran-cherrier.html) — 베이커리 · 1곳 · 권리금 중앙값 5,000만 원 · 권리금 5,000만 원 · 예상 순수익 중앙값 월 약 1,000만 원
+- [노랑통닭](https://apchangup.com/brands/norang-tongdak.html) — 치킨 · 1곳 · 권리금 중앙값 7,000만 원 · 권리금 7,000만 원 · 예상 순수익 중앙값 월 약 750만 원
 - [뚜레쥬르](https://apchangup.com/brands/tous-les-jours.html) — 디저트 · 1곳 · 권리금 중앙값 5,000만 원 · 권리금 5,000만 원 · 예상 순수익 중앙값 월 약 368만 원
-- [롯데리아](https://apchangup.com/brands/lotteria.html) — 패스트푸드 · 1곳 · 권리금 중앙값 3억 6,000만 원 · 권리금 3억 6,000만 원 · 예상 순수익 중앙값 월 약 1,148만 원
 - [무인 스터디카페](https://apchangup.com/brands/study-cafe.html) — 판매·서비스 · 1곳 · 권리금 중앙값 8,000만 원 · 권리금 8,000만 원 · 예상 순수익 중앙값 월 약 690만 원
 - [백억커피](https://apchangup.com/brands/baekuk-coffee.html) — 카페 · 1곳 · 권리금 중앙값 2,000만 원 · 권리금 2,000만 원 · 예상 순수익 중앙값 월 약 747만 원
 - [본우리반상](https://apchangup.com/brands/bonwooribansang.html) — 음식점 · 1곳 · 권리금 중앙값 1억 5,000만 원 · 권리금 1억 5,000만 원 · 예상 순수익 중앙값 월 약 1,035만 원
-- [본죽&비빔밥](https://apchangup.com/brands/brand-7f7b87.html) — 한식 · 1곳 · 권리금 중앙값 3억 8,000만 원 · 권리금 3억 8,000만 원 · 예상 순수익 중앙값 월 약 1,013만 원
-- [본죽&비빔밥cafe](https://apchangup.com/brands/cafe.html) — 한식 · 1곳 · 권리금 중앙값 7,000만 원 · 권리금 7,000만 원 · 예상 순수익 중앙값 월 약 500만 원
-- [이삭토스트](https://apchangup.com/brands/isaac-toast.html) — 패스트푸드 · 1곳 · 권리금 중앙값 1억 1,500만 원 · 권리금 1억 1,500만 원 · 예상 순수익 중앙값 월 약 1,318만 원
 - [정관장](https://apchangup.com/brands/jeonggwanjang.html) — 판매·서비스 · 1곳 · 권리금 중앙값 1억 8,000만 원 · 권리금 1억 8,000만 원 · 예상 순수익 중앙값 월 약 775만 원
 - [하삼동커피](https://apchangup.com/brands/hasamdong-coffee.html) — 카페 · 1곳 · 권리금 중앙값 7,500만 원 · 권리금 7,500만 원 · 예상 순수익 중앙값 월 약 480만 원
 ## 브랜드 비교 6개
@@ -2616,11 +3425,11 @@
 두 브랜드의 점포 수·권리금 범위·권리금 중앙값·월 매출·예상 순수익 범위와 회수 기간을 비교합니다. 범위는 각 브랜드 공개 점포의 가장 낮은 값과 가장 높은 값이며, 브랜드 전체 평균이 아닙니다.
 
 - [메가커피 vs 컴포즈커피](https://apchangup.com/brands/compare-mega-coffee-vs-compose-coffee.html) — 공개 51곳 vs 39곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 6,500만 원 ~ 5억 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 325만 원 ~ 1,772만 원 · 회수 기간 약 25개월 / 약 20개월
-- [투썸플레이스 vs 이디야커피](https://apchangup.com/brands/compare-twosome-vs-ediya-coffee.html) — 공개 26곳 vs 9곳 · 권리금 없음 (무권리) ~ 6억 2,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 320만 원 ~ 2,464만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 25개월 / 약 10개월
-- [본죽 vs 서브웨이](https://apchangup.com/brands/compare-bonjuk-vs-subway.html) — 공개 10곳 vs 7곳 · 권리금 7,000만 원 ~ 2억 8,000만 원 / 8,000만 원 ~ 4억 2,000만 원 · 예상 월 순수익 600만 원 ~ 2,050만 원 / 500만 원 ~ 3,712만 원 · 회수 기간 약 15개월 / 약 22개월
-- [메가커피 vs 이디야커피](https://apchangup.com/brands/compare-mega-coffee-vs-ediya-coffee.html) — 공개 51곳 vs 9곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 3,000만 원 ~ 2억 6,000만 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 150만 원 ~ 1,590만 원 · 회수 기간 약 25개월 / 약 10개월
+- [투썸플레이스 vs 이디야커피](https://apchangup.com/brands/compare-twosome-vs-ediya-coffee.html) — 공개 26곳 vs 14곳 · 권리금 없음 (무권리) ~ 6억 2,000만 원 / 3,000만 원 ~ 2억 7,000만 원 · 예상 월 순수익 320만 원 ~ 2,464만 원 / 99만 원 ~ 1,590만 원 · 회수 기간 약 25개월 / 약 9개월
+- [본죽 vs 서브웨이](https://apchangup.com/brands/compare-bonjuk-vs-subway.html) — 공개 22곳 vs 7곳 · 권리금 4,000만 원 ~ 3억 8,000만 원 / 8,000만 원 ~ 4억 2,000만 원 · 예상 월 순수익 78만 원 ~ 2,050만 원 / 500만 원 ~ 3,712만 원 · 회수 기간 약 19개월 / 약 22개월
+- [메가커피 vs 이디야커피](https://apchangup.com/brands/compare-mega-coffee-vs-ediya-coffee.html) — 공개 51곳 vs 14곳 · 권리금 7,000만 원 ~ 5억 9,000만 원 / 3,000만 원 ~ 2억 7,000만 원 · 예상 월 순수익 500만 원 ~ 2,595만 원 / 99만 원 ~ 1,590만 원 · 회수 기간 약 25개월 / 약 9개월
 - [컴포즈커피 vs 빽다방](https://apchangup.com/brands/compare-compose-coffee-vs-paikdabang.html) — 공개 39곳 vs 12곳 · 권리금 6,500만 원 ~ 5억 원 / 4,000만 원 ~ 2억 5,000만 원 · 예상 월 순수익 325만 원 ~ 1,772만 원 / 400만 원 ~ 2,407만 원 · 회수 기간 약 20개월 / 약 21개월
-- [교촌치킨 vs BHC치킨](https://apchangup.com/brands/compare-kyochon-vs-bhc.html) — 공개 9곳 vs 2곳 · 권리금 7,000만 원 ~ 5억 원 / 5,500만 원 ~ 1억 9,000만 원 · 예상 월 순수익 945만 원 ~ 4,000만 원 / 2,149만 원 ~ 2,720만 원 · 회수 기간 약 14개월 / 약 6개월
+- [교촌치킨 vs BHC치킨](https://apchangup.com/brands/compare-kyochon-vs-bhc.html) — 공개 9곳 vs 15곳 · 권리금 7,000만 원 ~ 5억 원 / 4,000만 원 ~ 3억 원 · 예상 월 순수익 945만 원 ~ 4,000만 원 / 240만 원 ~ 2,740만 원 · 회수 기간 약 14개월 / 약 8개월
 
 
 ## 상담

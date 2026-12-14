@@ -227,3 +227,43 @@
   --bc-line: rgba(26,19,2,.30);
   --bc-wash: rgba(26,19,2,.09);
 }
+[data-brand="매머드커피"] {
+  --bc: #1F2A44;
+  --bc2: #0C1220;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="푸라닭"] {
+  --bc: #3A2E1E;
+  --bc2: #14100A;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="굽네치킨"] {
+  --bc: #F26B21;
+  --bc2: #C04A0C;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="노랑통닭"] {
+  --bc: #FFC93C;
+  --bc2: #E0A200;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="맘스터치"] {
+  --bc: #D8232A;
+  --bc2: #9A1218;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
