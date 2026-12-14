@@ -267,3 +267,11 @@
   --bc-line: rgba(255,255,255,.30);
   --bc-wash: rgba(255,255,255,.09);
 }
+[data-brand="쿠우쿠우"] {
+  --bc: #D6202B;
+  --bc2: #8A1019;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}

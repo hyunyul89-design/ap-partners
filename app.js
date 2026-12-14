@@ -2705,16 +2705,30 @@
     syncQuickChips();
   }
 
+  /* 목록 맨 위로 이동 — 상단 고정 헤더 높이만큼 띄워서 검색칸이 헤더에 가리지 않게 합니다. */
+  function scrollToListings() {
+    var anchor = document.getElementById('listings') || document.getElementById('listingGrid');
+    if (!anchor) return;
+    var header = document.querySelector('header.site-header');
+    var gap = 14;
+    var offset = (header ? header.getBoundingClientRect().height : 67) + gap;
+    var top = window.pageYOffset + anchor.getBoundingClientRect().top - offset;
+    try { window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+    catch (e) { window.scrollTo(0, Math.max(0, top)); }
+  }
+
   /* 목록 아래 '전체 매물 더보기 / 모두 펼치기' 버튼과 표시 범위 안내 */
   function renderListMore(items, shown) {
-    var range = $('#listBarRange');
-    var total = $('#listBarTotal');
+    var countLine = $('#listBarCount');
     var box = $('#listingMore');
     var btn = $('#listingMoreBtn');
     var note = $('#listingMoreNote');
     var rest = Math.max(0, items.length - shown.length);
-    if (range) range.textContent = items.length ? '1–' + shown.length : '0';
-    if (total) total.textContent = String(items.length);
+    if (countLine) {
+      countLine.innerHTML = items.length
+        ? '<span id="listBarRange">1–' + shown.length + '</span>번째 매물 표시 · 전체 <b id="listBarTotal">' + items.length + '</b>곳'
+        : '표시할 매물 없음';
+    }
     if (box) box.hidden = rest <= 0;
     if (btn) btn.textContent = '전체 매물 더보기 (+' + Math.min(LIST_PAGE, rest) + '곳)';
     if (note) note.textContent = rest > 0 ? '지금 ' + shown.length + '곳 표시 · 남은 ' + rest + '곳' : '';
@@ -2832,8 +2846,7 @@
         var allBtn = e.target.closest('.hero-sr-all');
         if (allBtn) {
           heroResults.hidden = true;
-          var target = $('#listingGrid') || $('#listings');
-          if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          scrollToListings();
           return;
         }
         var item = e.target.closest('.hero-sr-item');
@@ -2861,10 +2874,7 @@
         state.limit = LIST_PAGE;
         renderListings();
         if (heroResults) heroResults.hidden = true;
-        var target = $('#listingGrid') || $('#listings');
-        if (target && target.scrollIntoView) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        scrollToListings();
       });
     }
     if (search) {
@@ -2890,20 +2900,24 @@
     });
     if (category) category.addEventListener('change', function () { state.filters.category = category.value; state.limit = LIST_PAGE; renderListings(); });
     if (budget) budget.addEventListener('change', function () { state.filters.budget = budget.value; state.limit = LIST_PAGE; renderListings(); });
-    if (reset) {
-      reset.addEventListener('click', function () {
-        state.filters = { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 };
-        state.sort = '';
-        state.limit = LIST_PAGE;
-        if (sort) sort.value = '';
-        if (heroSearch) heroSearch.value = '';
-        if (search) search.value = '';
-        if (region) region.value = '';
-        if (category) category.value = '';
-        if (budget) budget.value = '';
-        renderListings();
-      });
+    function resetFilters() {
+      state.filters = { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 };
+      state.sort = '';
+      state.limit = LIST_PAGE;
+      if (sort) sort.value = '';
+      if (heroSearch) heroSearch.value = '';
+      if (search) search.value = '';
+      if (region) region.value = '';
+      if (category) category.value = '';
+      if (budget) budget.value = '';
+      renderListings();
     }
+    if (reset) reset.addEventListener('click', resetFilters);
+    var emptyReset = $('#emptyReset');
+    if (emptyReset) emptyReset.addEventListener('click', function () {
+      resetFilters();
+      scrollToListings();
+    });
 
     var grid = $('#listingGrid');
     function openFromCard(el) {
@@ -3411,18 +3425,24 @@
   function modalClosedHTML(L) {
     var recs = closedRecoListings(L, 4);
     var code = L ? codeOf(L) : '';
+    /* L 이 없는 경우는 거래가 끝난 매물이 아니라, 주소에 적힌 번호(?id=AP-999)가
+       지금 목록에 없는 경우입니다. '거래 완료' 배지 대신 '목록에 없는 매물'로 안내합니다. */
+    var unknown = !L;
     var hero = '<div class="modal-hero">' +
-        '<p class="modal-kicker">거래 완료</p>' +
-        '<h3 id="modalTitle">' + (L ? esc(L.area) + ' · ' + esc(L.brand) : '요청하신 매물') + '</h3>' +
-        '<p>' + (L ? '이 매장은 거래가 완료되었습니다.' : '지금 목록에 없는 매물입니다.') + '</p>' +
+        '<p class="modal-kicker">' + (unknown ? '목록에 없는 매물' : '거래 완료') + '</p>' +
+        '<h3 id="modalTitle">' + (L ? esc(L.area) + ' · ' + esc(L.brand) : '지금 목록에 없는 매물') + '</h3>' +
+        '<p>' + (L ? '이 매장은 거래가 완료되었습니다.' : '주소에 적힌 매물 번호가 지금 목록에 없습니다.') + '</p>' +
         (code ? '<div class="modal-hero-tags"><span class="modal-code">No. ' + esc(code) + '</span>' +
           (L.category ? '<span>' + esc(L.category) + '</span>' : '') +
           '<span>거래 완료</span></div>' : '') +
       '</div>';
     var body = '<div class="closed-banner">' +
-        '<span class="closed-badge">거래 완료</span>' +
-        '<strong>상세 수치와 임대 조건은 더 이상 안내하지 않습니다</strong>' +
-        '<p>이미 거래가 끝난 매장이라 금액·조건을 다시 표시하지 않습니다. 대신 같은 브랜드와 가까운 지역에서 지금 인수할 수 있는 매물을 골라 두었습니다.</p>' +
+        '<span class="closed-badge">' + (unknown ? '목록에 없는 매물' : '거래 완료') + '</span>' +
+        (unknown
+          ? '<strong>번호가 바뀌었거나 목록에서 내린 매물일 수 있습니다</strong>'
+            + '<p>주소 끝의 매물 번호가 지금 목록에 없습니다. 아래에서 지금 인수할 수 있는 매물을 골라 두었으니, 찾으시는 매장이 있으면 전화나 카카오톡으로 알려 주세요.</p>'
+          : '<strong>상세 수치와 임대 조건은 더 이상 안내하지 않습니다</strong>'
+            + '<p>이미 거래가 끝난 매장이라 금액·조건을 다시 표시하지 않습니다. 대신 같은 브랜드와 가까운 지역에서 지금 인수할 수 있는 매물을 골라 두었습니다.</p>') +
       '</div>';
     if (recs.length) {
       body += '<section class="modal-section">' +
@@ -3445,7 +3465,9 @@
           '<span class="emo" aria-hidden="true">📋</span> 맞춤 상담 신청</button>' +
       '</div>';
     return modalShell(hero, body +
-      '<p class="modal-sample-line">거래가 완료된 매물은 상세 수치를 표시하지 않습니다. 아래 추천 매물은 현장 실사를 마친 공개 매물입니다.</p>',
+      '<p class="modal-sample-line">' + (unknown
+        ? '아래 추천 매물은 현장 실사를 마친 공개 매물입니다. 찾으시는 매물 번호나 상호를 알려 주시면 바로 찾아 드립니다.'
+        : '거래가 완료된 매물은 상세 수치를 표시하지 않습니다. 아래 추천 매물은 현장 실사를 마친 공개 매물입니다.') + '</p>',
       foot);
   }
 

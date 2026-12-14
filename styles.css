@@ -697,6 +697,16 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   text-align: center; font-size: 14px; color: var(--muted);
 }
 .empty-state a { color: var(--gold-deep); font-weight: 600; margin-left: 6px; }
+.empty-state .empty-reset {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin: 0 0 0 8px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid #CBD3DF; background: #fff; color: var(--navy);
+  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.empty-state .empty-reset:hover { border-color: var(--gold); color: var(--gold-deep); background: #FFFDF8; }
+@media (max-width: 640px) {
+  .empty-state .empty-reset { margin: 12px 0 0; }
+}
 
 /* ---------- process ---------- */
 .section-process { background: var(--bg); border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
@@ -2427,6 +2437,8 @@ body.compare-on .toast { bottom: 100px; }
 }
 .region-board-note { font-size: 11.5px; color: var(--muted); }
 #listingGrid { scroll-margin-top: 96px; }
+/* 히어로 '전체 목록으로 보기 ↓'·검색 후에는 목록 제목과 검색칸이 상단 고정 헤더 아래로 들어가지 않게 합니다. */
+#listings { scroll-margin-top: 84px; }
 .region-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px; }
 .region-card {
   display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
@@ -2863,6 +2875,8 @@ body.compare-on .toast { bottom: 100px; }
 .list-bar-count .is-gold { color: var(--gold-deep); font-weight: 700; }
 .list-sort select { font-size: 12.5px; padding: 8px 30px 8px 11px; }
 .listing-more { margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+/* 끝까지 펼쳐 더 볼 매물이 없을 때는 버튼 줄을 완전히 숨깁니다(display:flex 가 hidden 을 덮지 않도록). */
+.listing-more[hidden] { display: none; }
 .listing-more .btn { min-width: 168px; }
 .listing-more-note { flex-basis: 100%; text-align: center; font-size: 12px; color: #9AA1AE; }
 .btn-line { background: #fff; color: var(--navy); border-color: #CBD3DF; }
