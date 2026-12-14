@@ -4,7 +4,7 @@
  *  파일: docs/apps-script-visitor-stats.gs   (Apps Script 프로젝트 안 파일 이름: visitor-stats.gs)
  *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
  *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
- *  작성: 2026-11-29 · 수정: 2026-12-11 (하루·일주일·한달·90일·전체 기간 합계 · 7·30일 합계·14일 추이·refs30d · 관리자 IP 자동 제외)
+ *  작성: 2026-11-29 · 수정: 2026-12-14 (읽기 실패 시 덮어쓰기 금지 + 하루 1회 백업)
  * ============================================================================
  *
  *  [무엇을 하나]
@@ -25,6 +25,18 @@
  *  [어디에 저장하나]
  *   비공개 Drive 폴더 AP파트너_물건카드_비공개 (CARD_DRIVE_FOLDER_ID)
  *     · ap-visitor-stats.json — 기존 대기 손님·양도 의뢰·지점명 파일과 완전히 별도
+ *     · ap-visitor-stats-backup.json — 하루 첫 저장 때 남기는 직전 내용 백업(복구용)
+ *
+ *  [2026-12-14 수정 — 통계가 통째로 비는 사고 방지]
+ *   2026-12-14 10:04(KST)에 ap-visitor-stats.json 이 307바이트짜리 새 파일로 덮어써져
+ *   11-30 ~ 12-13 기록(약 10.5KB)이 한 번에 사라졌습니다. 원인은 저장 파일 읽기가
+ *   한 번 실패하면 예외를 삼킨 뒤 빈 상태로 덮어쓰던 구조였습니다(동시 요청·순간적인
+ *   Drive 오류에도 같은 일이 난다). 그래서 아래처럼 바꿨습니다.
+ *     ① 파읽기에 실패한 경우(state='broken')에는 절대 덮어쓰지 않고 그 방문만 건너뜁니다.
+ *        → 응답 { ok:true, skipped:'store_unreadable' }
+ *     ② 하루 첫 저장 때 직전 파일 내용을 ap-visitor-stats-backup.json 에 먼저 남깁니다.
+ *        → 사고가 나도 전날까지 숫자를 되살릴 수 있습니다.
+ *   절대 지우지 않습니다: 파일이 하나도 없을 때만 새로 만듭니다.
  *   공개 저장소에는 방문 기록·IP 를 두지 않습니다. 방문 IP 는 비교에만 쓰고 저장하지 않습니다.
  *
  *  [적용 방법]
@@ -96,7 +108,12 @@ function apvTrackVisit_(body) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(APV_LOCK_MS); } catch (e) { /* 잠금을 못 잡아도 기록은 진행 */ }
   try {
-    var st = apvRead_();
+    /* 2026-12-14 — 읽기가 실패한 상태에서 빈 값으로 덮어쓰면 지난 기록이 통째로 사라집니다.
+       파일이 있는데 못 읽었으면 이번 방문 기록만 건너뛰고, 기존 파일은 그대로 둡니다. */
+    var info = apvReadEx_();
+    if (info.state === 'broken') return cardJson_({ ok: true, skipped: 'store_unreadable' });
+    if (info.state === 'nofolder') return cardJson_({ ok: false, reason: 'folder_unavailable' });
+    var st = apvNormalize_(info.st || {});
     var day = apvToday_();
     var d = st.days[day];
     if (!d) d = st.days[day] = { pv: 0, vids: [], listings: {} };
@@ -138,7 +155,7 @@ function apvTrackVisit_(body) {
     st.last_path = path;
     st.updated_at = new Date().toISOString();
     apvTrim_(st);
-    apvWrite_(st);
+    apvWrite_(st, info);
 
     return cardJson_({
       ok: true,
@@ -380,16 +397,34 @@ function apvViews_(d) {
   return n;
 }
 
-function apvRead_() {
-  var st = null;
+/* 저장 파일 읽기 — 상태까지 구분해 돌려줍니다.
+     state: 'ok'      파일이 있고 정상으로 읽힘(st 에 내용)
+            'empty'   아직 파일이 없음(첫 기록)
+            'broken'  파일은 있는데 읽기·해석 실패  ← 이때는 절대 덮어쓰지 않습니다
+            'nofolder' 비공개 폴더를 찾지 못함                                          */
+function apvReadEx_() {
+  var info = { st: null, raw: '', state: 'empty', file: null };
   var folder = cardFolder_();
-  if (folder) {
-    var files = apvFiles_(folder, APV_FILE);
-    if (files.length) {
-      files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
-      try { st = JSON.parse(files[0].getBlob().getDataAsString('UTF-8')); } catch (err) { st = null; }
-    }
+  if (!folder) { info.state = 'nofolder'; return info; }
+  var files = apvFiles_(folder, APV_FILE);
+  if (!files.length) return info;
+  files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+  info.file = files[0];
+  try {
+    info.raw = files[0].getBlob().getDataAsString('UTF-8');
+    var parsed = JSON.parse(info.raw);
+    if (!parsed || typeof parsed !== 'object' || parsed instanceof Array) throw new Error('bad json');
+    info.st = parsed;
+    info.state = 'ok';
+  } catch (err) {
+    info.st = null;
+    info.state = 'broken';
   }
+  return info;
+}
+
+/* 저장 구조 기본값 채우기 — 예전 파일에 없는 칸을 만들어 둡니다. */
+function apvNormalize_(st) {
   if (!st || typeof st !== 'object') st = {};
   if (!st.days || typeof st.days !== 'object') st.days = {};
   if (!(st.uvids instanceof Array)) st.uvids = [];
@@ -401,9 +436,29 @@ function apvRead_() {
   return st;
 }
 
-function apvWrite_(st) {
+function apvRead_() {
+  return apvNormalize_(apvReadEx_().st || {});
+}
+
+/* 하루에 한 번, 덮어쓰기 직전 내용을 백업 파일(ap-visitor-stats-backup.json)로 남깁니다.
+   읽기·쓰기 사고가 나도 전날까지의 숫자를 되살릴 수 있게 하기 위해서입니다. */
+function apvBackupWrite_(folder, text) {
+  var name = 'ap-visitor-stats-backup.json';
+  var files = apvFiles_(folder, name);
+  if (!files.length) { folder.createFile(name, text, MimeType.PLAIN_TEXT); return; }
+  files.sort(function (a, b) { return b.getLastUpdated().getTime() - a.getLastUpdated().getTime(); });
+  var file = files[0];
+  if (typeof file.setContent === 'function') file.setContent(text);
+}
+
+function apvWrite_(st, info) {
   var folder = cardFolder_();
   if (!folder) throw new Error('folder_unavailable');
+  var today = apvToday_();
+  /* 하루 첫 저장이면 직전 내용을 먼저 백업해 둡니다(실패해도 기록은 계속). */
+  if (info && info.state === 'ok' && info.raw && String(st.bk_day || '') !== today) {
+    try { apvBackupWrite_(folder, info.raw); st.bk_day = today; } catch (e0) { }
+  }
   var text = JSON.stringify(st);
   var files = apvFiles_(folder, APV_FILE);
   if (!files.length) return folder.createFile(APV_FILE, text, MimeType.PLAIN_TEXT);

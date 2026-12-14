@@ -1965,6 +1965,13 @@
     var rangeTx = '';
     if (p && p.from) {
       rangeTx = (p.from === p.to ? p.from : p.from + ' ~ ' + p.to) + (p.visitors_basis === 'unique' ? ' · 중복 제거' : '');
+      /* 버튼이 고른 기간보다 실제 기록이 짧으면 그 사실을 같이 적습니다.
+         (기록이 오늘부터 다시 쌓이면 '일주일'도 하루치와 같은 숫자가 되어 오류처럼 보입니다.) */
+      var wantDays = Number(def.days || 0);
+      var gotDays = Number(p.days || 0);
+      if (wantDays > 1 && gotDays > 0 && gotDays < wantDays) {
+        rangeTx += ' · 기록은 ' + p.from + '부터 ' + gotDays + '일치';
+      }
     } else if (s) {
       rangeTx = 'Apps Script 방문자 코드를 새 버전으로 배포하면 기간 합계가 표시됩니다';
     }
@@ -1994,6 +2001,12 @@
       var base = '기준 ' + kst(s.updated, true) + ' · 비공개 Drive에 저장된 방문 기록입니다(GA4와 별도 집계). 지점명은 이 화면에만 표시됩니다.';
       /* 서버(getStats)가 아직 기간 합계를 내려 주지 않는 옛 버전이면 그 사실을 조용히 알려 줍니다. */
       if (!has) base += ' 기간별 합계·기간 버튼은 Apps Script 방문자 코드를 새 버전으로 배포하면 표시됩니다.';
+      /* 기록이 오늘부터 다시 쌓인 경우(통계 파일이 새로 만들어진 날)에도 숫자가 0처럼 보이지 않게 밝혀 둡니다. */
+      var dstart = s.data_start ? String(s.data_start) : '';
+      var todayTx2 = (s.today && s.today.date) ? String(s.today.date) : '';
+      if (has && dstart && todayTx2 && dstart === todayTx2) {
+        base += ' 방문 기록은 ' + dstart + '부터 다시 쌓이고 있습니다.';
+      }
       note.textContent = base;
     }
   }
