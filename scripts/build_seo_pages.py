@@ -89,7 +89,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120641 — AP-154 투썸플레이스 서울 영등포구(권리금 1억 7,000만 원 · 대형 매장 · 월매출 6,800만) 등록(151→152곳) · 캐시 갱신
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
-ASSET_VERSION = "2026121420"
+ASSET_VERSION = "2026121505"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1766,7 +1766,46 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 """
 
 
-def page_foot(brand_links: list) -> str:
+def mobile_consult_bar(code: str | None = None) -> str:
+    """폰(390px) 하단 고정 상담 바 — 스크롤과 상관없이 항상 보이게.
+
+    점포 페이지는 상세 모달(내역서 요청)로 바로 보내고, 그 밖의 페이지는 카톡 ID 를
+    눌러 복사하게 합니다. 데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
+    """
+    if code:
+        second = (f'<a class="mcta-btn" href="../?id={esc(code)}">'
+                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+                  ' 내역서 요청</a>')
+    else:
+        second = ('<button class="mcta-btn" type="button" data-mcta-kakao="hyunyul89">'
+                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-4.4 0-8 2.6-8 5.9 0 2 1.3 3.8 3.4 4.9l-.8 3 3-1.6c.8.2 1.6.3 2.4.3 4.4 0 8-2.6 8-5.9S16.4 4 12 4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+                  ' <span>카톡 상담 hyunyul89</span></button>')
+    return f"""
+<div class="mcta" aria-label="빠른 상담">
+  <a class="mcta-btn is-solid" href="{PHONE_TEL}">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3h2.5l1.5 4-2 1.4a12 12 0 0 0 5 5L15 11.4l4 1.5v2.5c0 1.1-.9 2-2 2A14.5 14.5 0 0 1 3.5 5c0-1.1.9-2 2-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    전화 상담 {PHONE}
+  </a>
+  {second}
+</div>
+<script>
+(function(){{
+  var b = document.querySelector('.mcta [data-mcta-kakao]');
+  if (!b) return;
+  b.addEventListener('click', function(){{
+    var id = b.getAttribute('data-mcta-kakao');
+    var label = b.querySelector('span');
+    function done(){{ label.textContent = '카톡 ID 복사됨 · ' + id; }}
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+      navigator.clipboard.writeText(id).then(done, done);
+    }} else {{ done(); }}
+  }});
+}})();
+</script>
+"""
+
+
+def page_foot(brand_links: list, code: str | None = None) -> str:
     chips = "".join(
         f'<a href="../brands/{esc(slug)}.html">{esc(brand)}</a>' for brand, slug in brand_links
     )
@@ -1805,7 +1844,7 @@ def page_foot(brand_links: list) -> str:
     <p>© 2026 AP PARTNERS. All rights reserved.</p>
   </div>
 </footer>
-</body>
+{mobile_consult_bar(code)}</body>
 </html>
 """
 
@@ -2267,7 +2306,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
   </div>
 </main>
 """
-    html_out += page_foot(brand_links)
+    html_out += page_foot(brand_links, code)
     return html_out
 
 
@@ -2417,7 +2456,7 @@ def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, 
   </div>
 </main>
 """
-    html_out += page_foot(brand_links)
+    html_out += page_foot(brand_links, L["code"])
     return html_out
 
 
@@ -2838,17 +2877,20 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     note = items[0].get("brand_note", "")
     kw_all = unique([k for L in items for k in public_keywords(L)])
     brief = brand_brief(brand)
-    # 제목: 브랜드 + 양도양수·창업비용·시세를 앞에 두고, 업종과 실사 매장 수를 붙입니다.
+    # 제목: 브랜드 + 양도양수·창업비용 + 연도 + 핵심 검색어(권리금·월매출·순수익 비교)를
+    # 앞에 몰아 두고, 업종과 실사 매장 수를 뒤에 붙입니다(2026-12-15 검색 유입 보강).
     if n > 1:
-        title = f"{brand} 양도양수 창업비용·시세 — {', '.join(categories)} 실사 매장 {n}곳 | 에이피파트너"
+        title = (f"{brand} 양도양수 창업비용 2026 — 권리금·월매출·순수익 비교 "
+                 f"· {', '.join(categories)} 실사 매장 {n}곳 | 에이피파트너")
     else:
-        title = (f"{brand} 양도양수 창업비용·시세 — {items[0]['district']} "
-                 f"{', '.join(categories)} 실사 매장 1곳 | 에이피파트너")
+        title = (f"{brand} 양도양수 창업비용 2026 — {items[0]['district']} 권리금·월매출·순수익 비교 "
+                 f"· {', '.join(categories)} 실사 매장 1곳 | 에이피파트너")
     size_text = size_mix_text(items)
     size_text = f"규모 {size_text}" if size_text else ""
     description = (
-        f"{brand}{('(' + note + ')') if note else ''} 양도양수 시세·비용 — 실사 매장 {n}곳. "
+        f"2026 {brand}{('(' + note + ')') if note else ''} 양도양수·창업 비용 시세 — 실사 매장 {n}곳. "
         f"권리금 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}), "
+        f"월매출 중간값 {fmt_manwon(st['sales_med'])}, "
         f"예상 순수익 월 약 {fmt_manwon(st['profit_med'])}. {size_text} · {as_of} 기준."
     )
     keywords = ",".join(unique(
@@ -2936,7 +2978,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>BRAND · {esc(brand)}</p>
-      <h1>{esc(brand)} 양도양수 창업<br /><em>시세·비용·실사 매장 {n}곳 비교</em></h1>
+      <h1>{esc(brand)} 양도양수 창업<br /><em>2026 권리금·월매출·순수익 비교 · 실사 매장 {n}곳</em></h1>
       {vat}
       {trust_strip_html(total or n, as_of)}
       <div class="sx-tags">
@@ -4353,10 +4395,11 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
     du_slug = district_hub_slug(region, unit) if unit else ""
     cheapest = items[0]
 
-    title = f"{label} {brand} 양도양수 매물 | 에이피파트너"
+    title = (f"{label} {brand} 양도양수 매물 2026 — 권리금·월매출·순수익 비교 "
+             f"{n}곳 | 에이피파트너")
     no_prem_note = f"무권리 {st['no_premium']}곳 포함" if st["no_premium"] else ""
     description = (
-        f"{label}에서 현장 실사를 마친 {brand} 양도양수 점포 {n}곳. "
+        f"2026 {label}에서 현장 실사를 마친 {brand} 양도양수 점포 {n}곳. "
         f"권리금은 {area_premium_range(st)}{f'({no_prem_note})' if no_prem_note else ''}, "
         f"월 매출은 {range_label(st['sales_min'], st['sales_max'])}, "
         f"예상 순수익은 월 약 {fmt_manwon(st['profit_med'])}입니다. 규모와 상권을 정리했습니다. {as_of} 기준."
@@ -4466,7 +4509,7 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>AREA · {esc(label)}</p>
-      <h1>{esc(label)} {esc(brand)} 양도양수<br /><em>실사 점포 {n}곳 · 권리금 시세</em></h1>
+      <h1>{esc(label)} {esc(brand)} 양도양수<br /><em>2026 권리금·월매출·순수익 비교 · 실사 점포 {n}곳</em></h1>
       <p class="sx-lead">{esc(label)}에서 현장 실사를 마친 {esc(brand)} 점포 {n}곳을 모았습니다.
         권리금은 {esc(area_premium_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']) if st['prem_max'] else '무권리')}{esc(', ' + no_prem_note if no_prem_note else '')}),
         월 평균 매출은 {esc(range_label(st['sales_min'], st['sales_max']))}입니다.
