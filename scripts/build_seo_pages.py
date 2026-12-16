@@ -89,7 +89,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120641 — AP-154 투썸플레이스 서울 영등포구(권리금 1억 7,000만 원 · 대형 매장 · 월매출 6,800만) 등록(151→152곳) · 캐시 갱신
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
-ASSET_VERSION = "2026121505"
+ASSET_VERSION = "2026121601"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1697,7 +1697,9 @@ def group_by_brand(listings: list) -> dict:
 
 # ---------------------------------------------------------------- layout
 def page_head(title: str, description: str, keywords: str, canonical: str,
-              extra_ld: dict | list | None = None, robots: str = "index,follow") -> str:
+              extra_ld: dict | list | None = None, robots: str = "index,follow",
+              base: str = "../") -> str:
+    """공통 머리말. base 는 하위 폴더에서 루트까지의 상대 경로입니다(루트 페이지는 "")."""
     ld = ""
     if extra_ld:
         blocks = extra_ld if isinstance(extra_ld, list) else [extra_ld]
@@ -1733,30 +1735,30 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <meta name="twitter:title" content="{esc(title)}" />
 <meta name="twitter:description" content="{esc(description)}" />
 <meta name="twitter:image" content="{BASE_URL}/assets/og-cover.png?v={ASSET_VERSION}" />
-<link rel="icon" href="../favicon.ico" sizes="any" />
-<link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
-<link rel="stylesheet" href="../assets/brand-colors.css?v={ASSET_VERSION}" />
-<link rel="stylesheet" href="../seo.css?v={ASSET_VERSION}" />
-<script src="../track.js?v={ASSET_VERSION}" defer></script>
+<link rel="icon" href="{base}favicon.ico" sizes="any" />
+<link rel="stylesheet" href="{base}styles.css?v={ASSET_VERSION}" />
+<link rel="stylesheet" href="{base}assets/brand-colors.css?v={ASSET_VERSION}" />
+<link rel="stylesheet" href="{base}seo.css?v={ASSET_VERSION}" />
+<script src="{base}track.js?v={ASSET_VERSION}" defer></script>
 {ld}</head>
 <body>
 <a class="skip-link" href="#main">본문으로 바로가기</a>
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="../index.html" aria-label="에이피파트너 홈">
-      <img class="logo-img" src="../assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="40" height="40" />
+    <a class="brand" href="{base}index.html" aria-label="에이피파트너 홈">
+      <img class="logo-img" src="{base}assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="40" height="40" />
       <span class="brand-text">
         <strong>AP PARTNERS</strong>
         <em>에이피파트너</em>
       </span>
     </a>
     <nav class="main-nav" aria-label="주요 메뉴">
-      <a href="../index.html#listings">점포 둘러보기</a>
-      <a href="../regions/index.html">지역별 보기</a>
-      <a href="../brands/index.html">브랜드별 보기</a>
-      <a href="../stores/index.html">전체 점포 색인</a>
-      <a href="../index.html#process">진행 절차</a>
+      <a href="{base}index.html#listings">점포 둘러보기</a>
+      <a href="{base}regions/index.html">지역별 보기</a>
+      <a href="{base}brands/index.html">브랜드별 보기</a>
+      <a href="{base}stores/index.html">전체 점포 색인</a>
+      <a href="{base}index.html#process">진행 절차</a>
     </nav>
     <div class="header-actions">
       <a class="btn btn-navy" href="{PHONE_TEL}">{PHONE}</a>
@@ -1766,14 +1768,14 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 """
 
 
-def mobile_consult_bar(code: str | None = None) -> str:
+def mobile_consult_bar(code: str | None = None, base: str = "../") -> str:
     """폰(390px) 하단 고정 상담 바 — 스크롤과 상관없이 항상 보이게.
 
     점포 페이지는 상세 모달(내역서 요청)로 바로 보내고, 그 밖의 페이지는 카톡 ID 를
     눌러 복사하게 합니다. 데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
     """
     if code:
-        second = (f'<a class="mcta-btn" href="../?id={esc(code)}">'
+        second = (f'<a class="mcta-btn" href="{base}?id={esc(code)}">'
                   '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
                   ' 내역서 요청</a>')
     else:
@@ -1805,29 +1807,30 @@ def mobile_consult_bar(code: str | None = None) -> str:
 """
 
 
-def page_foot(brand_links: list, code: str | None = None) -> str:
+def page_foot(brand_links: list, code: str | None = None, base: str = "../") -> str:
     chips = "".join(
-        f'<a href="../brands/{esc(slug)}.html">{esc(brand)}</a>' for brand, slug in brand_links
+        f'<a href="{base}brands/{esc(slug)}.html">{esc(brand)}</a>' for brand, slug in brand_links
     )
     region_chips = "".join(
-        f'<a href="../regions/{esc(slug)}.html">{esc(name)} {n}곳</a>'
+        f'<a href="{base}regions/{esc(slug)}.html">{esc(name)} {n}곳</a>'
         for name, slug, n in REGION_LINKS
     )
     return f"""
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
-      <img class="logo-img logo-img--light" src="../assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="44" height="44" loading="lazy" />
+      <img class="logo-img logo-img--light" src="{base}assets/ap-logo.png?v={ASSET_VERSION}" alt="" width="44" height="44" loading="lazy" />
       <div>
         <strong>AP PARTNERS · 에이피파트너</strong>
         <p>Your Successful Business Partner</p>
       </div>
     </div>
     <div class="footer-links">
-      <a href="../index.html">홈</a>
-      <a href="../regions/index.html">지역별 보기</a>
-      <a href="../brands/index.html">브랜드별 보기</a>
-      <a href="../stores/index.html">전체 점포 색인</a>
+      <a href="{base}index.html">홈</a>
+      <a href="{base}compare.html">신규 vs 양도 계산기</a>
+      <a href="{base}regions/index.html">지역별 보기</a>
+      <a href="{base}brands/index.html">브랜드별 보기</a>
+      <a href="{base}stores/index.html">전체 점포 색인</a>
       <a href="{PHONE_TEL}">{PHONE}</a>
     </div>
   </div>
@@ -1844,7 +1847,7 @@ def page_foot(brand_links: list, code: str | None = None) -> str:
     <p>© 2026 AP PARTNERS. All rights reserved.</p>
   </div>
 </footer>
-{mobile_consult_bar(code)}</body>
+{mobile_consult_bar(code, base)}</body>
 </html>
 """
 
@@ -2039,6 +2042,7 @@ def ftc_block_html(brand: str, items: list, as_of: str, heading: str = "h3") -> 
         </div>
         <p class="sx-note">{esc(FTC_NOTE)}</p>
         <p class="sx-note">'–'는 공정위 정보공개서에 해당 항목이 없거나, 공개 점포가 없어 비교값이 없는 칸입니다. 출처 — 공정거래위원회 가맹사업정보제공시스템(franchise.ftc.go.kr) 정보공개서 열람.</p>
+        <p class="cmp-link-note"><a href="../compare.html">브랜드와 예산을 골라 신규 창업 vs 양도양수 회수 기간을 직접 계산해 보기 →</a></p>
         {extra}
       </div>
 """
@@ -3459,6 +3463,844 @@ def build_compare_page(a: str, items_a: list, b: str, items_b: list,
 
 
 # ---------------------------------------------------------------- index pages
+# ---------------------------------------------------------------- 무료 도구 · 신규 창업 vs 양도양수 비교 계산기
+# 2026-12-16 — 검색으로 들어온 예비 창업자가 '신규 창업(공정위 정보공개서 기준)'과
+# '양도양수(에이피파트너 공개 점포 기준)'를 같은 화면에서 비교하고, 곧바로 실제 점포 카드·
+# 내역서 요청·전화로 넘어가게 만드는 전환 허브 페이지입니다.
+#   · 계산기는 이 페이지 하나에서만 쓰는 값(정보공개서 확인값 + 공개 점포 목록)을 심어 두고 돌립니다.
+#   · 페이지가 data/listings.json 을 한 번 더 읽어 와 목록이 갱신되면 계산도 함께 갱신됩니다.
+COMPARE_FILE = SITE_DIR / "compare.html"
+
+# 계산기 브랜드 칩 — (키, 표기, 브랜드명 또는 None, 계산에 쓰는 업종)
+COMPARE_BRANDS = [
+    ("mega", "메가커피", "메가커피", ("카페",)),
+    ("compose", "컴포즈커피", "컴포즈커피", ("카페",)),
+    ("twosome", "투썸플레이스", "투썸플레이스", ("카페",)),
+    ("paris", "파리바게뜨", "파리바게뜨", ("베이커리",)),
+    ("cafe", "기타 카페·디저트", None, ("카페", "디저트")),
+]
+# '기타 카페·디저트'의 신규 창업 기준 — 정보공개서를 확인한 카페 브랜드 평균.
+FTC_CAFE_BRANDS = ["메가커피", "컴포즈커피", "이디야커피", "빽다방", "더벤티",
+                   "할리스커피", "공차", "백억커피", "우지커피", "텐퍼센트커피", "바나프레소"]
+# 신규 창업이 안정화되기까지 잡아 두는 기간(개월). 정보공개서에 없는 값이라 화면에 '가정'으로 밝힙니다.
+NEW_RAMP_MONTHS = (3, 6)
+COMPARE_DEFAULT = {"key": "mega", "budget": 30000, "target": 1200}
+COMPARE_MATCH_N = 4
+
+
+def _manwon_from_thousand(value) -> int:
+    """정보공개서 천원 단위 → 만 원(0.5 올림). 값이 없으면 0."""
+    if not value:
+        return 0
+    return int(math.floor(value / 10 + 0.5))
+
+
+def _compare_brands_payload() -> list:
+    """계산기에 심는 브랜드 설정 — 신규 창업 쪽 값은 정보공개서 확인값만 씁니다."""
+    rows = []
+    for key, label, brand, cats in COMPARE_BRANDS:
+        if brand:
+            d = FTC_DATA.get(brand)
+            if not d:
+                continue
+            regdate, year, stores, _nnew, _nend, _nterm, sales, cost, _fee, _interior, _note = d
+            ftc = {
+                "cost": _manwon_from_thousand(cost),
+                "sales": int(sales or 0),
+                "regdate": regdate,
+                "year": year,
+                "stores": stores,
+                "count": 1,
+                "avg": False,
+            }
+        else:
+            checked = [FTC_DATA[b] for b in FTC_CAFE_BRANDS if b in FTC_DATA]
+            costs = [r[7] for r in checked if r[7]]
+            sales = [r[6] for r in checked if r[6]]
+            ftc = {
+                "cost": int(math.floor(sum(costs) / len(costs) / 10 + 0.5)) if costs else 0,
+                "sales": int(round(sum(sales) / len(sales))) if sales else 0,
+                "regdate": FTC_CHECKED,
+                "year": 2025,
+                "stores": None,
+                "count": len(checked),
+                "avg": True,
+            }
+        rows.append({"key": key, "label": label, "brand": brand, "cats": list(cats), "ftc": ftc})
+    return rows
+
+
+def _compare_listing_rows(listings: list) -> list:
+    """계산기·카드에 쓰는 공개 점포 압축 목록(짧은 키)."""
+    rows = []
+    for L in listings:
+        rows.append({
+            "i": L["id"],
+            "c": L["code"],
+            "b": L.get("brand", ""),
+            "k": L.get("category", ""),
+            "r": L.get("region", ""),
+            "a": area_short(L.get("area", "")),
+            "p": int(premium_of(L) or 0),
+            "s": int((L.get("monthly_sales") or {}).get("avg_manwon") or 0),
+            "x": int((L.get("profit") or {}).get("avg_manwon") or 0),
+            "z": L.get("size_band", ""),
+        })
+    return sorted(rows, key=lambda r: r["c"])
+
+
+def _compare_median(values: list) -> float:
+    vals = sorted(v for v in values if isinstance(v, (int, float)))
+    if not vals:
+        return 0
+    mid = len(vals) // 2
+    if len(vals) % 2:
+        return vals[mid]
+    return (vals[mid - 1] + vals[mid]) / 2
+
+
+def _compare_in_brand(row: dict, cfg: dict) -> bool:
+    return row["b"] == cfg["brand"] if cfg["brand"] else row["k"] in cfg["cats"]
+
+
+def _compare_match_key(row: dict, target: int) -> tuple:
+    """목표 수익을 넘는 점포를 먼저, 그다음 예상 순수익이 높은 순. JS 와 같은 규칙."""
+    if row["x"] >= target:
+        return (0, -row["x"], -row["p"])
+    return (1, abs(row["x"] - target), -row["x"])
+
+
+def _compare_state(rows: list, cfg: dict, budget: int, target: int) -> dict:
+    """계산기 초기 상태(기본 브랜드·3억·1,200만 원)의 결과 — JS 가 없어도 같은 값이 보이도록 서버에서도 계산합니다."""
+    margin_src = [r["x"] / r["s"] for r in rows if _compare_in_brand(r, cfg) and r["s"] > 0 and r["x"] > 0]
+    if not margin_src:
+        margin_src = [r["x"] / r["s"] for r in rows if r["s"] > 0 and r["x"] > 0]
+    margin = _compare_median(margin_src) if margin_src else 0.25
+
+    ftc = cfg["ftc"]
+    new_sales = int(math.floor(ftc["sales"] / 10 / 12 + 0.5)) if ftc["sales"] else 0
+    new_profit = int(math.floor(new_sales * margin + 0.5))
+    new_cost = ftc["cost"]
+
+    pool = [r for r in rows if _compare_in_brand(r, cfg) and r["p"] <= budget]
+    scope = "pool"
+    if not pool:
+        pool = [r for r in rows if _compare_in_brand(r, cfg)]
+        scope = "brandAll"
+    prem = int(_compare_median([r["p"] for r in pool]))
+    profit = int(_compare_median([r["x"] for r in pool]))
+
+    # 매칭 — 선택 브랜드·예산 안에서 3~5곳, 모자라면 같은 업종 → 다른 브랜드 순으로 채웁니다.
+    primary = sorted([r for r in rows if _compare_in_brand(r, cfg) and r["p"] <= budget],
+                     key=lambda r: _compare_match_key(r, target))
+    picked = list(primary[:COMPARE_MATCH_N])
+    widened = ""
+    if len(picked) < 3:
+        seen = {r["c"] for r in picked}
+        extra = sorted([r for r in rows if r["k"] in cfg["cats"] and r["p"] <= budget and r["c"] not in seen],
+                       key=lambda r: _compare_match_key(r, target))
+        if extra:
+            picked += extra
+            widened = "category"
+    if len(picked) < 3:
+        seen = {r["c"] for r in picked}
+        extra = sorted([r for r in rows if r["p"] <= budget and r["c"] not in seen],
+                       key=lambda r: _compare_match_key(r, target))
+        if extra:
+            picked += extra
+            widened = "all"
+
+    perfect = len([r for r in rows if _compare_in_brand(r, cfg) and r["p"] <= budget and r["x"] >= target])
+    hint_budget, hint_count = 0, 0
+    if not perfect:
+        for step in range(budget + 5000, 50001, 5000):
+            n = len([r for r in rows if _compare_in_brand(r, cfg) and r["p"] <= step and r["x"] >= target])
+            if n:
+                hint_budget, hint_count = step, n
+                break
+
+    return {
+        "cfg": cfg, "margin": margin, "new_sales": new_sales, "new_profit": new_profit,
+        "new_cost": new_cost, "prem": prem, "profit": profit, "scope": scope,
+        "pool_n": len(pool), "perfect": perfect, "hint_budget": hint_budget,
+        "hint_count": hint_count, "matches": picked[:COMPARE_MATCH_N], "widened": widened,
+    }
+
+
+def _cmp_months_text(m: int) -> str:
+    """'약 24개월 (2년)' — 화면에서 쓰는 회수 기간 표기."""
+    if not m:
+        return "–"
+    if m < 12:
+        return f"약 {m}개월"
+    y, r = divmod(m, 12)
+    return f"약 {m}개월 ({y}년)" if not r else f"약 {m}개월 ({y}년 {r}개월)"
+
+
+def _months(cost: int, profit: int) -> int:
+    if not (cost > 0) or not (profit > 0):
+        return 0
+    return int(math.ceil(cost / profit))
+
+
+def _compare_card_html(row: dict, target: int, base: str = "") -> str:
+    m = _months(row["p"], row["x"])
+    flag = '<span class="cmp-flag">목표 수익 충족</span>' if row["x"] >= target else ""
+    meta = " · ".join(x for x in (row["r"], row["k"], row["z"]) if x)
+    return f"""
+        <article class="cmp-card" data-brand="{esc(row['b'])}">
+          <div class="sx-card-band">
+            <span class="sx-card-brand">{esc(row['b'])}</span>
+            <span class="sx-card-no">No. {esc(row['c'])}</span>
+          </div>
+          <div class="cmp-card-body">
+            <h3>{esc(row['a'])}{flag}</h3>
+            <p class="cmp-card-meta">{esc(meta)}</p>
+            <dl>
+              <div><dt>권리금</dt><dd class="is-cost">{esc(fmt_manwon(row['p']) if row['p'] > 0 else '없음 (무권리)')}</dd></div>
+              <div><dt>월 평균 매출</dt><dd>{esc(fmt_manwon(row['s']))}</dd></div>
+              <div><dt>예상 순수익</dt><dd>월 약 {esc(fmt_manwon(row['x']))}</dd></div>
+              <div><dt>회수 기간</dt><dd>{esc(_cmp_months_text(m))}</dd></div>
+            </dl>
+            <div class="cmp-card-actions">
+              <a class="btn btn-navy" href="{base}?id={esc(row['c'])}">내역서 요청</a>
+              <a class="btn btn-outline-navy" href="{base}stores/{esc(row['i'])}.html">상세 보기</a>
+            </div>
+          </div>
+        </article>"""
+
+
+COMPARE_JS = r"""
+<script>
+(function () {
+  var dataEl = document.getElementById('cmpData');
+  if (!dataEl) { return; }
+  var CFG;
+  try { CFG = JSON.parse(dataEl.textContent); } catch (e) { return; }
+  var LIST = (CFG.listings || []).slice();
+  var BRANDS = CFG.brands || [];
+  if (!BRANDS.length) { return; }
+  var RAMP = CFG.ramp || [3, 6];
+  var DEFAULT = CFG.default || { key: BRANDS[0].key, budget: 30000, target: 1200 };
+  var MATCH_N = 4;
+  var state = { key: DEFAULT.key, budget: DEFAULT.budget, target: DEFAULT.target };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function won(v) {
+    v = Math.round(v || 0);
+    if (v <= 0) { return '0원'; }
+    var eok = Math.floor(v / 10000), man = v % 10000, out = '';
+    if (eok) { out += eok + '억 '; }
+    if (man) { out += man.toLocaleString('ko-KR') + '만 '; }
+    return out + '원';
+  }
+  function manwon(v) { return Math.round(v || 0).toLocaleString('ko-KR') + '만 원'; }
+  function med(arr) {
+    var a = arr.filter(function (v) { return typeof v === 'number' && isFinite(v); })
+               .sort(function (x, y) { return x - y; });
+    if (!a.length) { return 0; }
+    var m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function months(cost, profit) {
+    if (!(cost > 0) || !(profit > 0)) { return 0; }
+    return Math.ceil(cost / profit);
+  }
+  function monthsText(m) {
+    if (!m) { return '–'; }
+    if (m < 12) { return '약 ' + m + '개월'; }
+    var y = Math.floor(m / 12), r = m % 12;
+    return '약 ' + m + '개월 (' + y + '년' + (r ? ' ' + r + '개월' : '') + ')';
+  }
+  function brandCfg(key) {
+    for (var i = 0; i < BRANDS.length; i++) { if (BRANDS[i].key === key) { return BRANDS[i]; } }
+    return BRANDS[0];
+  }
+  function inBrand(L, cfg) {
+    return cfg.brand ? L.b === cfg.brand : cfg.cats.indexOf(L.k) >= 0;
+  }
+  function marginOf(cfg) {
+    var arr = LIST.filter(function (L) { return inBrand(L, cfg) && L.s > 0 && L.x > 0; })
+                  .map(function (L) { return L.x / L.s; });
+    if (!arr.length) {
+      arr = LIST.filter(function (L) { return L.s > 0 && L.x > 0; }).map(function (L) { return L.x / L.s; });
+    }
+    return arr.length ? med(arr) : 0.25;
+  }
+  function sortFor(arr, target) {
+    return arr.slice().sort(function (a, b) {
+      var ao = a.x >= target ? 0 : 1, bo = b.x >= target ? 0 : 1;
+      if (ao !== bo) { return ao - bo; }
+      if (ao === 0) { return (b.x - a.x) || (b.p - a.p); }
+      return (Math.abs(a.x - target) - Math.abs(b.x - target)) || (b.x - a.x);
+    });
+  }
+  function narrow(list, cfg, budget) {
+    return list.filter(function (L) { return inBrand(L, cfg) && L.p <= budget; });
+  }
+  function compute() {
+    var cfg = brandCfg(state.key);
+    var ftc = cfg.ftc || {};
+    var margin = marginOf(cfg);
+    var newSales = ftc.sales ? Math.round(ftc.sales / 10 / 12) : 0;
+    var newProfit = Math.round(newSales * margin);
+    var newCost = ftc.cost || 0;
+
+    var pool = narrow(LIST, cfg, state.budget);
+    var scope = 'pool';
+    if (!pool.length) {
+      pool = LIST.filter(function (L) { return inBrand(L, cfg); });
+      scope = 'brandAll';
+    }
+    var prem = med(pool.map(function (L) { return L.p; }));
+    var profit = med(pool.map(function (L) { return L.x; }));
+
+    var perfect = narrow(LIST, cfg, state.budget).filter(function (L) { return L.x >= state.target; }).length;
+    var hintBudget = 0, hintCount = 0;
+    if (!perfect) {
+      for (var b = state.budget + 5000; b <= 50000; b += 5000) {
+        var n = narrow(LIST, cfg, b).filter(function (L) { return L.x >= state.target; }).length;
+        if (n) { hintBudget = b; hintCount = n; break; }
+      }
+    }
+    return {
+      cfg: cfg, margin: margin, newSales: newSales, newProfit: newProfit, newCost: newCost,
+      prem: prem, profit: profit, scope: scope, poolN: pool.length,
+      perfect: perfect, hintBudget: hintBudget, hintCount: hintCount,
+      matches: pickMatches(cfg)
+    };
+  }
+  function pickMatches(cfg) {
+    function has(list, L) {
+      for (var i = 0; i < list.length; i++) { if (list[i].c === L.c) { return true; } }
+      return false;
+    }
+    var primary = sortFor(narrow(LIST, cfg, state.budget), state.target);
+    var picked = primary.slice(0, MATCH_N);
+    var widened = '';
+    if (picked.length < 3) {
+      var extra = sortFor(LIST.filter(function (L) {
+        return cfg.cats.indexOf(L.k) >= 0 && L.p <= state.budget && !has(picked, L);
+      }), state.target);
+      if (extra.length) { picked = picked.concat(extra); widened = 'category'; }
+    }
+    if (picked.length < 3) {
+      var any = sortFor(LIST.filter(function (L) {
+        return L.p <= state.budget && !has(picked, L);
+      }), state.target);
+      if (any.length) { picked = picked.concat(any); widened = 'all'; }
+    }
+    return { list: picked.slice(0, MATCH_N), widened: widened, total: primary.length };
+  }
+  function barRow(label, m, maxM, cls, sub) {
+    var w = m > 0 ? Math.min(94, Math.max(8, Math.round(m / maxM * 100))) : 0;
+    return '<div class="cmp-bar-row">'
+      + '<div class="cmp-bar-top"><span>' + esc(label) + '</span><b>' + esc(m ? '약 ' + m + '개월' : '–') + '</b></div>'
+      + '<div class="cmp-bar-track"><span class="cmp-bar-fill ' + cls + '" style="width:' + w + '%"></span></div>'
+      + (sub ? '<div class="cmp-bar-sub">' + esc(sub) + '</div>' : '')
+      + '</div>';
+  }
+  function render(res) {
+    var cfg = res.cfg, ftc = res.ftc || cfg.ftc || {};
+    var newM = months(res.newCost, res.newProfit);
+    var takeM = months(res.prem, res.profit);
+    var budgetText = won(state.budget), targetText = manwon(state.target);
+
+    $('cmpSummary').textContent = cfg.label + ' · 예산 ' + budgetText + ' 기준 — 신규 창업 '
+      + (newM ? '약 ' + newM + '개월' : '계산 불가') + ', 양도양수 '
+      + (takeM ? '약 ' + takeM + '개월' : '계산 불가') + '입니다.';
+
+    $('cmpNewCost').textContent = won(res.newCost);
+    $('cmpNewProfit').textContent = '월 약 ' + manwon(res.newProfit);
+    $('cmpNewBig').textContent = newM ? '약 ' + newM + '개월' : '–';
+    $('cmpNewSub').textContent = ftc.avg
+      ? '카페 정보공개서 ' + ftc.count + '개 브랜드 평균'
+      : '정보공개서 ' + (ftc.regdate || '') + ' 등록값';
+    $('cmpNewRamp').textContent = '매출 0에서 시작 · 안정화 ' + RAMP[0] + '~' + RAMP[1] + '개월';
+
+    $('cmpTakeEyebrow').textContent = res.scope === 'pool'
+      ? '양도양수 · 예산 안 공개 점포 ' + res.poolN + '곳'
+      : '양도양수 · 공개 점포 ' + res.poolN + '곳(예산 밖)';
+    $('cmpTakeCost').textContent = won(res.prem);
+    $('cmpTakeProfit').textContent = '월 약 ' + manwon(res.profit);
+    $('cmpTakeBig').textContent = takeM ? '약 ' + takeM + '개월' : '–';
+    $('cmpTakeSub').textContent = res.scope === 'pool'
+      ? '예산 안 점포 중앙값' : '예산 안에 점포가 없어 전체 중앙값';
+    $('cmpTakeRamp').textContent = '인수 즉시 기존 매출 승계';
+
+    var maxM = Math.max(newM, takeM, 1);
+    $('cmpBars').innerHTML = barRow(cfg.label + ' 신규 창업', newM, maxM, 'is-new-fill',
+        newM ? '안정화 ' + RAMP[0] + '~' + RAMP[1] + '개월을 더하면 약 ' + (newM + RAMP[0]) + '~' + (newM + RAMP[1]) + '개월' : '')
+      + barRow(cfg.label + ' 양도양수', takeM, maxM, 'is-take-fill', takeM ? '인수 즉시 매출이 이어집니다' : '');
+
+    var goal = '';
+    if (res.perfect) {
+      goal = '예산 ' + budgetText + ' 안에서 목표 월 ' + targetText + '을 넘는 ' + cfg.label
+        + ' 점포는 ' + res.perfect + '곳입니다.';
+    } else if (res.hintBudget) {
+      goal = '예산 ' + budgetText + ' 안에는 목표 월 ' + targetText + '을 넘는 ' + cfg.label
+        + ' 점포가 없습니다. 예산을 ' + won(res.hintBudget) + '으로 올리면 '
+        + res.hintCount + '곳이 생깁니다.';
+    } else {
+      goal = '예산 ' + won(50000) + ' 안에도 목표 월 ' + targetText + '을 넘는 ' + cfg.label
+        + ' 점포가 없습니다. 목표를 낮추거나 다른 브랜드를 골라 보세요.';
+    }
+    goal += ' 이 브랜드 공개 점포의 예상 순수익 중앙값은 월 약 ' + manwon(res.profit) + '입니다.';
+    $('cmpGoal').textContent = goal;
+
+    var m = res.matches, lead;
+    if (!m.list.length) {
+      lead = '예산 ' + budgetText + ' 안에 보여 드릴 점포가 없습니다. 예산을 올리거나 상담을 남겨 주세요.';
+    } else if (m.widened === 'category') {
+      lead = '예산 ' + budgetText + ' 안의 ' + cfg.label + ' 점포가 ' + m.total
+        + '곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.';
+    } else if (m.widened === 'all') {
+      lead = '예산 ' + budgetText + ' 안에는 ' + cfg.label
+        + ' 점포가 없어, 예산에 맞는 다른 브랜드 점포를 골랐습니다.';
+    } else {
+      lead = '예산 ' + budgetText + ' 안의 ' + cfg.label + ' 공개 점포 ' + m.total
+        + '곳 중에서 목표 수익에 가까운 ' + m.list.length + '곳입니다.';
+    }
+    $('cmpMatchLead').textContent = lead;
+
+    $('cmpCards').innerHTML = m.list.map(function (L) {
+      var mm = months(L.p, L.x);
+      var flag = L.x >= state.target ? '<span class="cmp-flag">목표 수익 충족</span>' : '';
+      var meta = [L.r, L.k, L.z].filter(function (v) { return v; }).join(' · ');
+      return '<article class="cmp-card" data-brand="' + esc(L.b) + '">'
+        + '<div class="sx-card-band"><span class="sx-card-brand">' + esc(L.b)
+        + '</span><span class="sx-card-no">No. ' + esc(L.c) + '</span></div>'
+        + '<div class="cmp-card-body">'
+        + '<h3>' + esc(L.a) + flag + '</h3>'
+        + '<p class="cmp-card-meta">' + esc(meta) + '</p>'
+        + '<dl>'
+        + '<div><dt>권리금</dt><dd class="is-cost">' + (L.p > 0 ? won(L.p) : '없음 (무권리)') + '</dd></div>'
+        + '<div><dt>월 평균 매출</dt><dd>' + manwon(L.s) + '</dd></div>'
+        + '<div><dt>예상 순수익</dt><dd>월 약 ' + manwon(L.x) + '</dd></div>'
+        + '<div><dt>회수 기간</dt><dd>' + esc(monthsText(mm)) + '</dd></div>'
+        + '</dl>'
+        + '<div class="cmp-card-actions">'
+        + '<a class="btn btn-navy" href="?id=' + encodeURIComponent(L.c) + '">내역서 요청</a>'
+        + '<a class="btn btn-outline-navy" href="stores/' + encodeURIComponent(L.i) + '.html">상세 보기</a>'
+        + '</div></div></article>';
+    }).join('');
+  }
+  function setFill(input, min, max, value) {
+    if (!input) { return; }
+    var pct = max > min ? (value - min) / (max - min) * 100 : 0;
+    input.style.setProperty('--p', Math.max(0, Math.min(100, Math.round(pct))) + '%');
+  }
+  function run() {
+    render(compute());
+    setFill($('cmpBudget'), 5000, 50000, state.budget);
+    setFill($('cmpTarget'), 500, 2000, state.target);
+  }
+
+  function bindRange(input, out, onChange) {
+    if (!input) { return; }
+    input.addEventListener('input', function () {
+      var v = parseInt(input.value, 10);
+      if (!isFinite(v)) { return; }
+      if (out) { out.textContent = onChange(v); }
+      run();
+    });
+  }
+
+  var chips = document.querySelectorAll('[data-cmp-brand]');
+  Array.prototype.forEach.call(chips, function (btn) {
+    btn.addEventListener('click', function () {
+      state.key = btn.getAttribute('data-cmp-brand');
+      Array.prototype.forEach.call(chips, function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      run();
+    });
+  });
+  bindRange($('cmpBudget'), $('cmpBudgetOut'), function (v) { state.budget = v; return won(v); });
+  bindRange($('cmpTarget'), $('cmpTargetOut'), function (v) { state.target = v; return manwon(v); });
+
+  function normalize(L) {
+    var p = L.premium_manwon;
+    if (p === null || p === undefined) { p = (L.initial_cost || {}).total_manwon; }
+    return {
+      i: L.id, c: L.code, b: L.brand, k: L.category, r: L.region,
+      a: String(L.area || '').replace(String(L.region || '') + ' ', ''),
+      p: Math.max(0, Math.round(p || 0)),
+      s: Math.round((L.monthly_sales || {}).avg_manwon || 0),
+      x: Math.round((L.profit || {}).avg_manwon || 0),
+      z: L.size_band || ''
+    };
+  }
+  function refresh() {
+    if (!window.fetch) { return; }
+    fetch('data/listings.json', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d || !Array.isArray(d.listings)) { return; }
+      var live = d.listings.filter(function (L) { return L.status === 'live' && L.visible; }).map(normalize);
+      if (!live.length) { return; }
+      LIST = live;
+      var asof = $('cmpAsOf');
+      if (asof && d.updated_at) { asof.textContent = '점포 데이터 ' + String(d.updated_at).slice(0, 10) + ' 기준'; }
+      run();
+    })['catch'](function () {});
+  }
+
+  run();
+  refresh();
+})();
+</script>
+"""
+
+
+def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int,
+                            store_links: list) -> str:
+    """신규 창업 vs 양도양수 비교 계산기 — 조건을 고르면 결과와 예산에 맞는 공개 점포가 함께 바뀝니다."""
+    canonical = f"{BASE_URL}/compare.html"
+    brands = _compare_brands_payload()
+    rows = _compare_listing_rows(listings)
+    default_cfg = next((b for b in brands if b["key"] == COMPARE_DEFAULT["key"]), brands[0])
+    state = _compare_state(rows, default_cfg, COMPARE_DEFAULT["budget"], COMPARE_DEFAULT["target"])
+    new_months = _months(state["new_cost"], state["new_profit"])
+    take_months = _months(state["prem"], state["profit"])
+
+    title = "신규 창업 vs 양도양수 비교 계산기 · 초기 비용·회수 기간 | 에이피파트너"
+    description = (
+        "브랜드와 예산, 목표 월 순수익을 고르면 신규 창업(공정거래위원회 정보공개서 기준)과 "
+        f"양도양수(에이피파트너 공개 점포 {total}곳 기준)의 초기 비용·회수 기간을 나란히 비교합니다. "
+        "계산 결과에 맞는 공개 점포와 내역서 요청·전화 상담으로 바로 이어집니다."
+    )
+    keywords = ",".join([
+        "신규 창업 양도양수 비교", "창업 회수 기간 계산기", "프랜차이즈 창업 비용 계산기",
+        "메가커피 창업 비용", "컴포즈커피 창업 비용", "투썸플레이스 창업 비용", "파리바게뜨 창업 비용",
+        "양도양수 권리금 회수 기간", "카페 창업 초기 비용", "양도양수 계산기",
+    ])
+
+    faqs = [
+        ("신규 창업과 양도양수 중 어느 쪽 회수 기간이 짧나요?",
+         "브랜드와 예산에 따라 다릅니다. 신규 창업은 정보공개서의 창업비용 합계가 작아 회수 기간이 짧게 계산되지만, "
+         "매출이 0에서 시작해 안정화 3~6개월이 더 걸립니다. 양도양수는 권리금이 커도 인수한 달부터 기존 매출이 이어집니다. "
+         "위 계산기에서 브랜드와 예산을 바꾸면 두 값이 함께 바뀝니다."),
+        ("신규 창업 초기 비용에는 무엇이 들어 있나요?",
+         "공정거래위원회 정보공개서에 적힌 가맹금·교육비·기타 비용(인테리어 등)의 합계입니다. "
+         "점포 임차 조건과 권리금은 이 합계에 들어 있지 않아 별도입니다."),
+        ("양도양수의 권리금에는 무엇이 포함되나요?",
+         "매장 시설과 영업 기반을 넘겨받는 값입니다. 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다. "
+         "항목별 지출은 희망 조건을 남기면 상세 내역에서 안내합니다."),
+        ("목표 월 순수익은 어떻게 잡아야 하나요?",
+         "계산기에서 고른 브랜드의 공개 점포가 실제로 내는 예상 순수익 중앙값을 먼저 확인하세요. "
+         "그 값보다 조금 높게 잡으면, 그 목표를 넘는 점포가 예산 안에 몇 곳인지 바로 보여 드립니다."),
+        ("계산 결과와 실제 계약 금액이 다른 이유는 무엇인가요?",
+         "계산에는 공개된 값만 넣었습니다. 매장 규모·상권·시설 상태·본사 승계 조건에 따라 금액이 달라지고, "
+         "정보공개서의 평균 매출은 가맹점 한 곳의 값이 아닙니다. 후보 매장을 정한 뒤 그 매장의 자료로 다시 계산하는 것이 정확합니다."),
+    ]
+
+    ld_app = {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "신규 창업 vs 양도양수 비교 계산기",
+        "url": canonical,
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "ko-KR",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
+        "description": description,
+        "provider": {"@type": "Organization", "name": "에이피파트너 AP PARTNERS",
+                     "url": f"{BASE_URL}/", "telephone": PHONE},
+    }
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "신규 창업 vs 양도양수 비교 계산기", "item": canonical},
+        ],
+    }
+
+    payload = {
+        "as_of": as_of,
+        "ramp": list(NEW_RAMP_MONTHS),
+        "default": COMPARE_DEFAULT,
+        "brands": brands,
+        "listings": rows,
+    }
+    payload_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    chips = "".join(
+        f'\n          <button class="cmp-chip{" is-on" if b["key"] == default_cfg["key"] else ""}" type="button" '
+        f'data-cmp-brand="{esc(b["key"])}" aria-pressed="{"true" if b["key"] == default_cfg["key"] else "false"}">'
+        f'{esc(b["label"])}</button>'
+        for b in brands
+    )
+
+    # 브랜드별 한눈 표 — 계산기 없이도 신규·양도 기준을 볼 수 있게 서버에서 계산합니다.
+    table_rows = []
+    for b in brands:
+        ftc = b["ftc"]
+        # 표는 예산과 상관없이 그 브랜드(업종) 공개 점포 전체 — 브랜드 페이지의 중앙값과 같은 값.
+        full = [r for r in rows if (r["b"] == b["brand"] if b["brand"] else r["k"] in b["cats"])]
+        prem = int(_compare_median([r["p"] for r in full]))
+        profit = int(_compare_median([r["x"] for r in full]))
+        take = _months(prem, profit)
+        table_rows.append(
+            "<tr><th scope=\"row\">" + esc(b["label"]) + "</th>"
+            f'<td data-label="신규 창업 비용">{esc(fmt_manwon(ftc["cost"]))}</td>'
+            f'<td data-label="공개 점포">{len(full)}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(prem))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(profit))}</td>'
+            f'<td data-label="양도 회수 기간">{esc(_cmp_months_text(take))}</td></tr>'
+        )
+    brand_table = "".join(table_rows)
+
+    match_cards = "".join(_compare_card_html(r, COMPARE_DEFAULT["target"]) for r in state["matches"])
+    goal_default = ""
+    if state["perfect"]:
+        goal_default = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안에서 목표 월 "
+                        f"{fmt_manwon(COMPARE_DEFAULT['target'])}을 넘는 {default_cfg['label']} 점포는 "
+                        f"{state['perfect']}곳입니다.")
+    elif state["hint_budget"]:
+        goal_default = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안에는 목표 월 "
+                        f"{fmt_manwon(COMPARE_DEFAULT['target'])}을 넘는 {default_cfg['label']} 점포가 없습니다. "
+                        f"예산을 {fmt_manwon(state['hint_budget'])}(으)로 올리면 {state['hint_count']}곳이 생깁니다.")
+    else:
+        goal_default = (f"예산 5억 원 안에도 목표 월 {fmt_manwon(COMPARE_DEFAULT['target'])}을 넘는 "
+                        f"{default_cfg['label']} 점포가 없습니다. 목표를 낮추거나 다른 브랜드를 골라 보세요.")
+    goal_default += f" 이 브랜드 공개 점포의 예상 순수익 중앙값은 월 약 {fmt_manwon(state['profit'])}입니다."
+
+    if state["widened"] == "category":
+        match_lead = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안의 {default_cfg['label']} 점포가 "
+                      f"{state['pool_n']}곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.")
+    elif state["widened"] == "all":
+        match_lead = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안에는 {default_cfg['label']} 점포가 없어, "
+                      "예산에 맞는 다른 브랜드 점포를 골랐습니다.")
+    else:
+        match_lead = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안의 {default_cfg['label']} 공개 점포 "
+                      f"{state['pool_n']}곳 중에서 목표 수익에 가까운 {len(state['matches'])}곳입니다.")
+
+    bar_max = max(new_months, take_months, 1)
+    new_w = min(94, max(8, int(round(new_months / bar_max * 100)))) if new_months else 0
+    take_w = min(94, max(8, int(round(take_months / bar_max * 100)))) if take_months else 0
+
+    default_take_eyebrow = (f"양도양수 · 예산 안 공개 점포 {state['pool_n']}곳"
+                            if state["scope"] == "pool" else
+                            f"양도양수 · 공개 점포 {state['pool_n']}곳(예산 밖)")
+    default_new_sub = ("카페 정보공개서 " + str(default_cfg["ftc"]["count"]) + "개 브랜드 평균"
+                       if default_cfg["ftc"]["avg"] else
+                       "정보공개서 " + str(default_cfg["ftc"]["regdate"]) + " 등록값")
+
+    faq_html = "".join(
+        f'<div class="sx-faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs
+    )
+
+    basis_items = [
+        ("신규 창업 초기 비용",
+         "공정거래위원회 가맹사업정보제공시스템의 정보공개서에 적힌 가맹금·교육비·기타 비용(인테리어 등)의 합계입니다. "
+         "점포 임차 조건과 권리금은 이 합계에 포함되지 않습니다."),
+        ("신규 창업 예상 월 순수익",
+         "정보공개서의 가맹점 연평균 매출을 12로 나눈 월 매출에, 에이피파트너가 공개한 그 브랜드(없으면 같은 업종) 점포의 "
+         "매출 대비 예상 순수익 비율 중앙값을 곱해 계산했습니다. 가맹점 한 곳의 평균값이라 매장마다 다를 수 있습니다."),
+        ("양도양수 인수 비용·순수익",
+         "고른 예산 안의 공개 점포 가운데 권리금과 예상 순수익의 중앙값입니다. "
+         "예산 안에 그 브랜드 점포가 없으면 예산을 풀고 전체 점포 중앙값으로 계산하며, 화면에 그 사실을 표시합니다."),
+        ("안정화 기간 3~6개월",
+         "정보공개서에 없는 값이라 업계 통상 기간을 가정으로 두었습니다. 신규 창업은 매출이 0에서 시작해 이 기간이 회수 기간에 더해집니다."),
+        ("두 금액의 비교 범위",
+         "신규 창업 비용과 권리금은 담는 항목이 달라 그대로 빼서 비교할 수 없습니다. "
+         "점포 임차 조건은 두 방식 모두에 똑같이 붙는 별도 비용이라 위 계산에서는 어느 쪽에도 넣지 않았습니다."),
+        ("기준 시점",
+         f"정보공개서는 {FTC_CHECKED}에 원문을 확인한 값이고, 공개 점포 수치는 목록 갱신일 {as_of} 기준입니다. "
+         "그 뒤 매출·비용·영업 조건은 달라질 수 있습니다."),
+    ]
+    basis_html = "".join(
+        f"<li><b>{esc(head)}</b><span>{esc(body)}</span></li>" for head, body in basis_items
+    )
+
+    html_out = page_head(title, description, keywords, canonical, [ld_app, ld_faq, ld_crumb], base="")
+    html_out += crumbs([("홈", "index.html"), ("신규 창업 vs 양도양수 계산기", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>FREE TOOL</p>
+      <h1>신규 창업 vs 양도양수<br /><em>회수 기간 비교 계산기</em></h1>
+      <p class="sx-lead">브랜드와 예산, 목표 수익을 고르면 신규 창업의 초기 비용과 양도양수의 권리금을 같은 기준으로 나란히 놓고, 회수 기간이 얼마나 차이 나는지 바로 보여 드립니다. 계산 결과 아래에는 그 예산에 맞는 공개 점포를 붙였습니다.</p>
+      <div class="sx-tags">
+        <span>브랜드 4곳 · 기타 카페·디저트</span>
+        <span>공정위 정보공개서 대조</span>
+        <span>예산 맞춤 점포 추천</span>
+        <span>초기 비용 · 회수 기간</span>
+      </div>
+      {trust_strip_html(total, as_of)}
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="cmpCalcTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">STEP 1 · 조건 고르기</p>
+        <h2 id="cmpCalcTitle">브랜드 · 예산 · 목표 수익</h2>
+        <p class="cmp-lead">셋 중 하나만 바꿔도 결과와 아래 점포 목록이 함께 바뀝니다.</p>
+      </header>
+      <div class="cmp-panel">
+        <div class="cmp-field">
+          <span class="cmp-label" id="cmpBrandLabel">희망 업종·브랜드</span>
+          <div class="cmp-chips" role="group" aria-labelledby="cmpBrandLabel">{chips}
+          </div>
+        </div>
+        <div class="cmp-field">
+          <div class="cmp-range-head">
+            <label for="cmpBudget">가용 예산</label>
+            <output class="cmp-range-out" id="cmpBudgetOut" for="cmpBudget">{esc(fmt_manwon(COMPARE_DEFAULT['budget']))}</output>
+          </div>
+          <input class="cmp-range" id="cmpBudget" type="range" min="5000" max="50000" step="1000"
+                 value="{COMPARE_DEFAULT['budget']}" aria-describedby="cmpBudgetScale"
+                 style="--p:{round((COMPARE_DEFAULT['budget'] - 5000) / 45000 * 100)}%" />
+          <div class="cmp-scale" id="cmpBudgetScale"><span>5,000만</span><span>5억</span></div>
+        </div>
+        <div class="cmp-field">
+          <div class="cmp-range-head">
+            <label for="cmpTarget">목표 월 순수익</label>
+            <output class="cmp-range-out" id="cmpTargetOut" for="cmpTarget">{esc(fmt_manwon(COMPARE_DEFAULT['target']))}</output>
+          </div>
+          <input class="cmp-range" id="cmpTarget" type="range" min="500" max="2000" step="50"
+                 value="{COMPARE_DEFAULT['target']}" aria-describedby="cmpTargetScale"
+                 style="--p:{round((COMPARE_DEFAULT['target'] - 500) / 1500 * 100)}%" />
+          <div class="cmp-scale" id="cmpTargetScale"><span>500만</span><span>2,000만</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cmp-sec is-alt" aria-labelledby="cmpResultTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">STEP 2 · 비교 결과</p>
+        <h2 id="cmpResultTitle">같은 조건에서 회수 기간 비교</h2>
+        <p class="cmp-lead" id="cmpSummary" role="status" aria-live="polite">{esc(default_cfg['label'])} · 예산 {esc(fmt_manwon(COMPARE_DEFAULT['budget']))} 기준 — 신규 창업 {esc(_cmp_months_text(new_months) if new_months else '계산 불가')}, 양도양수 {esc(_cmp_months_text(take_months) if take_months else '계산 불가')}입니다.</p>
+      </header>
+      <div class="cmp-two">
+        <article class="cmp-col is-new">
+          <p class="cmp-col-eyebrow">신규 창업 · 정보공개서 기준</p>
+          <p class="cmp-big"><b id="cmpNewBig">{esc(_cmp_months_text(new_months))}</b></p>
+          <p class="cmp-col-sub" id="cmpNewSub">{esc(default_new_sub)}</p>
+          <dl class="cmp-rows">
+            <div class="cmp-row"><dt>초기 비용</dt><dd id="cmpNewCost">{esc(fmt_manwon(state['new_cost']))}</dd></div>
+            <div class="cmp-row"><dt>예상 월 순수익</dt><dd id="cmpNewProfit">월 약 {esc(fmt_manwon(state['new_profit']))}</dd></div>
+            <div class="cmp-row"><dt>매출 시작</dt><dd id="cmpNewRamp">매출 0에서 시작 · 안정화 {NEW_RAMP_MONTHS[0]}~{NEW_RAMP_MONTHS[1]}개월</dd></div>
+          </dl>
+        </article>
+        <article class="cmp-col is-take">
+          <p class="cmp-col-eyebrow" id="cmpTakeEyebrow">{esc(default_take_eyebrow)}</p>
+          <p class="cmp-big"><b id="cmpTakeBig">{esc(_cmp_months_text(take_months))}</b></p>
+          <p class="cmp-col-sub" id="cmpTakeSub">{esc('예산 안 점포 중앙값' if state['scope'] == 'pool' else '예산 안에 점포가 없어 전체 중앙값')}</p>
+          <dl class="cmp-rows">
+            <div class="cmp-row"><dt>인수 비용(권리금)</dt><dd id="cmpTakeCost">{esc(fmt_manwon(state['prem']))}</dd></div>
+            <div class="cmp-row"><dt>예상 월 순수익</dt><dd id="cmpTakeProfit">월 약 {esc(fmt_manwon(state['profit']))}</dd></div>
+            <div class="cmp-row"><dt>매출 시작</dt><dd id="cmpTakeRamp">인수 즉시 기존 매출 승계</dd></div>
+          </dl>
+        </article>
+      </div>
+      <div class="cmp-bars" id="cmpBars">
+        <div class="cmp-bar-row">
+          <div class="cmp-bar-top"><span>{esc(default_cfg['label'])} 신규 창업</span><b>{esc(_cmp_months_text(new_months))}</b></div>
+          <div class="cmp-bar-track"><span class="cmp-bar-fill is-new-fill" style="width:{new_w}%"></span></div>
+          <div class="cmp-bar-sub">{esc(f'안정화 {NEW_RAMP_MONTHS[0]}~{NEW_RAMP_MONTHS[1]}개월을 더하면 약 {new_months + NEW_RAMP_MONTHS[0]}~{new_months + NEW_RAMP_MONTHS[1]}개월' if new_months else '')}</div>
+        </div>
+        <div class="cmp-bar-row">
+          <div class="cmp-bar-top"><span>{esc(default_cfg['label'])} 양도양수</span><b>{esc(_cmp_months_text(take_months))}</b></div>
+          <div class="cmp-bar-track"><span class="cmp-bar-fill is-take-fill" style="width:{take_w}%"></span></div>
+          <div class="cmp-bar-sub">{esc('인수 즉시 매출이 이어집니다' if take_months else '')}</div>
+        </div>
+      </div>
+      <p class="cmp-note">신규 창업의 회수 기간은 초기 비용을 예상 월 순수익으로 나눈 값입니다. 여기에 오픈 후 매출이 자리를 잡는 안정화 {NEW_RAMP_MONTHS[0]}~{NEW_RAMP_MONTHS[1]}개월이 더 걸립니다. 막대 길이는 두 값의 상대 비교입니다.</p>
+      <p class="cmp-goal" id="cmpGoal">{esc(goal_default)}</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="cmpMatchTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">STEP 3 · 이 예산의 공개 점포</p>
+        <h2 id="cmpMatchTitle">예산에 맞는 <em>{esc(default_cfg['label'])}</em> 점포</h2>
+        <p class="cmp-lead" id="cmpMatchLead">{esc(match_lead)}</p>
+      </header>
+      <div class="cmp-cards" id="cmpCards">{match_cards}
+      </div>
+      <div class="cmp-foot">
+        <a class="btn btn-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+        <a class="btn btn-outline-navy" href="brands/index.html">브랜드별 보기</a>
+        <a class="btn btn-outline-navy" href="stores/index.html">전체 점포 색인</a>
+        <a class="btn btn-outline-navy" href="regions/index.html">지역별 보기</a>
+      </div>
+      <p class="cmp-note" id="cmpAsOf">점포 데이터 {esc(as_of)} 기준 · 지점명과 상세 위치, 항목별 지출은 공개하지 않고 상담에서 안내합니다.</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec is-alt" aria-labelledby="cmpTableTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">BRAND TABLE</p>
+        <h2 id="cmpTableTitle">브랜드별 신규 창업 비용과 양도양수 시세</h2>
+        <p class="cmp-lead">계산기 없이도 바로 볼 수 있게 정리한 표입니다. 권리금·순수익은 에이피파트너가 현장 실사를 마치고 공개한 점포만 모아 계산한 중앙값입니다.</p>
+      </header>
+      <div class="sx-compare-wrap">
+        <table class="sx-compare sx-hub-table">
+          <caption>신규 창업은 공정거래위원회 정보공개서, 양도양수는 에이피파트너 공개 점포 기준</caption>
+          <thead>
+            <tr>
+              <th scope="col">브랜드</th>
+              <th scope="col">신규 창업 비용<br />정보공개서</th>
+              <th scope="col">공개 점포</th>
+              <th scope="col">권리금 중앙값</th>
+              <th scope="col">예상 순수익 중앙값</th>
+              <th scope="col">양도 회수 기간</th>
+            </tr>
+          </thead>
+          <tbody>{brand_table}</tbody>
+        </table>
+      </div>
+      <p class="cmp-note">'기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 {len([b for b in FTC_CAFE_BRANDS if b in FTC_DATA])}개 브랜드의 평균입니다. 점포 임차 조건과 권리금은 신규 창업 비용에 들어 있지 않습니다.</p>
+      <h3 class="cmp-sub">산정 전제</h3>
+      <ul class="sx-basis">{basis_html}</ul>
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="cmpFaqTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">FAQ</p>
+        <h2 id="cmpFaqTitle">자주 묻는 질문</h2>
+      </header>
+      <div class="sx-faq">{faq_html}</div>
+      <div class="cmp-foot">
+        <a class="btn btn-navy" href="index.html#listings">점포 둘러보기</a>
+        <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 {PHONE}</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="cmpData">{payload_json}</script>
+{COMPARE_JS}
+"""
+    html_out += page_foot(store_links, base="")
+    return html_out
+
+
 def build_brand_index(brand_links: list, groups: dict) -> str:
     guide_links = [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
     sold_out = SOLD_OUT_BRANDS
@@ -4650,6 +5492,7 @@ def build_area_index(areas: list, brand_links: list, rgs: list, as_of: str, tota
 # ---------------------------------------------------------------- sitemap
 def sitemap_urls(groups: dict, rgs: list, areas: list | None = None) -> list:
     urls = [f"{BASE_URL}/"]
+    urls.append(f"{BASE_URL}/compare.html")
     urls.append(f"{BASE_URL}/brands/index.html")
     for brand in groups:
         urls.append(f"{BASE_URL}/brands/{slug_for(brand)}.html")
@@ -4816,6 +5659,8 @@ def build_sitemap(rgs: list, groups: dict, lastmod_by_url: dict, fallback_date: 
     for url in urls:
         if url == f"{BASE_URL}/":
             priority = "1.0"
+        elif url == f"{BASE_URL}/compare.html":
+            priority = "0.9"
         elif url in region_hub_urls:
             priority = "0.9"
         elif url == f"{BASE_URL}/regions/index.html":
@@ -5331,9 +6176,48 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         out += ["", f"- [지역+브랜드 전체]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인", ""]
 
     out += [
+        "## 무료 도구 — 신규 창업 vs 양도양수 비교 계산기",
+        "",
+        f"주소: {BASE_URL}/compare.html",
+        "",
+        "브랜드(메가커피·컴포즈커피·투썸플레이스·파리바게뜨·기타 카페·디저트)와 예산(5,000만~5억 원), "
+        "목표 월 순수익(500만~2,000만 원)을 고르면 두 가지를 같은 화면에서 비교합니다.",
+        "",
+        "- 신규 창업: 공정거래위원회 정보공개서의 창업비용 합계(가맹금·교육비·인테리어 등)와 가맹점 연평균 매출, "
+        "에이피파트너 공개 점포의 매출 대비 예상 순수익 비율로 초기 비용과 회수 기간을 계산합니다.",
+        "- 양도양수: 고른 예산 안의 공개 점포를 모아 권리금·예상 순수익의 중앙값으로 회수 기간을 계산합니다.",
+        "- 계산 결과 바로 아래에 그 예산과 목표 수익에 맞는 공개 점포 3~5곳을 카드로 보여 주고, "
+        "점포 상세 페이지·내역서 요청·전화 상담으로 이어집니다.",
+        "- 신규 창업 안정화 기간 3~6개월은 정보공개서에 없는 값이라 가정으로 밝히고 있습니다.",
+        "",
+        "## 브랜드별 신규 창업 비용 vs 양도양수 시세",
+        "",
+        "| 브랜드 | 신규 창업 비용(정보공개서) | 공개 점포 | 권리금 중앙값 | 예상 순수익 중앙값 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for key, label, brand, cats in COMPARE_BRANDS:
+        cfg = next((b for b in _compare_brands_payload() if b["key"] == key), None)
+        if not cfg:
+            continue
+        pool = [L for L in listings if (L.get("brand") == brand if brand else L.get("category") in cats)]
+        if pool:
+            prem = fmt_manwon(median_int([premium_of(L) for L in pool]))
+            profit = fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in pool]))
+        else:
+            prem, profit = "–", "–"
+        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | 월 약 {profit} |")
+    out += [
+        "",
+        "'기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 브랜드 평균입니다. "
+        "점포 임차 조건과 권리금은 신규 창업 비용에 들어 있지 않습니다.",
+        "",
+    ]
+
+    out += [
         "## 사이트 지도",
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
+        f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -5518,6 +6402,9 @@ def main() -> int:
         outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_sold_out_brand_page(
             B, listings, store_links, today, len(listings))
 
+    # 무료 도구 — 신규 창업 vs 양도양수 비교 계산기(사이트 루트).
+    outputs[COMPARE_FILE] = build_compare_tool_page(listings, groups, today, len(listings), store_links)
+
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(
         rgs, brand_links, today, len(listings), areas)
@@ -5591,6 +6478,10 @@ def main() -> int:
     index_url = f"{BASE_URL}/"
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
     lastmod_by_url[index_url] = max(existing_lastmods.get(index_url, ""), today)
+    # 무료 도구(compare.html)도 같은 원장으로 날짜를 관리합니다.
+    cmp_url = f"{BASE_URL}/compare.html"
+    lastmod_by_url[cmp_url] = resolve_date("compare.html", cmp_url,
+                                           page_is_unchanged(COMPARE_FILE, outputs[COMPARE_FILE]))
 
     data_version = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("version", "")
     outputs[LLMS_FILE] = build_llms_txt(groups, listings, today, rgs, data_version, areas)

@@ -176,6 +176,9 @@ def main() -> int:
 
     # 생성기가 만드는 공개 페이지만 검사합니다(admin·검색엔진 확인용 파일 제외).
     pages = [site / "index.html"] if (site / "index.html").exists() else []
+    # 무료 도구 페이지(사이트 루트에 따로 서는 정적 페이지)
+    if (site / "compare.html").exists():
+        pages.append(site / "compare.html")
     for folder in ("brands", "stores", "regions", "areas"):
         pages += sorted((site / folder).glob("*.html"))
 
