@@ -3663,7 +3663,7 @@ def _compare_card_html(row: dict, target: int, base: str = "") -> str:
               <div><dt>회수 기간</dt><dd>{esc(_cmp_months_text(m))}</dd></div>
             </dl>
             <div class="cmp-card-actions">
-              <a class="btn btn-navy" href="{base}?id={esc(row['c'])}">내역서 요청</a>
+              <a class="btn btn-navy" href="{base}index.html?id={esc(row['c'])}">내역서 요청</a>
               <a class="btn btn-outline-navy" href="{base}stores/{esc(row['i'])}.html">상세 보기</a>
             </div>
           </div>
@@ -3809,11 +3809,12 @@ COMPARE_JS = r"""
     var cfg = res.cfg, ftc = res.ftc || cfg.ftc || {};
     var newM = months(res.newCost, res.newProfit);
     var takeM = months(res.prem, res.profit);
+    var takeNone = !takeM && res.prem <= 0;
     var budgetText = won(state.budget), targetText = manwon(state.target);
 
     $('cmpSummary').textContent = cfg.label + ' · 예산 ' + budgetText + ' 기준 — 신규 창업 '
       + (newM ? '약 ' + newM + '개월' : '계산 불가') + ', 양도양수 '
-      + (takeM ? '약 ' + takeM + '개월' : '계산 불가') + '입니다.';
+      + (takeM ? '약 ' + takeM + '개월' : (takeNone ? '무권리(권리금 0원)' : '계산 불가')) + '입니다.';
 
     $('cmpNewCost').textContent = won(res.newCost);
     $('cmpNewProfit').textContent = '월 약 ' + manwon(res.newProfit);
@@ -3828,15 +3829,17 @@ COMPARE_JS = r"""
       : '양도양수 · 공개 점포 ' + res.poolN + '곳(예산 밖)';
     $('cmpTakeCost').textContent = won(res.prem);
     $('cmpTakeProfit').textContent = '월 약 ' + manwon(res.profit);
-    $('cmpTakeBig').textContent = takeM ? '약 ' + takeM + '개월' : '–';
-    $('cmpTakeSub').textContent = res.scope === 'pool'
-      ? '예산 안 점포 중앙값' : '예산 안에 점포가 없어 전체 중앙값';
+    $('cmpTakeBig').textContent = takeM ? '약 ' + takeM + '개월' : (takeNone ? '무권리' : '–');
+    $('cmpTakeSub').textContent = takeNone
+      ? '권리금 0원 — 회수할 인수 비용이 없습니다'
+      : (res.scope === 'pool' ? '예산 안 점포 중앙값' : '예산 안에 점포가 없어 전체 중앙값');
     $('cmpTakeRamp').textContent = '인수 즉시 기존 매출 승계';
 
     var maxM = Math.max(newM, takeM, 1);
     $('cmpBars').innerHTML = barRow(cfg.label + ' 신규 창업', newM, maxM, 'is-new-fill',
         newM ? '안정화 ' + RAMP[0] + '~' + RAMP[1] + '개월을 더하면 약 ' + (newM + RAMP[0]) + '~' + (newM + RAMP[1]) + '개월' : '')
-      + barRow(cfg.label + ' 양도양수', takeM, maxM, 'is-take-fill', takeM ? '인수 즉시 매출이 이어집니다' : '');
+      + barRow(cfg.label + ' 양도양수', takeM, maxM, 'is-take-fill',
+          takeM ? '인수 즉시 매출이 이어집니다' : (takeNone ? '권리금 0원이라 회수할 인수 비용이 없습니다' : ''));
 
     var goal = '';
     if (res.perfect) {
@@ -3885,7 +3888,7 @@ COMPARE_JS = r"""
         + '<div><dt>회수 기간</dt><dd>' + esc(monthsText(mm)) + '</dd></div>'
         + '</dl>'
         + '<div class="cmp-card-actions">'
-        + '<a class="btn btn-navy" href="?id=' + encodeURIComponent(L.c) + '">내역서 요청</a>'
+        + '<a class="btn btn-navy" href="index.html?id=' + encodeURIComponent(L.c) + '">내역서 요청</a>'
         + '<a class="btn btn-outline-navy" href="stores/' + encodeURIComponent(L.i) + '.html">상세 보기</a>'
         + '</div></div></article>';
     }).join('');
