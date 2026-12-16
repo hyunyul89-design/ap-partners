@@ -222,7 +222,7 @@
         <article class="cmp-col is-new">
           <p class="cmp-col-eyebrow">신규 창업 · 정보공개서 기준</p>
           <p class="cmp-big"><b id="cmpNewBig">약 9개월</b></p>
-          <p class="cmp-col-sub" id="cmpNewSub">정보공개서 2026.11.06 등록값</p>
+          <p class="cmp-col-sub" id="cmpNewSub">정보공개서 2026.11.06 등록값 · 점포 임차 조건 별도</p>
           <dl class="cmp-rows">
             <div class="cmp-row"><dt>초기 비용</dt><dd id="cmpNewCost">8,014만 원</dd></div>
             <div class="cmp-row"><dt>예상 월 순수익</dt><dd id="cmpNewProfit">월 약 964만 원</dd></div>
@@ -271,7 +271,7 @@
             <span class="sx-card-no">No. AP-003</span>
           </div>
           <div class="cmp-card-body">
-            <h3>금천구 주거상권<span class="cmp-flag">목표 수익 충족</span></h3>
+            <h3>금천구 주거상권 <span class="cmp-flag">목표 수익 충족</span></h3>
             <p class="cmp-card-meta">서울 · 카페 · 소형</p>
             <dl>
               <div><dt>권리금</dt><dd class="is-cost">2억 3,000만 원</dd></div>
@@ -291,7 +291,7 @@
             <span class="sx-card-no">No. AP-027</span>
           </div>
           <div class="cmp-card-body">
-            <h3>고양시 덕양구 상권<span class="cmp-flag">목표 수익 충족</span></h3>
+            <h3>고양시 덕양구 상권 <span class="cmp-flag">목표 수익 충족</span></h3>
             <p class="cmp-card-meta">경기 · 카페 · 중형</p>
             <dl>
               <div><dt>권리금</dt><dd class="is-cost">3억 원</dd></div>
@@ -311,7 +311,7 @@
             <span class="sx-card-no">No. AP-018</span>
           </div>
           <div class="cmp-card-body">
-            <h3>부천시 원미구 상권<span class="cmp-flag">목표 수익 충족</span></h3>
+            <h3>부천시 원미구 상권 <span class="cmp-flag">목표 수익 충족</span></h3>
             <p class="cmp-card-meta">경기 · 카페 · 중형</p>
             <dl>
               <div><dt>권리금</dt><dd class="is-cost">2억 9,000만 원</dd></div>
@@ -331,7 +331,7 @@
             <span class="sx-card-no">No. AP-032</span>
           </div>
           <div class="cmp-card-body">
-            <h3>안산시 상록구 상권<span class="cmp-flag">목표 수익 충족</span></h3>
+            <h3>안산시 상록구 상권 <span class="cmp-flag">목표 수익 충족</span></h3>
             <p class="cmp-card-meta">경기 · 카페 · 중형</p>
             <dl>
               <div><dt>권리금</dt><dd class="is-cost">2억 9,000만 원</dd></div>
@@ -549,9 +549,9 @@
     $('cmpNewCost').textContent = won(res.newCost);
     $('cmpNewProfit').textContent = '월 약 ' + manwon(res.newProfit);
     $('cmpNewBig').textContent = newM ? '약 ' + newM + '개월' : '–';
-    $('cmpNewSub').textContent = ftc.avg
+    $('cmpNewSub').textContent = (ftc.avg
       ? '카페 정보공개서 ' + ftc.count + '개 브랜드 평균'
-      : '정보공개서 ' + (ftc.regdate || '') + ' 등록값';
+      : '정보공개서 ' + (ftc.regdate || '') + ' 등록값') + ' · 점포 임차 조건 별도';
     $('cmpNewRamp').textContent = '매출 0에서 시작 · 안정화 ' + RAMP[0] + '~' + RAMP[1] + '개월';
 
     $('cmpTakeEyebrow').textContent = res.scope === 'pool'
@@ -603,7 +603,7 @@
 
     $('cmpCards').innerHTML = m.list.map(function (L) {
       var mm = months(L.p, L.x);
-      var flag = L.x >= state.target ? '<span class="cmp-flag">목표 수익 충족</span>' : '';
+      var flag = L.x >= state.target ? ' <span class="cmp-flag">목표 수익 충족</span>' : '';
       var meta = [L.r, L.k, L.z].filter(function (v) { return v; }).join(' · ');
       return '<article class="cmp-card" data-brand="' + esc(L.b) + '">'
         + '<div class="sx-card-band"><span class="sx-card-brand">' + esc(L.b)

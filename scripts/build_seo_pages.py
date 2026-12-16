@@ -3645,7 +3645,7 @@ def _months(cost: int, profit: int) -> int:
 
 def _compare_card_html(row: dict, target: int, base: str = "") -> str:
     m = _months(row["p"], row["x"])
-    flag = '<span class="cmp-flag">목표 수익 충족</span>' if row["x"] >= target else ""
+    flag = ' <span class="cmp-flag">목표 수익 충족</span>' if row["x"] >= target else ""
     meta = " · ".join(x for x in (row["r"], row["k"], row["z"]) if x)
     return f"""
         <article class="cmp-card" data-brand="{esc(row['b'])}">
@@ -3819,9 +3819,9 @@ COMPARE_JS = r"""
     $('cmpNewCost').textContent = won(res.newCost);
     $('cmpNewProfit').textContent = '월 약 ' + manwon(res.newProfit);
     $('cmpNewBig').textContent = newM ? '약 ' + newM + '개월' : '–';
-    $('cmpNewSub').textContent = ftc.avg
+    $('cmpNewSub').textContent = (ftc.avg
       ? '카페 정보공개서 ' + ftc.count + '개 브랜드 평균'
-      : '정보공개서 ' + (ftc.regdate || '') + ' 등록값';
+      : '정보공개서 ' + (ftc.regdate || '') + ' 등록값') + ' · 점포 임차 조건 별도';
     $('cmpNewRamp').textContent = '매출 0에서 시작 · 안정화 ' + RAMP[0] + '~' + RAMP[1] + '개월';
 
     $('cmpTakeEyebrow').textContent = res.scope === 'pool'
@@ -3873,7 +3873,7 @@ COMPARE_JS = r"""
 
     $('cmpCards').innerHTML = m.list.map(function (L) {
       var mm = months(L.p, L.x);
-      var flag = L.x >= state.target ? '<span class="cmp-flag">목표 수익 충족</span>' : '';
+      var flag = L.x >= state.target ? ' <span class="cmp-flag">목표 수익 충족</span>' : '';
       var meta = [L.r, L.k, L.z].filter(function (v) { return v; }).join(' · ');
       return '<article class="cmp-card" data-brand="' + esc(L.b) + '">'
         + '<div class="sx-card-band"><span class="sx-card-brand">' + esc(L.b)
@@ -4104,7 +4104,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
                             f"양도양수 · 공개 점포 {state['pool_n']}곳(예산 밖)")
     default_new_sub = ("카페 정보공개서 " + str(default_cfg["ftc"]["count"]) + "개 브랜드 평균"
                        if default_cfg["ftc"]["avg"] else
-                       "정보공개서 " + str(default_cfg["ftc"]["regdate"]) + " 등록값")
+                       "정보공개서 " + str(default_cfg["ftc"]["regdate"]) + " 등록값") + " · 점포 임차 조건 별도"
 
     faq_html = "".join(
         f'<div class="sx-faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs
