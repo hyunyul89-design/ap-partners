@@ -3860,8 +3860,11 @@ COMPARE_JS = r"""
     if (!m.list.length) {
       lead = '예산 ' + budgetText + ' 안에 보여 드릴 점포가 없습니다. 예산을 올리거나 상담을 남겨 주세요.';
     } else if (m.widened === 'category') {
-      lead = '예산 ' + budgetText + ' 안의 ' + cfg.label + ' 점포가 ' + m.total
-        + '곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.';
+      lead = m.total
+        ? '예산 ' + budgetText + ' 안의 ' + cfg.label + ' 점포가 ' + m.total
+          + '곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.'
+        : '예산 ' + budgetText + ' 안에는 ' + cfg.label
+          + ' 점포가 없어, 같은 업종에서 예산에 맞는 점포를 골랐습니다.';
     } else if (m.widened === 'all') {
       lead = '예산 ' + budgetText + ' 안에는 ' + cfg.label
         + ' 점포가 없어, 예산에 맞는 다른 브랜드 점포를 골랐습니다.';
@@ -4086,8 +4089,11 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
     goal_default += f" 이 브랜드 공개 점포의 예상 순수익 중앙값은 월 약 {fmt_manwon(state['profit'])}입니다."
 
     if state["widened"] == "category":
-        match_lead = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안의 {default_cfg['label']} 점포가 "
-                      f"{state['pool_n']}곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.")
+        match_lead = ((f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안의 {default_cfg['label']} 점포가 "
+                       f"{state['pool_n']}곳뿐이라, 같은 업종에서 예산에 맞는 점포를 함께 골랐습니다.")
+                      if state["pool_n"] else
+                      (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안에는 {default_cfg['label']} 점포가 없어, "
+                       "같은 업종에서 예산에 맞는 점포를 골랐습니다."))
     elif state["widened"] == "all":
         match_lead = (f"예산 {fmt_manwon(COMPARE_DEFAULT['budget'])} 안에는 {default_cfg['label']} 점포가 없어, "
                       "예산에 맞는 다른 브랜드 점포를 골랐습니다.")
