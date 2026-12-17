@@ -1724,7 +1724,7 @@ def webpage_ld(canonical: str, name: str, description: str, as_of: str,
 
 def page_head(title: str, description: str, keywords: str, canonical: str,
               extra_ld: dict | list | None = None, robots: str = "index,follow",
-              base: str = "../", rss_link: bool = False) -> str:
+              base: str = "../", rss_link: bool = False, extra_head: str = "") -> str:
     """공통 머리말. base 는 하위 폴더에서 루트까지의 상대 경로입니다(루트 페이지는 "")."""
     ld = ""
     if extra_ld:
@@ -1770,7 +1770,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <link rel="stylesheet" href="{base}assets/brand-colors.css?v={ASSET_VERSION}" />
 <link rel="stylesheet" href="{base}seo.css?v={ASSET_VERSION}" />
 <script src="{base}track.js?v={ASSET_VERSION}" defer></script>
-{ld}</head>
+{extra_head}{ld}</head>
 <body>
 <a class="skip-link" href="#main">본문으로 바로가기</a>
 
@@ -1798,13 +1798,17 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 """
 
 
-def mobile_consult_bar(code: str | None = None, base: str = "../") -> str:
+def mobile_consult_bar(code: str | None = None, base: str = "../", inline_request: bool = False) -> str:
     """폰(390px) 하단 고정 상담 바 — 스크롤과 상관없이 항상 보이게.
 
     점포 페이지는 상세 모달(내역서 요청)로 바로 보내고, 그 밖의 페이지는 카톡 ID 를
     눌러 복사하게 합니다. 데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
     """
-    if code:
+    if inline_request:
+        second = ('<button class="mcta-btn" type="button" data-req="match">'
+                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+                  ' <span>내역서 요청</span></button>')
+    elif code:
         second = (f'<a class="mcta-btn" href="{base}?id={esc(code)}">'
                   '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
                   ' 내역서 요청</a>')
@@ -1837,7 +1841,7 @@ def mobile_consult_bar(code: str | None = None, base: str = "../") -> str:
 """
 
 
-def page_foot(brand_links: list, code: str | None = None, base: str = "../") -> str:
+def page_foot(brand_links: list, code: str | None = None, base: str = "../", inline_request: bool = False) -> str:
     chips = "".join(
         f'<a href="{base}brands/{esc(slug)}.html">{esc(brand)}</a>' for brand, slug in brand_links
     )
@@ -1877,7 +1881,7 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../") -> 
     <p>© 2026 AP PARTNERS. All rights reserved.</p>
   </div>
 </footer>
-{mobile_consult_bar(code, base)}</body>
+{mobile_consult_bar(code, base, inline_request)}</body>
 </html>
 """
 
@@ -3500,6 +3504,71 @@ def build_compare_page(a: str, items_a: list, b: str, items_b: list,
 # 내역서 요청·전화로 넘어가게 만드는 전환 허브 페이지입니다.
 #   · 계산기는 이 페이지 하나에서만 쓰는 값(정보공개서 확인값 + 공개 점포 목록)을 심어 두고 돌립니다.
 #   · 페이지가 data/listings.json 을 한 번 더 읽어 와 목록이 갱신되면 계산도 함께 갱신됩니다.
+COMPARE_HEAD_EXTRA = """
+<style>
+/* --- 비교 계산기 전환 CTA · 내역서 요청 폼 (2026-12-17) --- */
+.cmp-cta {
+  margin-top: 16px; padding: 18px 16px 15px; border: 1px solid rgba(200, 164, 93, .5); border-radius: 14px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FBF4E4 100%);
+}
+.cmp-cta-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-deep); text-transform: uppercase; }
+.cmp-cta h3 { margin-top: 6px; font-size: 18px; font-weight: 800; line-height: 1.4; color: var(--navy); letter-spacing: -.02em; word-break: keep-all; }
+.cmp-cta h3 em { font-style: normal; color: var(--gold-deep); }
+.cmp-cta-sub { margin-top: 7px; font-size: 12.5px; line-height: 1.72; color: var(--ink-2); word-break: keep-all; }
+.cmp-cta-actions { display: grid; gap: 8px; margin-top: 13px; }
+.cmp-cta-actions .btn { width: 100%; }
+.cmp-cta-foot { margin-top: 9px; font-size: 11px; line-height: 1.6; color: var(--muted); text-align: center; }
+.cmp-more-req { margin-top: 14px; padding: 11px 12px; border: 1px dashed rgba(15, 30, 54, .22); border-radius: 10px; background: #fff; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); text-align: center; word-break: keep-all; }
+.cmp-more-req button { display: inline; padding: 0; border: 0; background: none; color: var(--gold-deep); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+.cmp-req { position: fixed; inset: 0; z-index: 220; display: flex; align-items: flex-end; justify-content: center; }
+.cmp-req[hidden] { display: none; }
+.cmp-req-backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, .6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.cmp-req-panel {
+  position: relative; width: 100%; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #fff;
+  box-shadow: 0 -12px 40px rgba(8, 16, 30, .28);
+}
+.cmp-req-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #F1F3F7; color: var(--navy); font-size: 19px; line-height: 1; cursor: pointer; }
+.cmp-req-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--gold-deep); text-transform: uppercase; }
+.cmp-req-head h2 { margin-top: 5px; padding-right: 40px; font-size: 20px; font-weight: 800; line-height: 1.36; color: var(--navy); letter-spacing: -.03em; word-break: keep-all; }
+.cmp-req-lead { margin-top: 7px; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); word-break: keep-all; }
+.cmp-req-cond { display: grid; gap: 5px; margin-top: 13px; padding: 11px 12px; border-radius: 10px; background: #F7F8FA; }
+.cmp-req-cond div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1.5; }
+.cmp-req-cond dt { flex: none; color: var(--muted); }
+.cmp-req-cond dd { color: var(--navy); font-weight: 700; text-align: right; word-break: keep-all; }
+.cmp-req-field { margin-top: 15px; }
+.cmp-req-legend { display: flex; align-items: baseline; gap: 7px; margin-bottom: 8px; }
+.cmp-req-legend b { font-size: 13px; font-weight: 700; color: var(--navy); }
+.cmp-req-legend em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
+.cmp-req-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-req-chips .chip { padding: 6px 12px; border: 1px solid #D8DDE6; border-radius: 999px; background: #fff; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; }
+.cmp-req-chips .chip[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.cmp-req-actions { display: grid; gap: 8px; margin-top: 16px; }
+.cmp-req-actions .btn { width: 100%; }
+.cmp-req-foot { margin-top: 10px; font-size: 11px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+.cmp-req-done { text-align: center; padding: 6px 0 2px; }
+.cmp-req-done .cmp-done-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin-bottom: 10px; border-radius: 50%; background: #EEF6EF; color: #2E7D45; font-size: 22px; font-weight: 700; }
+.cmp-req-done h3 { font-size: 19px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.cmp-req-done p { margin-top: 8px; font-size: 12.5px; line-height: 1.72; color: var(--ink-2); word-break: keep-all; }
+.cmp-req-done .cmp-done-no { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #F7F8FA; font-size: 11.5px; font-weight: 700; color: var(--navy); }
+.cmp-req-done .cmp-req-actions { margin-top: 16px; }
+body.cmp-req-open { overflow: hidden; }
+
+@media (min-width: 560px) {
+  .cmp-cta { padding: 22px 22px 18px; }
+  .cmp-cta h3 { font-size: 20px; }
+  .cmp-cta-actions { grid-template-columns: auto auto; justify-content: start; }
+  .cmp-cta-actions .btn { width: auto; }
+  .cmp-cta-foot { text-align: left; }
+  .cmp-req { align-items: center; padding: 20px; }
+  .cmp-req-panel { max-width: 520px; max-height: 88vh; border-radius: 16px; padding: 24px 24px 22px; }
+  .cmp-req-actions { grid-template-columns: 1fr auto; }
+  .cmp-req-actions .btn { width: auto; }
+}
+</style>
+"""
+
 COMPARE_FILE = SITE_DIR / "compare.html"
 
 # 계산기 브랜드 칩 — (키, 표기, 브랜드명 또는 None, 계산에 쓰는 업종)
@@ -3694,7 +3763,7 @@ def _compare_card_html(row: dict, target: int, base: str = "") -> str:
               <div><dt>회수 기간</dt><dd>{esc(_cmp_months_text(m))}</dd></div>
             </dl>
             <div class="cmp-card-actions">
-              <a class="btn btn-navy" href="{base}index.html?id={esc(row['c'])}">내역서 요청</a>
+              <button class="btn btn-navy" type="button" data-req="{esc(row['c'])}">내역서 요청</button>
               <a class="btn btn-outline-navy" href="{base}stores/{esc(row['i'])}.html">상세 보기</a>
             </div>
           </div>
@@ -3887,6 +3956,22 @@ COMPARE_JS = r"""
     goal += ' 이 브랜드 공개 점포의 예상 순수익 중앙값은 월 약 ' + manwon(res.profit) + '입니다.';
     $('cmpGoal').textContent = goal;
 
+    /* 계산 결과 바로 아래 내역서 CTA — 조건이 바뀌면 문구와 버튼 글자도 함께 바뀝니다. */
+    var ctaSub = $('cmpCtaSub');
+    if (ctaSub) {
+      ctaSub.textContent = cfg.label + ' · 예산 ' + budgetText + ' · 목표 월 ' + targetText
+        + ' 그대로 남기면, 예산 안 점포 중 목표에 가까운 곳의 임대 조건과 항목별 지출, 정확한 위치를 정리한 내역서를 무료로 보내 드립니다. 연락처만 남기면 됩니다.';
+    }
+    var ctaTitle = $('cmpCtaTitle');
+    var ctaN = Math.min(3, res.matches.list.length);
+    if (ctaTitle) {
+      ctaTitle.innerHTML = '이 조건에 맞는 <em>매물 ' + (ctaN ? ctaN + '곳' : '') + '</em>의 내역서를 받아보세요';
+    }
+    var ctaBtn = $('cmpCtaBtn');
+    if (ctaBtn) {
+      ctaBtn.textContent = ctaN ? '내 조건 매물 ' + ctaN + '곳 내역서 받기' : '내 조건으로 내역서 받기';
+    }
+
     var m = res.matches, lead;
     if (!m.list.length) {
       lead = '예산 ' + budgetText + ' 안에 보여 드릴 점포가 없습니다. 예산을 올리거나 상담을 남겨 주세요.';
@@ -3922,7 +4007,7 @@ COMPARE_JS = r"""
         + '<div><dt>회수 기간</dt><dd>' + esc(monthsText(mm)) + '</dd></div>'
         + '</dl>'
         + '<div class="cmp-card-actions">'
-        + '<a class="btn btn-navy" href="index.html?id=' + encodeURIComponent(L.c) + '">내역서 요청</a>'
+        + '<button class="btn btn-navy" type="button" data-req="' + encodeURIComponent(L.c) + '">내역서 요청</button>'
         + '<a class="btn btn-outline-navy" href="stores/' + encodeURIComponent(L.i) + '.html">상세 보기</a>'
         + '</div></div></article>';
     }).join('');
@@ -3990,8 +4075,436 @@ COMPARE_JS = r"""
     })['catch'](function () {});
   }
 
+
+  /* 내역서 요청 폼(같은 페이지 레이어)이 지금 계산 상태를 그대로 가져가도록 넘깁니다. */
+  window.apCompare = {
+    snap: function () {
+      var cfg = brandCfg(state.key);
+      var m = pickMatches(cfg);
+      return {
+        brand: cfg.label,
+        brandName: cfg.brand || '',
+        categories: (cfg.cats || []).slice(),
+        budgetManwon: state.budget,
+        budgetText: won(state.budget),
+        budgetBand: state.budget < 10000 ? '1억 미만' : state.budget < 20000 ? '1억대' : state.budget < 30000 ? '2억대' : '3억 이상',
+        targetManwon: state.target,
+        targetText: manwon(state.target),
+        matches: m.list.map(function (L) {
+          return { code: L.c, id: L.i, brand: L.b, area: L.a, region: L.r, category: L.k, premium: L.p, profit: L.x };
+        })
+      };
+    },
+    store: function (code) {
+      var c = String(code || '').toUpperCase();
+      for (var i = 0; i < LIST.length; i++) {
+        if (String(LIST[i].c).toUpperCase() === c) {
+          var L = LIST[i];
+          return { code: L.c, id: L.i, brand: L.b, area: L.a, region: L.r, category: L.k, premium: L.p, profit: L.x };
+        }
+      }
+      return null;
+    }
+  };
+
   run();
   refresh();
+})();
+</script>
+<script>
+/* 비교 계산기에서 바로 내역서를 요청하는 레이어 — 홈(index.html)의 4항목 접수와 같은 Apps Script 문의 API로 보냅니다.
+   계산기에 넣은 브랜드·예산·목표 수익을 문의 내용에 그대로 담아 손님이 다시 입력하는 수고를 줄입니다. */
+(function () {
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
+  var ADMIN_BASE_URL = 'https://apchangup.com/admin.html';
+  var AREAS = ['서울', '경기', '인천', '대전', '충남', '기타'];
+  var LEAD_STORAGE_KEY = 'apPartnerLead';
+  var LEAD_SESSION_KEY = 'apPartnerLeadSession';
+  var LEAD_ALL_KEY = 'apPartnerLeads';
+  var LEAD_QUEUE_KEY = 'apPartnerLeadQueue';
+
+  var root = document.getElementById('cmpReq');
+  if (!root) { return; }
+  var formWrap = document.getElementById('cmpReqFormWrap');
+  var form = document.getElementById('cmpReqForm');
+  var doneBox = document.getElementById('cmpReqDone');
+  var condBox = document.getElementById('cmpReqCond');
+  var areaBox = document.getElementById('cmpReqAreas');
+  var leadEl = document.getElementById('cmpReqLead');
+  var phoneEl = document.getElementById('cmpReqPhone');
+  var consentEl = document.getElementById('cmpReqConsent');
+  var errEl = document.getElementById('cmpReqError');
+  var submitEl = document.getElementById('cmpReqSubmit');
+  var cardSection = document.getElementById('cmpMatchTitle');
+
+  var openMode = 'match';
+  var openStore = null;
+  var pickedAreas = [];
+  var returnFocus = null;
+  var busy = false;
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function manwon(v) { return Math.round(v || 0).toLocaleString('ko-KR') + '만 원'; }
+  function digitsOf(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+  function formatPhone(v) {
+    var d = digitsOf(v).slice(0, 11);
+    if (d.length < 4) { return d; }
+    if (d.length < 8) { return d.slice(0, 3) + '-' + d.slice(3); }
+    if (d.length < 11) { return d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(d.length - 4); }
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+  function phoneProblem(digits) {
+    digits = digitsOf(digits);
+    if (!/^01[016789]/.test(digits)) { return '연락처를 정확히 입력해 주세요.'; }
+    if (/^010/.test(digits)) {
+      return digits.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요.';
+    }
+    return (digits.length === 10 || digits.length === 11) ? '' : '연락처를 정확히 입력해 주세요.';
+  }
+  function apEvent(name, params) {
+    try {
+      if (window.apTrack && typeof window.apTrack.event === 'function') { window.apTrack.event(name, params || {}); }
+    } catch (e) { /* 무시 */ }
+  }
+  function snap() {
+    try {
+      if (window.apCompare && typeof window.apCompare.snap === 'function') { return window.apCompare.snap(); }
+    } catch (e) { /* 무시 */ }
+    return { brand: '', brandName: '', categories: [], budgetManwon: 0, budgetText: '-', budgetBand: '', targetManwon: 0, targetText: '-', matches: [] };
+  }
+  function storeOf(code) {
+    try {
+      if (window.apCompare && typeof window.apCompare.store === 'function') { return window.apCompare.store(code); }
+    } catch (e) { /* 무시 */ }
+    return null;
+  }
+  function newLeadId() {
+    var d = new Date();
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    return 'LEAD-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+  }
+  function receiptNo(id) {
+    var m = String(id || '').match(/^(LEAD|SELL|REQ)-(\d{4})(\d{2})(\d{2})-(\d+)$/);
+    if (!m) { return String(id || ''); }
+    return '상담-' + m[2] + '-' + m[3] + '-' + m[4] + '-' + m[5];
+  }
+  function storeLabel(s) {
+    var place = [(s.region || ''), (s.area || '')].filter(Boolean).join(' ').trim();
+    return '[' + s.code + '] ' + [s.brand, place].filter(Boolean).join(' · ');
+  }
+  function adminUrl(code) { return ADMIN_BASE_URL + '?id=' + encodeURIComponent(code); }
+
+  /* 접수는 홈과 같은 저장소 키로 남겨, 뒤에 홈에서 상세 내역을 열 때 다시 묻지 않게 합니다. */
+  function saveLead(payload) {
+    try { localStorage.setItem(LEAD_STORAGE_KEY, JSON.stringify(payload)); } catch (e) { /* 무시 */ }
+    try { sessionStorage.setItem(LEAD_SESSION_KEY, JSON.stringify(payload)); } catch (e2) { /* 무시 */ }
+    try {
+      var all = null;
+      try { all = JSON.parse(localStorage.getItem(LEAD_ALL_KEY) || 'null'); } catch (e3) { all = null; }
+      if (!(all instanceof Array)) { all = []; }
+      all = all.filter(function (x) { return x && x.lead_id !== payload.lead_id; });
+      all.unshift(payload);
+      localStorage.setItem(LEAD_ALL_KEY, JSON.stringify(all.slice(0, 300)));
+    } catch (e4) { /* 무시 */ }
+  }
+  function queueLead(payload) {
+    try {
+      var q = null;
+      try { q = JSON.parse(localStorage.getItem(LEAD_QUEUE_KEY) || 'null'); } catch (e) { q = null; }
+      if (!(q instanceof Array)) { q = []; }
+      q = q.filter(function (x) { return !x || x.lead_id !== payload.lead_id; });
+      q.push(payload);
+      localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(q.slice(-50)));
+    } catch (e2) { /* 무시 */ }
+  }
+  function sendLead(payload) {
+    if (!ENDPOINT) { return Promise.resolve({ sent: false }); }
+    var body = JSON.stringify(payload);
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then(function (res) {
+      return !!(res && (res.ok || res.type === 'opaque'));
+    })['catch'](function () {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function () { return true; })['catch'](function () { return false; });
+    });
+  }
+
+  function buildPayload(s, store, mode, phone, areas) {
+    var now = new Date();
+    var nowIso = now.toISOString();
+    var stores = store ? [store] : s.matches.slice(0, 3);
+    var cats = store && store.category ? [store.category] : (s.categories || []).slice();
+    /* 희망 지역을 고르지 않았으면 요청한 매물의 지역을 그대로 담습니다 — 관리자 화면 '지역' 칸이 비지 않게. */
+    var areasOut = areas.slice();
+    if (!areasOut.length) {
+      stores.forEach(function (x) {
+        if (x.region && areasOut.indexOf(x.region) === -1 && areasOut.length < 3) { areasOut.push(x.region); }
+      });
+    }
+    var region = areasOut.length ? areasOut.join('/') : '지역 무관';
+    var label = store
+      ? (mode === 'card' ? '매물 ' + store.code + ' 내역서 요청' : '예산 맞춤 매물 내역서 요청')
+      : '예산 맞춤 매물 ' + stores.length + '곳 추천 요청';
+    var crit = {
+      industry: cats.length ? cats.join('/') : s.brand,
+      category: cats,
+      brand_text: store ? store.brand : s.brand,
+      region: region,
+      area: areasOut,
+      budget: s.budgetBand,
+      budget_manwon: s.budgetManwon,
+      target_profit_manwon: s.targetManwon
+    };
+    var payload = {
+      type: 'lead',
+      form_version: 'lead-compare-v1',
+      lead_id: newLeadId(),
+      submitted_at: nowIso,
+      source: 'compare',
+      phone: phone,
+      brand: crit.brand_text,
+      region: region,
+      criteria: crit,
+      contact: {
+        phone: phone,
+        phone_digits: digitsOf(phone),
+        consent: true,
+        consent_at: nowIso
+      },
+      message: '신규 vs 양도 계산기 — ' + s.brand + ' · 예산 ' + s.budgetText + ' · 목표 월 ' + s.targetText
+        + ' · ' + label + (stores.length ? ' (' + stores.map(function (x) { return x.code; }).join(', ') + ')' : ''),
+      detail_text: '📋 비교 계산기 조건\n• 브랜드: ' + s.brand + '\n• 예산: ' + s.budgetText + ' (' + s.budgetBand + ')\n'
+        + '• 목표 월 순수익: ' + s.targetText + '\n• 요청: ' + label
+        + (stores.length ? ' (' + stores.map(function (x) { return x.code; }).join('·') + ')' : ''),
+      compare: {
+        tool: 'compare.html',
+        brand: s.brand,
+        budget_manwon: s.budgetManwon,
+        target_profit_manwon: s.targetManwon,
+        requested: store ? store.code : 'match'
+      },
+      page: location.href
+    };
+    if (stores.length) {
+      payload.stores = stores.map(function (x) { return storeLabel(x) + ' (' + adminUrl(x.code) + ')'; });
+      payload.store_codes = stores.map(function (x) { return x.code; });
+      payload.store_links = stores.map(function (x) { return adminUrl(x.code); });
+    }
+    return payload;
+  }
+
+  function renderAreas() {
+    if (!areaBox) { return; }
+    areaBox.innerHTML = AREAS.map(function (a) {
+      var on = pickedAreas.indexOf(a) !== -1;
+      return '<button type="button" class="chip" data-area="' + esc(a) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(a) + '</button>';
+    }).join('');
+  }
+
+  function renderCond(s, store) {
+    if (!condBox) { return; }
+    var rows = [
+      ['희망 브랜드', s.brand + (store && store.brand && store.brand !== s.brand ? ' → ' + store.brand : '')],
+      ['가용 예산', s.budgetText + (s.budgetBand ? ' (' + s.budgetBand + ')' : '')],
+      ['목표 월 순수익', s.targetText]
+    ];
+    if (store) {
+      rows.push(['요청 매물', store.code + ' · ' + [store.region, store.area].filter(Boolean).join(' ')]);
+    } else if (s.matches.length) {
+      rows.push(['추천 매물', s.matches.slice(0, 3).map(function (m) { return m.code; }).join(' · ')]);
+    }
+    condBox.innerHTML = rows.map(function (r) {
+      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+    }).join('');
+  }
+
+  function open(mode, code) {
+    var s = snap();
+    var store = code ? storeOf(code) : null;
+    openMode = store ? 'card' : 'match';
+    openStore = store;
+    pickedAreas = store && store.region && AREAS.indexOf(store.region) !== -1 ? [store.region] : [];
+    renderAreas();
+    renderCond(s, store);
+    if (leadEl) {
+      leadEl.textContent = store
+        ? '계산기에 넣은 조건 그대로 ' + store.code + ' 매장의 임대 조건과 항목별 지출, 위치를 정리해 보내 드립니다. 연락처만 남기면 됩니다.'
+        : '계산기에 넣은 브랜드·예산·목표 수익 그대로'
+          + (s.matches.length ? ', 예산 안에서 목표에 가까운 매물 ' + Math.min(3, s.matches.length) + '곳' : '')
+          + '의 내역서를 정리해 보내 드립니다. 연락처만 남기면 됩니다.';
+    }
+    if (formWrap) { formWrap.hidden = false; }
+    if (doneBox) { doneBox.hidden = true; doneBox.innerHTML = ''; }
+    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+    if (phoneEl) { phoneEl.classList.remove('is-invalid'); }
+    if (consentEl) { var cw = consentEl.closest('label'); if (cw) { cw.classList.remove('is-invalid'); } }
+    if (submitEl) { submitEl.disabled = false; submitEl.textContent = '무료로 내역서 받기'; }
+    busy = false;
+    returnFocus = document.activeElement;
+    root.hidden = false;
+    root.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('cmp-req-open');
+    var panel = root.querySelector('.cmp-req-panel');
+    if (panel) { panel.scrollTop = 0; }
+    /* 폰에서는 소프트 키보드가 조건 표를 가리므로 자동 포커스하지 않고, 넓은 화면에서만 연락처 칸에 둡니다. */
+    setTimeout(function () {
+      if (phoneEl && !phoneEl.value && window.innerWidth >= 560) {
+        try { phoneEl.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+      }
+    }, 80);
+    apEvent('request_open', {
+      form: 'compare',
+      listing_code: store ? store.code : '',
+      listing_brand: store ? store.brand : s.brand,
+      source: 'compare'
+    });
+  }
+
+  function close() {
+    root.hidden = true;
+    root.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('cmp-req-open');
+    if (returnFocus && returnFocus.focus) {
+      try { returnFocus.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    }
+    returnFocus = null;
+  }
+
+  function showDone(payload, sent) {
+    var stores = (payload.store_codes || []).slice();
+    var first = stores[0] || '';
+    var html = '<span class="cmp-done-mark">✓</span>'
+      + '<h3>' + (sent ? '접수됐습니다' : '접수를 저장했습니다') + '</h3>'
+      + '<p>' + (sent
+        ? '김현율 팀장이 남기신 번호로 영업일 기준 1일 안에(09:00~21:00) 연락드리고, 요청하신 내역서를 정리해 보내 드립니다.'
+        : '지금 연결이 잠시 지연되어 이 기기에 먼저 저장해 두었습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.')
+      + (stores.length
+        ? '<br />요청 매물 ' + esc(stores.slice(0, 3).join(' · ')) + (stores.length > 3 ? ' 외 ' + (stores.length - 3) + '곳' : '')
+        : '')
+      + '</p>'
+      + '<span class="cmp-done-no">접수번호 ' + esc(receiptNo(payload.lead_id)) + '</span>'
+      + '<div class="cmp-req-actions">'
+      + (first
+        ? '<a class="btn btn-navy" href="index.html?id=' + encodeURIComponent(first) + '">' + esc(first) + ' 상세 내역 보기</a>'
+        : '')
+      + '<button type="button" class="btn btn-quiet" data-req-close>닫기</button>'
+      + '</div>';
+    if (formWrap) { formWrap.hidden = true; }
+    if (doneBox) {
+      doneBox.innerHTML = html;
+      doneBox.hidden = false;
+      var panel = root.querySelector('.cmp-req-panel');
+      if (panel) { panel.scrollTop = 0; }
+      var b = doneBox.querySelector('[data-req-close]');
+      if (b) { b.addEventListener('click', close); }
+    }
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) { return; }
+      var s = snap();
+      var phone = formatPhone(phoneEl ? phoneEl.value : '');
+      if (phoneEl) { phoneEl.value = phone; }
+      var problem = phoneProblem(phone);
+      var consentBad = !consentEl || !consentEl.checked;
+      if (problem) {
+        if (errEl) { errEl.textContent = problem; errEl.hidden = false; }
+        if (phoneEl) { phoneEl.classList.add('is-invalid'); try { phoneEl.focus({ preventScroll: true }); } catch (e2) { /* 무시 */ } }
+        return;
+      }
+      if (consentBad) {
+        if (errEl) { errEl.textContent = '번호 수집·이용에 동의해 주세요.'; errEl.hidden = false; }
+        var cw = consentEl ? consentEl.closest('label') : null;
+        if (cw) { cw.classList.add('is-invalid'); }
+        return;
+      }
+      if (errEl) { errEl.hidden = true; }
+      if (phoneEl) { phoneEl.classList.remove('is-invalid'); }
+
+      var payload = buildPayload(s, openStore, openMode, phone, pickedAreas);
+      saveLead(payload);
+      busy = true;
+      if (submitEl) { submitEl.disabled = true; submitEl.textContent = '보내는 중…'; }
+      sendLead(payload).then(function (sent) {
+        busy = false;
+        if (submitEl) { submitEl.disabled = false; submitEl.textContent = '무료로 내역서 받기'; }
+        if (!sent) { queueLead(payload); }
+        apEvent('request_submit', {
+          form: 'compare',
+          listing_code: (payload.store_codes && payload.store_codes[0]) || '',
+          result: sent ? 'ok' : 'fail'
+        });
+        showDone(payload, sent);
+      });
+    });
+  }
+
+  if (areaBox) {
+    areaBox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-area]') : null;
+      if (!b) { return; }
+      var a = b.getAttribute('data-area');
+      var i = pickedAreas.indexOf(a);
+      if (i === -1) { pickedAreas.push(a); } else { pickedAreas.splice(i, 1); }
+      b.setAttribute('aria-pressed', i === -1 ? 'true' : 'false');
+    });
+  }
+
+  if (phoneEl) {
+    phoneEl.addEventListener('input', function () {
+      phoneEl.value = formatPhone(phoneEl.value);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) { return; }
+    var closer = t.closest('[data-req-close]');
+    if (closer && root.contains(closer)) { close(); return; }
+    var req = t.closest('[data-req]');
+    if (!req) { return; }
+    e.preventDefault();
+    var code = req.getAttribute('data-req');
+    open(code && code !== 'match' ? code : 'match', code && code !== 'match' ? code : '');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !root.hidden) { close(); }
+  });
+
+  /* 뒤로 가기로 페이지를 떠날 때 앞선 접수 큐가 남아 있으면 한 번 다시 보냅니다. */
+  (function flushQueue() {
+    var q = null;
+    try { q = JSON.parse(localStorage.getItem(LEAD_QUEUE_KEY) || 'null'); } catch (e) { q = null; }
+    if (!(q instanceof Array) || !q.length) { return; }
+    var keep = [];
+    var i = 0;
+    function next() {
+      if (i >= q.length) {
+        try {
+          if (keep.length) { localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(keep)); }
+          else { localStorage.removeItem(LEAD_QUEUE_KEY); }
+        } catch (e) { /* 무시 */ }
+        return;
+      }
+      var item = q[i++];
+      sendLead(item).then(function (ok) { if (!ok) { keep.push(item); } next(); });
+    }
+    next();
+  })();
 })();
 </script>
 """
@@ -4174,7 +4687,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
     ld_web = webpage_ld(canonical, "프랜차이즈 창업비용 비교 계산기", description, as_of,
                         page_type="WebPage")
     html_out = page_head(title, description, keywords, canonical, [ld_web, ld_app, ld_faq, ld_crumb],
-                         base="", rss_link=True)
+                         base="", rss_link=True, extra_head=COMPARE_HEAD_EXTRA)
     html_out += crumbs([("홈", "index.html"), ("신규 창업 vs 양도양수 계산기", None)])
     html_out += f"""
 <main id="main">
@@ -4273,6 +4786,16 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
       </div>
       <p class="cmp-note">신규 창업의 회수 기간은 초기 비용을 예상 월 순수익으로 나눈 값입니다. 여기에 오픈 후 매출이 자리를 잡는 안정화 {NEW_RAMP_MONTHS[0]}~{NEW_RAMP_MONTHS[1]}개월이 더 걸립니다. 막대 길이는 두 값의 상대 비교입니다.</p>
       <p class="cmp-goal" id="cmpGoal">{esc(goal_default)}</p>
+      <div class="cmp-cta" id="cmpCta">
+        <p class="cmp-cta-kicker">계산한 조건 그대로 · 무료</p>
+        <h3 id="cmpCtaTitle">이 조건에 맞는 <em>매물 3곳</em>의 내역서를 받아보세요</h3>
+        <p class="cmp-cta-sub" id="cmpCtaSub">메가커피 · 예산 3억 원 · 목표 월 1,200만 원으로 남기면, 예산 안에서 목표를 넘는 점포의 임대 조건과 항목별 지출, 정확한 위치를 정리해 보내 드립니다. 연락처만 남기면 됩니다.</p>
+        <div class="cmp-cta-actions">
+          <button type="button" class="btn btn-gold btn-lg" id="cmpCtaBtn" data-req="match">내 조건 매물 3곳 내역서 받기</button>
+          <a class="btn btn-outline-navy btn-lg" href="tel:010-2885-5553">전화 상담 010-2885-5553</a>
+        </div>
+        <p class="cmp-cta-foot">내역서와 상담 모두 무료 · 남긴 번호는 상담 목적으로만 사용합니다</p>
+      </div>
     </div>
   </section>
 
@@ -4285,6 +4808,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
       </header>
       <div class="cmp-cards" id="cmpCards">{match_cards}
       </div>
+      <div class="cmp-more-req">이 4곳 중에 끌리는 매장이 없으신가요? <button type="button" data-req="match">내 예산·목표 수익에 맞는 매물 3곳 더 받아보기</button></div>
       <div class="cmp-foot">
         <a class="btn btn-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
         <a class="btn btn-outline-navy" href="brands/index.html">브랜드별 보기</a>
@@ -4338,10 +4862,44 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
     </div>
   </section>
 </main>
+
+<div class="cmp-req" id="cmpReq" hidden>
+  <div class="cmp-req-backdrop" data-req-close></div>
+  <div class="cmp-req-panel" role="dialog" aria-modal="true" aria-labelledby="cmpReqTitle">
+    <button class="cmp-req-close" type="button" data-req-close aria-label="닫기">×</button>
+    <div id="cmpReqFormWrap">
+      <div class="cmp-req-head">
+        <p class="cmp-req-kicker">무료 내역서 요청</p>
+        <h2 id="cmpReqTitle">연락처만 남기면 정리해 드립니다</h2>
+        <p class="cmp-req-lead" id="cmpReqLead">계산기에 넣은 조건을 그대로 담았습니다. 조건은 위 계산기에서 바꿔도 됩니다.</p>
+      </div>
+      <dl class="cmp-req-cond" id="cmpReqCond"></dl>
+      <form id="cmpReqForm" novalidate>
+        <div class="cmp-req-field">
+          <div class="cmp-req-legend"><b>희망 지역</b><em>선택 안 해도 됩니다</em></div>
+          <div class="cmp-req-chips" id="cmpReqAreas" role="group" aria-label="희망 지역"></div>
+        </div>
+        <div class="cmp-req-field">
+          <div class="cmp-req-legend"><b>연락처</b><em>휴대폰 번호</em></div>
+          <input class="gate-input" id="cmpReqPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="숫자만 입력" />
+          <label class="consent gate-consent"><input type="checkbox" id="cmpReqConsent" />
+            <span><b>(필수)</b> 상담 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>
+        </div>
+        <p class="gate-error" id="cmpReqError" hidden></p>
+        <div class="cmp-req-actions">
+          <button type="submit" class="btn btn-gold btn-lg" id="cmpReqSubmit">무료로 내역서 받기</button>
+          <a class="btn btn-outline-navy" href="tel:010-2885-5553">전화로 바로 상담</a>
+        </div>
+        <p class="cmp-req-foot">내역서와 상담은 모두 무료입니다. 접수하면 김현율 팀장이 영업일 기준 1일 안에(평일·주말 09:00~21:00) 연락드립니다. 카톡 <b>hyunyul89</b>로 문의하셔도 됩니다.</p>
+      </form>
+    </div>
+    <div class="cmp-req-done" id="cmpReqDone" hidden></div>
+  </div>
+</div>
 <script type="application/json" id="cmpData">{payload_json}</script>
 {COMPARE_JS}
 """
-    html_out += page_foot(store_links, base="")
+    html_out += page_foot(store_links, base="", inline_request=True)
     return html_out
 
 
