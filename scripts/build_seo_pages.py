@@ -1697,9 +1697,34 @@ def group_by_brand(listings: list) -> dict:
 
 
 # ---------------------------------------------------------------- layout
+def webpage_ld(canonical: str, name: str, description: str, as_of: str,
+               about_name: str | None = None, page_type: str = "CollectionPage") -> dict:
+    """페이지 자체의 구조화 데이터 — 갱신일·소속 사이트·발행 주체·주제 브랜드.
+
+    2026-12-17 네이버 검색 노출 보강: 화면(HTML)에는 보이고 머리말 메타·사이트맵에는
+    없던 '이 페이지의 갱신일·주제'를 구조화 데이터로 함께 적어, 네이버 통합검색·AI
+    브리핑이 페이지 성격과 최신성을 읽기 쉽게 합니다.
+    """
+    ld = {
+        "@context": "https://schema.org",
+        "@type": page_type,
+        "name": name,
+        "url": canonical,
+        "description": description,
+        "inLanguage": "ko-KR",
+        "dateModified": as_of,
+        "isPartOf": {"@type": "WebSite", "name": "에이피파트너", "url": f"{BASE_URL}/"},
+        "publisher": {"@type": "Organization", "name": "에이피파트너", "url": f"{BASE_URL}/",
+                      "telephone": PHONE},
+    }
+    if about_name:
+        ld["about"] = {"@type": "Brand", "name": about_name}
+    return ld
+
+
 def page_head(title: str, description: str, keywords: str, canonical: str,
               extra_ld: dict | list | None = None, robots: str = "index,follow",
-              base: str = "../") -> str:
+              base: str = "../", rss_link: bool = False) -> str:
     """공통 머리말. base 는 하위 폴더에서 루트까지의 상대 경로입니다(루트 페이지는 "")."""
     ld = ""
     if extra_ld:
@@ -1710,6 +1735,10 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
             + "\n</script>\n"
             for block in blocks
         )
+    rss_alt = (
+        f'<link rel="alternate" type="application/rss+xml" title="에이피파트너 양도양수 매물" '
+        f'href="{BASE_URL}/rss.xml" />\n'
+    ) if rss_link else ""
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -1721,7 +1750,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <meta name="keywords" content="{esc(keywords)}" />
 <meta name="robots" content="{esc(robots)}" />
 <link rel="canonical" href="{esc(canonical)}" />
-<meta name="theme-color" content="#0F1F38" />
+{rss_alt}<meta name="theme-color" content="#0F1F38" />
 <meta name="application-name" content="AP파트너" />
 <meta property="og:site_name" content="에이피파트너 AP PARTNERS" />
 <meta property="og:locale" content="ko_KR" />
@@ -2885,15 +2914,15 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     # 제목: 브랜드 + 양도양수·창업비용 + 연도 + 핵심 검색어(권리금·월매출·순수익 비교)를
     # 앞에 몰아 두고, 업종과 실사 매장 수를 뒤에 붙입니다(2026-12-15 검색 유입 보강).
     if n > 1:
-        title = (f"{brand} 양도양수 창업비용 2026 — 권리금·월매출·순수익 비교 "
+        title = (f"{brand} 양도양수 시세·창업비용 2026 — 권리금·월매출·순수익 비교 "
                  f"· {', '.join(categories)} 실사 매장 {n}곳 | 에이피파트너")
     else:
-        title = (f"{brand} 양도양수 창업비용 2026 — {items[0]['district']} 권리금·월매출·순수익 비교 "
+        title = (f"{brand} 양도양수 시세·창업비용 2026 — {items[0]['district']} 권리금·월매출·순수익 비교 "
                  f"· {', '.join(categories)} 실사 매장 1곳 | 에이피파트너")
     size_text = size_mix_text(items)
     size_text = f"규모 {size_text}" if size_text else ""
     description = (
-        f"2026 {brand}{('(' + note + ')') if note else ''} 양도양수·창업 비용 시세 — 실사 매장 {n}곳. "
+        f"{brand}{('(' + note + ')') if note else ''} 양도양수 시세·창업비용 — 실사 매장 {n}곳. "
         f"권리금 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])}), "
         f"월매출 중간값 {fmt_manwon(st['sales_med'])}, "
         f"예상 순수익 월 약 {fmt_manwon(st['profit_med'])}. {size_text} · {as_of} 기준."
@@ -2976,7 +3005,8 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     )
     compare_block = f'<p class="sx-more">브랜드 비교: {compare_html}</p>' if compare_html else ""
 
-    html_out = page_head(title, description, keywords, canonical, [ld, ld_faq, ld_crumb])
+    ld_web = webpage_ld(canonical, f"{brand} 양도양수 시세·창업비용", description, as_of, about_name=brand)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld, ld_faq, ld_crumb], rss_link=True)
     html_out += crumbs([("홈", "../index.html"), ("브랜드별 보기", "index.html"), (f"{brand} 양도양수", None)])
     html_out += f"""
 <main id="main">
@@ -3978,10 +4008,11 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
     new_months = _months(state["new_cost"], state["new_profit"])
     take_months = _months(state["prem"], state["profit"])
 
-    title = "신규 창업 vs 양도양수 비교 계산기 · 초기 비용·회수 기간 | 에이피파트너"
+    title = "프랜차이즈 창업비용 비교 계산기 — 신규 창업 vs 양도양수 회수 기간 | 에이피파트너"
     description = (
-        "브랜드와 예산, 목표 월 순수익을 고르면 신규 창업(공정거래위원회 정보공개서 기준)과 "
-        f"양도양수(에이피파트너 공개 점포 {total}곳 기준)의 초기 비용·회수 기간을 나란히 비교합니다. "
+        "메가커피·컴포즈커피·투썸플레이스·파리바게뜨 등 브랜드와 예산, 목표 월 순수익을 고르면 "
+        "신규 창업(공정거래위원회 정보공개서 기준)과 "
+        f"양도양수(에이피파트너 공개 점포 {total}곳 기준)의 창업비용·회수 기간을 나란히 비교합니다. "
         "계산 결과에 맞는 공개 점포와 내역서 요청·전화 상담으로 바로 이어집니다."
     )
     keywords = ",".join([
@@ -4140,7 +4171,10 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
         f"<li><b>{esc(head)}</b><span>{esc(body)}</span></li>" for head, body in basis_items
     )
 
-    html_out = page_head(title, description, keywords, canonical, [ld_app, ld_faq, ld_crumb], base="")
+    ld_web = webpage_ld(canonical, "프랜차이즈 창업비용 비교 계산기", description, as_of,
+                        page_type="WebPage")
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_app, ld_faq, ld_crumb],
+                         base="", rss_link=True)
     html_out += crumbs([("홈", "index.html"), ("신규 창업 vs 양도양수 계산기", None)])
     html_out += f"""
 <main id="main">
@@ -4722,7 +4756,8 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
     )
     kw_chips = "".join(f'<span class="sx-chip">{esc(k)}</span>' for k in hub_keywords(region, items, st))
 
-    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_faq, ld_crumb])
+    ld_web = webpage_ld(canonical, f"{region} 프랜차이즈 양도양수 창업 시세", description, as_of)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_item, ld_faq, ld_crumb], rss_link=True)
     html_out += crumbs([("홈", "../index.html"), ("지역별 보기", "index.html"), (f"{region} 양도양수", None)])
     html_out += f"""
 <main id="main">
@@ -4852,7 +4887,8 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
     else:
         lead_extra = (f" 업종은 {category_phrase(st)} 순이고, 브랜드는 {len(st['brands'])}개입니다.")
 
-    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_faq, ld_crumb])
+    ld_web = webpage_ld(canonical, f"{label} 양도양수 창업 시세", description, as_of)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_item, ld_faq, ld_crumb], rss_link=True)
     html_out += crumbs([("홈", "../index.html"), ("지역별 보기", "index.html"),
                         (f"{region} 양도양수", f"{rg['slug']}.html"), (f"{label} 양도양수", None)])
     html_out += f"""
@@ -5354,7 +5390,8 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
         f'</div>'
     )
 
-    html_out = page_head(title, description, keywords, canonical, [ld_item, ld_faq, ld_crumb])
+    ld_web = webpage_ld(canonical, f"{label} {brand} 양도양수 매물", description, as_of, about_name=brand)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_item, ld_faq, ld_crumb], rss_link=True)
     html_out += crumbs(crumb_links)
     html_out += f"""
 <main id="main">
@@ -5850,6 +5887,9 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
          "서울·경기·인천·부산 등 지역별로 프랜차이즈 양도양수 점포 수와 권리금 시세를 정리했습니다.", "지역 색인"),
         (f"{BASE_URL}/areas/index.html", f"지역+브랜드 점포 찾기 — {len(areas)}곳 조합 | 에이피파트너",
          "같은 지역·같은 브랜드 매장만 모아 권리금과 월 매출을 나란히 비교할 수 있습니다.", "지역+브랜드 색인"),
+        (f"{BASE_URL}/compare.html", "프랜차이즈 창업비용 비교 계산기 — 신규 창업 vs 양도양수 회수 기간 | 에이피파트너",
+         "브랜드·예산·목표 월 순수익을 고르면 신규 창업과 양도양수의 창업비용·회수 기간을 나란히 비교합니다.",
+         "비교 계산기"),
     ]
     for rank, (url, title, desc, cat) in enumerate(index_rows):
         entries.append((page_date(url), 4000 + rank, rss_item_xml(
