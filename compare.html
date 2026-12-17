@@ -1095,7 +1095,12 @@ body.cmp-req-open { overflow: hidden; }
     document.body.classList.add('cmp-req-open');
     var panel = root.querySelector('.cmp-req-panel');
     if (panel) { panel.scrollTop = 0; }
-    setTimeout(function () { if (phoneEl && !phoneEl.value) { try { phoneEl.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } } }, 80);
+    /* 폰에서는 소프트 키보드가 조건 표를 가리므로 자동 포커스하지 않고, 넓은 화면에서만 연락처 칸에 둡니다. */
+    setTimeout(function () {
+      if (phoneEl && !phoneEl.value && window.innerWidth >= 560) {
+        try { phoneEl.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+      }
+    }, 80);
     apEvent('request_open', {
       form: 'compare',
       listing_code: store ? store.code : '',
