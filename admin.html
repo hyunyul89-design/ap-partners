@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="AP 관리자" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="application-name" content="AP 관리자" />
-<link rel="stylesheet" href="styles.css?v=2026120901" />
+<link rel="stylesheet" href="styles.css?v=2026121701" />
 <style>
   /* 방문자·유입 통계 막대 (자체 카운터 · Apps Script getStats) */
   .apv-band { margin: 0 0 18px; padding: 16px 18px 14px; background: #fff; border: 1px solid #e3e7ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,56,.04); }
@@ -445,6 +445,44 @@
     .inf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .inf-call .inf-tel { max-width: 360px; }
   }
+  /* ===== 📞 AB 매물 × 점주 연락처 매칭 (최종관리자 전용) ===== */
+  .abm-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+  .abm-sum-box { padding: 10px 12px; border: 1px solid #e3e7ee; border-radius: 12px; background: #fff; }
+  .abm-sum-box span { display: block; font-size: 11.5px; font-weight: 700; color: #6b7688; }
+  .abm-sum-box b { display: block; margin-top: 3px; font-size: 20px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
+  .abm-sum-box em { display: block; margin-top: 2px; font-size: 11px; font-style: normal; color: #8a94a6; }
+  .abm-sum-box.is-a { border-color: #b9dfc7; background: #f3fbf6; }
+  .abm-sum-box.is-b { border-color: #efe0bd; background: #fffbf1; }
+  .abm-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .abm-card { min-width: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; padding: 12px 14px; }
+  .abm-card.is-a { border-left: 4px solid #2f8f56; }
+  .abm-card.is-b { border-left: 4px solid #C8A45D; }
+  .abm-card.is-w { border-left: 4px solid #9aa4b2; }
+  .abm-card-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+  .abm-grp { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .abm-grp.is-a { background: #e5f7ec; color: #146c37; }
+  .abm-grp.is-b { background: #fff4e0; color: #8a5b00; }
+  .abm-grp.is-w { background: #f1f2f5; color: #5b6472; }
+  .abm-seq { font-size: 11px; font-weight: 700; color: #8a94a6; }
+  .abm-brand { padding: 2px 8px; border-radius: 6px; background: #0F1F38; color: #fff; font-size: 11px; font-weight: 700; }
+  .abm-name { font-size: 14.5px; font-weight: 800; color: #0F1F38; }
+  .abm-conf { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+  .abm-conf.is-exact { background: #e6f0ff; color: #1a4b9c; }
+  .abm-conf.is-est { background: #fff4e0; color: #8a5b00; }
+  .abm-conf.is-w { background: #f1f2f5; color: #5b6472; }
+  .abm-dday { margin-left: auto; font-size: 12px; font-weight: 800; color: #0F1F38; white-space: nowrap; }
+  .abm-card.is-a .abm-dday { color: #146c37; }
+  .abm-addr { margin: 0 0 4px; font-size: 12px; color: #6b7688; }
+  .abm-cond { margin: 0 0 8px; font-size: 12.5px; color: #2a3446; line-height: 1.5; }
+  .abm-cond b { color: #7a5c14; font-weight: 700; }
+  .abm-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .abm-contact .inf-tel { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .abm-contact .inf-copy { min-height: 44px; }
+  .abm-who { font-size: 12px; color: #4a5568; }
+  .abm-ocname { flex: 0 0 100%; font-size: 11.5px; color: #8a94a6; }
+  .abm-why { margin: 6px 0 0; font-size: 12px; color: #8a5b00; }
+  @media (min-width: 720px) { .abm-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .abm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body class="admin-body">
@@ -595,6 +633,9 @@
         </button>
         <button class="admin-tab" type="button" role="tab" id="tabInfer" aria-controls="panelInfer" aria-selected="false" hidden>
           🕵️ 타사 매물 추론함 <span id="tabInferCount">0</span>
+        </button>
+        <button class="admin-tab" type="button" role="tab" id="tabAbMatch" aria-controls="panelAbMatch" aria-selected="false" hidden>
+          📞 AB 매물 점주 매칭 <span id="tabAbMatchCount">0</span>
         </button>
       </div>
 
@@ -1436,6 +1477,48 @@
         <p class="admin-hint" style="margin-top:12px;">자료는 물건카드와 같은 <b>비공개 Google Drive</b>에만 저장되고 공개 사이트에는 올라가지 않습니다. 이 화면은 <b>연동 키를 저장한 기기</b>에서 최종관리자로 로그인했을 때만 열립니다.</p>
       </section>
 
+      <!-- ---------- 📞 AB 매물 × 점주 연락처 매칭 (최종관리자 전용) ---------- -->
+      <section id="panelAbMatch" role="tabpanel" aria-labelledby="tabAbMatch" hidden>
+        <div class="admin-panel-head">
+          <div>
+            <h2>📞 AB 매물 × 점주 연락처 매칭 <span class="admin-count" id="abmCountLabel">(0)</span></h2>
+            <p>changupdv.com의 <b>AB물건</b> 매물을 우리 점주 연락처 DB와 대조한 분류표입니다. <b>접수(등록)일부터 90일이 지난 매물</b>은 지금 바로 점주에게 전화해 진행할 수 있어 <b>그룹 A</b>로 맨 위에, 90일이 안 된 매물은 <b>도래일 D-day</b>와 함께 <b>그룹 B</b>로 둡니다. 번호가 있는 매물만 표시되며 <b>최종관리자 전용</b>입니다.</p>
+          </div>
+          <div class="admin-head-actions">
+            <button class="btn btn-quiet" type="button" id="btnAbmSync">Drive에서 새로고침</button>
+          </div>
+        </div>
+
+        <p class="admin-notice" id="abmNote">비공개 Drive 연결을 확인하는 중…</p>
+
+        <div class="abm-summary" id="abmSummary"></div>
+
+        <div class="inf-filters" role="group" aria-label="AB 매칭 그룹 보기">
+          <button type="button" class="inf-chip is-on" data-abm-view="A" aria-pressed="true">그룹 A · 3개월 경과 <b data-abm-count="A">0</b></button>
+          <button type="button" class="inf-chip" data-abm-view="B" aria-pressed="false">그룹 B · 3개월 미만 <b data-abm-count="B">0</b></button>
+          <button type="button" class="inf-chip" data-abm-view="W" aria-pressed="false">유사후보·확인 필요 <b data-abm-count="W">0</b></button>
+          <button type="button" class="inf-chip" data-abm-view="all" aria-pressed="false">전체 <b data-abm-count="all">0</b></button>
+          <button type="button" class="inf-chip inf-chip-phone" data-abm-phone="010" aria-pressed="false">📞 010 번호만 <b data-abm-phone-count>0</b></button>
+        </div>
+
+        <div class="admin-filters oc-filters">
+          <label class="filter-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="abmSearch" type="search" placeholder="브랜드 · 지점명 · 주소 · 대표자 · 전화번호 검색" autocomplete="off" />
+          </label>
+          <span class="oc-count" id="abmResultCount">0건</span>
+          <button class="btn btn-quiet btn-filter-reset" type="button" id="abmSearchReset">초기화</button>
+        </div>
+
+        <div class="abm-list" id="abmList"></div>
+        <div class="admin-empty" id="abmEmpty" hidden>
+          <strong>조건에 맞는 AB 매칭 매물이 없습니다</strong>
+          <p>그룹·검색 조건을 바꿔 보세요.</p>
+        </div>
+
+        <p class="admin-hint" style="margin-top:12px;">매칭은 <b>브랜드 + 지점명·주소(구/동)</b> 기준이며, 지점명이 살짝 다른 건은 <b>추정</b> 배지로 표시합니다. 전화 전에 점주 DB 매장명·주소를 한 번 확인해 주세요. 이 자료는 비공개 Google Drive에만 저장되고 공개 사이트에는 올라가지 않습니다.</p>
+      </section>
+
     </div>
   </div>
 </main>
@@ -1509,7 +1592,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026121410"></script>
+<script src="admin.js?v=2026121701"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.

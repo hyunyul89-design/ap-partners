@@ -108,7 +108,9 @@
       opts: {}
     },
     /* 🕵️ 타사 매물 추론함 — 최종관리자 전용. 비공개 Drive에서 받은 추론 건을 화면 메모리에만 둡니다. */
-    infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false, phone010: false, expanded: {} }
+    infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false, phone010: false, expanded: {} },
+    /* 📞 AB 매물 × 점주 연락처 매칭 — 최종관리자 전용. 비공개 Drive에서 받은 분류표를 화면 메모리에만 둡니다. */
+    abMatch: { rows: [], weak: [], summary: null, generated: '', updated: '', loaded: false, busy: false, pending: null, view: 'A', phone010: false }
   };
 
   /* ---------------- utils ---------------- */
@@ -972,6 +974,8 @@
       if (isMaster() && cardConfig().secret) accessLoad();
       /* 🕵️ 타사 매물 추론함 탭 배지 — 최종관리자만(팀원 계정은 요청 자체를 보내지 않습니다). */
       if (isMaster() && cardConfig().secret) inferLoad(false);
+      /* 📞 AB 매물 × 점주 연락처 매칭 탭 배지 — 최종관리자만 */
+      if (isMaster() && cardConfig().secret) abMatchLoad(false);
     });
   }
 
@@ -2332,7 +2336,9 @@
     { tab: '#tabNotify', panel: '#panelNotify', roles: ['master'] },
     { tab: '#tabAccess', panel: '#panelAccess', roles: ['master'] },
     /* 🕵️ 타사 매물 추론함 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
-    { tab: '#tabInfer', panel: '#panelInfer', roles: ['master'] }
+    { tab: '#tabInfer', panel: '#panelInfer', roles: ['master'] },
+    /* 📞 AB 매물 × 점주 연락처 매칭 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
+    { tab: '#tabAbMatch', panel: '#panelAbMatch', roles: ['master'] }
   ];
 
   /* 지금 직급이 이 탭을 쓸 수 있는지 */
@@ -2376,6 +2382,7 @@
     if (curTab === '#tabAccess') accessLoad();
     /* 타사 매물 추론함도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다(최종관리자 전용). */
     if (curTab === '#tabInfer') inferLoad(false);
+    if (curTab === '#tabAbMatch') abMatchLoad(false);
   }
 
   /* 로그인 직후 서버에서 현재 직급을 다시 받아, 직급이 바뀌었으면 화면도 즉시 맞춥니다. */
@@ -7644,7 +7651,7 @@
       if (r && r.ok) {
         var d = r.data || {};
         /* 🕵️ 타사 매물 추론함 레코드(kind:infer_case)는 같은 파일에 있지만 복붙함 목록에는 넣지 않습니다. */
-        state.blog.drafts = (Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return !inferIsRecord(x); });
+        state.blog.drafts = (Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return !inferIsRecord(x) && !abmIsRecord(x); });
         state.blog.updated = r.updated || d.updated_at || '';
         state.blog.loaded = true;
         blogRender();
@@ -9218,6 +9225,196 @@
     }
   }
 
+  /* ---------------- 📞 AB 매물 × 점주 연락처 매칭 (최종관리자 전용 · 비공개 Drive) ----------------
+     changupdv.com 담당자 AB물건(dt = 접수일)을 우리 점주 연락처 DB와 대조한 분류표입니다.
+     블로그 복붙함·추론함과 같은 비공개 파일(ap-blog-drafts.json) 안에 kind:'ab_match_bundle' 레코드 하나로 저장합니다.
+     공개 사이트·팀원 계정에는 나가지 않습니다. */
+  function abmIsRecord(d) {
+    return !!d && typeof d === 'object' && String(d.kind || '') === 'ab_match_bundle';
+  }
+  function abmRows() { return (state.abMatch && state.abMatch.rows) || []; }
+  function abmWeak() { return (state.abMatch && state.abMatch.weak) || []; }
+  function abmNum(v) {
+    var n = Number(v || 0);
+    return n ? n.toLocaleString('ko-KR') : '—';
+  }
+  function abmTelHref(v) { return 'tel:' + String(v || '').replace(/[^0-9+]/g, ''); }
+  function abmNote(text, kind) {
+    var el = $('#abmNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+  function abmMatches(r, q) {
+    if (!q) return true;
+    var hay = [r.name, r.brand, r.addr, r.oc_store, r.oc_region, r.oc_dong, r.oc_address, r.ceo, r.manager,
+      r.best_tel, r.seq].concat((r.phones || []).map(function (p) { return p.tel; })).join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (t) { return !t || hay.indexOf(t) !== -1; });
+  }
+  function abmFiltered() {
+    var st = state.abMatch || {};
+    var view = st.view || 'A';
+    var q = String((($('#abmSearch') && $('#abmSearch').value) || '')).trim();
+    var pool;
+    if (view === 'W') pool = abmWeak();
+    else if (view === 'all') pool = abmRows().concat(abmWeak());
+    else pool = abmRows().filter(function (r) { return r.group === view; });
+    if (st.phone010) pool = pool.filter(function (r) { return r.best_tel_kind === '010' || r.has010; });
+    return pool.filter(function (r) { return abmMatches(r, q); });
+  }
+  function abmCardHtml(r) {
+    var g = r.group;
+    var cls = g === 'A' ? 'is-a' : g === 'B' ? 'is-b' : 'is-w';
+    var grp = g === 'A' ? '그룹 A · 3개월 경과' : g === 'B' ? '그룹 B · 3개월 미만' : '유사후보 · 확인 필요';
+    var dd = g === 'A' ? ('경과 ' + Number(r.days || 0).toLocaleString('ko-KR') + '일')
+      : g === 'B' ? ('D-' + r.dday + ' · ' + (r.due_date || '') + ' 도래')
+      : (r.days >= 90 ? ('경과 ' + r.days + '일') : ('D-' + r.dday));
+    var conf = r.match_kind === 'exact' ? '<span class="abm-conf is-exact">확정</span>'
+      : r.match_kind === 'weak' ? '<span class="abm-conf is-w">확인 필요</span>'
+      : '<span class="abm-conf is-est">추정</span>';
+    var tel = String(r.best_tel || '').trim();
+    var telHtml = tel
+      ? '<a class="inf-tel' + (r.best_tel_kind === '010' ? ' is-010' : r.best_tel_kind === '050' ? ' is-050' : '') + '" href="' + esc(abmTelHref(tel)) + '">📞 ' + esc(tel) + '</a>' +
+        '<button type="button" class="inf-copy" data-abm-copy="' + esc(tel) + '">복사</button>'
+      : '<span class="inf-tel is-none">번호 없음</span>';
+    var who = [];
+    if (r.ceo) who.push('대표 ' + esc(r.ceo));
+    if (r.manager) who.push('담당 ' + esc(r.manager));
+    var hist = (r.phones || []).length > 1
+      ? ' · 번호이력 ' + (r.phones || []).map(function (p, i) { return (p.seq || i + 1) + '차 ' + esc(p.tel || ''); }).join(' / ')
+      : '';
+    return '<article class="abm-card ' + cls + '" data-seq="' + esc(r.seq) + '">' +
+      '<div class="abm-card-head">' +
+        '<span class="abm-grp ' + cls + '">' + esc(grp) + '</span>' +
+        '<span class="abm-seq">#' + esc(r.seq) + '</span>' +
+        '<span class="abm-brand">' + esc(r.brand) + '</span>' +
+        '<b class="abm-name">' + esc(r.name) + '</b>' + conf +
+        '<span class="abm-dday">' + esc(dd) + '</span>' +
+      '</div>' +
+      '<p class="abm-addr">' + esc(r.addr || '') + ' · 접수 ' + esc(r.reg_date || '') + '</p>' +
+      '<p class="abm-cond"><b>조건</b> 보 ' + abmNum(r.deposit) + ' · 권리 ' + abmNum(r.premium) + ' · 월세 ' + abmNum(r.rent) +
+        ' · 매출 ' + abmNum(r.sales) + ' · 순수익 ' + abmNum(r.profit) + ' <small>(만 원)</small></p>' +
+      '<div class="abm-contact">' + telHtml +
+        '<span class="abm-who">' + (who.length ? who.join(' · ') : '') + hist + '</span>' +
+        '<span class="abm-ocname">점주DB ' + esc(r.oc_id) + ' · ' + esc(r.oc_store) + (r.oc_address ? ' · ' + esc(r.oc_address) : '') + '</span>' +
+      '</div>' +
+      (r.reason ? '<p class="abm-why">⚠ ' + esc(r.reason) + '</p>' : '') +
+    '</article>';
+  }
+  function abmRender() {
+    var rowsA = abmRows().filter(function (r) { return r.group === 'A'; });
+    var rowsB = abmRows().filter(function (r) { return r.group === 'B'; });
+    var weak = abmWeak();
+    var s = state.abMatch.summary || {};
+    var box = $('#abmList');
+    if (!box) return;
+    var list = abmFiltered();
+    var cntLabel = $('#abmCountLabel');
+    if (cntLabel) cntLabel.textContent = '(' + abmRows().length + '건' + (weak.length ? ' + 유사 ' + weak.length : '') + ')';
+    var tabCount = $('#tabAbMatchCount');
+    if (tabCount) tabCount.textContent = String(abmRows().length);
+    var counts = { A: rowsA.length, B: rowsB.length, W: weak.length, all: abmRows().length + weak.length };
+    $all('[data-abm-view]').forEach(function (b) {
+      var v = b.getAttribute('data-abm-view');
+      var on = (state.abMatch.view || 'A') === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var c = b.querySelector('[data-abm-count]');
+      if (c) c.textContent = String(counts[v] != null ? counts[v] : 0);
+    });
+    var n010 = abmRows().filter(function (r) { return r.best_tel_kind === '010'; }).length;
+    var pc = document.querySelector('[data-abm-phone-count]');
+    if (pc) pc.textContent = String(n010);
+    $all('[data-abm-phone]').forEach(function (b) {
+      var on = !!state.abMatch.phone010;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var sum = $('#abmSummary');
+    if (sum) {
+      var a010 = rowsA.filter(function (r) { return r.best_tel_kind === '010'; }).length;
+      var b010 = rowsB.filter(function (r) { return r.best_tel_kind === '010'; }).length;
+      sum.innerHTML =
+        '<div class="abm-sum-box"><span>AB물건 전체</span><b>' + (s.total_ab != null ? Number(s.total_ab).toLocaleString('ko-KR') : '—') + '</b><em>3개월 경과 ' + (s.ab_group_a != null ? Number(s.ab_group_a).toLocaleString('ko-KR') : '—') + ' · 미만 ' + (s.ab_group_b != null ? Number(s.ab_group_b).toLocaleString('ko-KR') : '—') + '</em></div>' +
+        '<div class="abm-sum-box is-a"><span>그룹 A · 3개월 경과 · 번호 확보</span><b>' + rowsA.length + '건</b><em>010 ' + a010 + '건 · 050 ' + (rowsA.length - a010) + '건 · 지금 전화 가능</em></div>' +
+        '<div class="abm-sum-box is-b"><span>그룹 B · 3개월 미만 · 번호 확보</span><b>' + rowsB.length + '건</b><em>010 ' + b010 + '건 · 도래일 D-day 대기</em></div>' +
+        '<div class="abm-sum-box"><span>번호 없는 AB물건</span><b>' + (s.unmatched_ab != null ? Number(s.unmatched_ab).toLocaleString('ko-KR') : '—') + '</b><em>우리 점주 DB 미매칭 · 유사후보 ' + weak.length + '건</em></div>';
+    }
+    var rc = $('#abmResultCount');
+    if (rc) rc.textContent = list.length + '건';
+    var empty = $('#abmEmpty');
+    if (empty) empty.hidden = !!list.length;
+    box.innerHTML = list.map(abmCardHtml).join('');
+  }
+  function abMatchLoad(force) {
+    if (!isMaster()) return Promise.resolve({ ok: false, reason: 'forbidden_role' });
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      abmNote('연동 키가 없어 AB 매칭 자료를 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 연동 키를 저장해 주세요.', 'err');
+      abmRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.abMatch.busy && state.abMatch.pending) return state.abMatch.pending;
+    state.abMatch.busy = true;
+    abmNote('비공개 Drive에서 AB 매칭 자료를 확인하는 중…');
+    var p = cardGet('getBlogDrafts', '').then(function (r) {
+      state.abMatch.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        var all = Array.isArray(d.drafts) ? d.drafts : [];
+        var bundle = null;
+        for (var i = 0; i < all.length; i++) if (abmIsRecord(all[i])) bundle = all[i];
+        state.abMatch.rows = (bundle && Array.isArray(bundle.rows)) ? bundle.rows : [];
+        state.abMatch.weak = (bundle && Array.isArray(bundle.weak)) ? bundle.weak : [];
+        state.abMatch.summary = (bundle && bundle.summary) || null;
+        state.abMatch.generated = (bundle && bundle.generated_at) || '';
+        state.abMatch.updated = (bundle && bundle.updated_at) || r.updated || '';
+        state.abMatch.loaded = true;
+        abmRender();
+        abmNote(state.abMatch.rows.length + '건 매칭 · 그룹 A ' + state.abMatch.rows.filter(function (x) { return x.group === 'A'; }).length +
+          '건 · 그룹 B ' + state.abMatch.rows.filter(function (x) { return x.group === 'B'; }).length +
+          '건 · ' + (state.abMatch.generated ? state.abMatch.generated.slice(0, 10) + ' 기준' : '') +
+          (state.abMatch.updated ? ' (저장 ' + kst(state.abMatch.updated, true) + ')' : '') + ' · 최종관리자 전용');
+      } else {
+        var why = (r && r.reason) || 'error';
+        abmNote(why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.' : 'AB 매칭 자료를 받지 못했습니다 (' + why + ').', 'err');
+        abmRender();
+      }
+      return r;
+    });
+    state.abMatch.pending = p;
+    return p;
+  }
+  function initAbMatch() {
+    var sync = $('#btnAbmSync');
+    if (sync) sync.addEventListener('click', function () { abMatchLoad(true); });
+    $all('[data-abm-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.abMatch.view = btn.getAttribute('data-abm-view') || 'A';
+        abmRender();
+      });
+    });
+    $all('[data-abm-phone]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.abMatch.phone010 = !state.abMatch.phone010;
+        abmRender();
+      });
+    });
+    var s = $('#abmSearch');
+    if (s) s.addEventListener('input', abmRender);
+    var rst = $('#abmSearchReset');
+    if (rst) rst.addEventListener('click', function () {
+      if (s) s.value = '';
+      state.abMatch.phone010 = false;
+      abmRender();
+    });
+    var list = $('#abmList');
+    if (list) list.addEventListener('click', function (e) {
+      var cp = e.target.closest('[data-abm-copy]');
+      if (cp) { blogCopyText(cp.getAttribute('data-abm-copy'), '번호'); return; }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -9238,6 +9435,7 @@
     initBlog();
     initAccess();
     initInfer();
+    initAbMatch();
     initPwModal();
     initAccountsPanel();
     renderAccounts();
