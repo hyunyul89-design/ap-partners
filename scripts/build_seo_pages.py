@@ -5083,7 +5083,7 @@ def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str
 
     faqs = [
         ("카페 양도양수 권리금은 얼마인가요?",
-         f"에이피파트너가 현장 실사를 마치고 공개한 2026년 {data_date} 기준 매장 {total}곳의 권리금 중앙값은 {fmt_manwon(prem_med)}입니다. "
+         f"에이피파트너가 현장 실사를 마치고 공개한 {data_date} 기준 매장 {total}곳의 권리금 중앙값은 {fmt_manwon(prem_med)}입니다. "
          f"이 가운데 카페·디저트 매장 {cs['n']}곳만 모으면 권리금 중앙값은 {fmt_manwon(cs['prem_med'])}, 범위는 {prem_range(cs)}입니다. "
          f"전체 범위는 {prem_range(st)}이며 {no_prem_phrase} "
          "브랜드마다 다르므로 표①의 브랜드별 중앙값을 함께 보는 것이 좋습니다."),
