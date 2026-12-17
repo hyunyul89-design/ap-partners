@@ -515,7 +515,7 @@ body.cmp-req-open { overflow: hidden; }
         </div>
         <div class="cmp-req-field">
           <div class="cmp-req-legend"><b>연락처</b><em>휴대폰 번호</em></div>
-          <input class="gate-input" id="cmpReqPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" />
+          <input class="gate-input" id="cmpReqPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="숫자만 입력" />
           <label class="consent gate-consent"><input type="checkbox" id="cmpReqConsent" />
             <span><b>(필수)</b> 상담 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>
         </div>
@@ -920,11 +920,11 @@ body.cmp-req-open { overflow: hidden; }
   }
   function phoneProblem(digits) {
     digits = digitsOf(digits);
-    if (!/^01[016789]/.test(digits)) { return '연락처를 정확히 입력해 주세요. (예: 010-0000-0000)'; }
+    if (!/^01[016789]/.test(digits)) { return '연락처를 정확히 입력해 주세요.'; }
     if (/^010/.test(digits)) {
-      return digits.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요. (예: 010-0000-0000)';
+      return digits.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요.';
     }
-    return (digits.length === 10 || digits.length === 11) ? '' : '연락처를 정확히 입력해 주세요. (예: 010-0000-0000)';
+    return (digits.length === 10 || digits.length === 11) ? '' : '연락처를 정확히 입력해 주세요.';
   }
   function apEvent(name, params) {
     try {
