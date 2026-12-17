@@ -701,3 +701,45 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 }
 
 .cmp-bar-sub { margin-top: 5px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ==========================================================================
+   2026-12-17 — 브랜드관 '한눈에 답' 3줄 + 2026 카페 양도양수 시세 리포트
+   ========================================================================== */
+.sx-quick-answer {
+  margin-top: 20px; padding: 15px 17px; border: 1px solid rgba(200, 164, 93, .45);
+  border-left: 4px solid var(--gold-deep); border-radius: 10px; background: #fff;
+  box-shadow: 0 8px 20px -18px rgba(15, 30, 54, .35);
+}
+.sx-quick-answer .sx-qa-title {
+  font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: var(--gold-deep);
+}
+.sx-quick-answer ul { margin-top: 8px; display: grid; gap: 6px; }
+.sx-quick-answer li {
+  position: relative; padding-left: 13px; font-size: 14px; line-height: 1.68;
+  color: var(--ink); word-break: keep-all;
+}
+.sx-quick-answer li::before {
+  content: ""; position: absolute; left: 0; top: .66em; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--gold-deep);
+}
+.sx-quick-answer b { color: var(--navy); font-weight: 700; }
+
+.rep-qa {
+  display: grid; gap: 1px; border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; background: var(--line);
+}
+.rep-qa-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 6px 18px; padding: 13px 16px; background: #fff;
+}
+.rep-qa-row dt {
+  flex: 0 1 auto; font-size: 12.5px; font-weight: 700; color: var(--muted);
+  letter-spacing: -0.01em;
+}
+.rep-qa-row dd {
+  flex: 1 1 260px; text-align: right; font-size: 14px; font-weight: 700;
+  color: var(--navy); line-height: 1.55; word-break: keep-all;
+}
+@media (max-width: 560px) {
+  .rep-qa-row dd { flex-basis: 100%; text-align: left; }
+}

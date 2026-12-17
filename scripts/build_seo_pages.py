@@ -39,7 +39,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-06"
+PAGE_UPDATED = "2026-12-17"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -90,7 +90,7 @@ PAGE_UPDATED = "2026-12-06"
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
-ASSET_VERSION = "2026121602"
+ASSET_VERSION = "2026121701"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -109,6 +109,46 @@ AREAS_DIR = SITE_DIR / "areas"
 SITEMAP_FILE = SITE_DIR / "sitemap.xml"
 INDEX_FILE = SITE_DIR / "index.html"
 LLMS_FILE = SITE_DIR / "llms.txt"
+LLMS_FULL_FILE = SITE_DIR / "llms-full.txt"
+MARKET_REPORT_FILE = SITE_DIR / "market-report.html"
+# 사이트맵 인덱스(sitemap.xml)가 가리키는 분할 사이트맵 — 한 파일 572개는 Bing 이 늦게 소화한다(2026-12-17).
+SITEMAP_STORES_FILE = SITE_DIR / "sitemap-stores.xml"
+SITEMAP_BRANDS_FILE = SITE_DIR / "sitemap-brands.xml"
+SITEMAP_HUBS_FILE = SITE_DIR / "sitemap-hubs.xml"
+
+# 공식 채널(Organization sameAs) — 블로그 3곳 · 유튜브 · 인스타그램 · 스레드.
+SAMEAS_URLS = [
+    "https://blog.naver.com/hyunyul89",
+    "https://blog.naver.com/kdh5117654",
+    "https://blog.naver.com/ggghhh132456",
+    "https://www.youtube.com/@apchangup",
+    "https://www.instagram.com/ap_artners/",
+    "https://www.threads.com/@ap_artners",
+]
+
+
+def organization_ld(with_context: bool = True) -> dict:
+    """Organization 구조화 데이터 — AI 검색이 '에이피파트너'를 같은 사업자로 알아보게 하는 신호.
+
+    2026-12-17: 같은 이름의 다른 회사로 소개되는 문제(네이버 AI 브리핑)를 줄이기 위해
+    공식 채널 sameAs 와 등록번호를 함께 적습니다. 자택 주소는 공개하지 않습니다.
+    """
+    org = {
+        "@type": "Organization",
+        "name": "에이피파트너",
+        "alternateName": "AP PARTNERS",
+        "url": f"{BASE_URL}/",
+        "logo": f"{BASE_URL}/assets/icon-512.png",
+        "telephone": PHONE,
+        "identifier": REGISTER_NO,
+        "founder": {"@type": "Person", "name": "김현율"},
+        "areaServed": {"@type": "Country", "name": "대한민국"},
+        "knowsAbout": ["프랜차이즈 양도양수", "프랜차이즈 창업", "카페 창업", "치킨 창업"],
+        "sameAs": list(SAMEAS_URLS),
+    }
+    if with_context:
+        return {"@context": "https://schema.org", **org}
+    return org
 
 # 브랜드 → 슬러그. 새 브랜드는 아래에 한 줄만 추가하면 됩니다.
 BRAND_SLUGS = {
@@ -1714,8 +1754,7 @@ def webpage_ld(canonical: str, name: str, description: str, as_of: str,
         "inLanguage": "ko-KR",
         "dateModified": as_of,
         "isPartOf": {"@type": "WebSite", "name": "에이피파트너", "url": f"{BASE_URL}/"},
-        "publisher": {"@type": "Organization", "name": "에이피파트너", "url": f"{BASE_URL}/",
-                      "telephone": PHONE},
+        "publisher": organization_ld(with_context=False),
     }
     if about_name:
         ld["about"] = {"@type": "Brand", "name": about_name}
@@ -1861,6 +1900,7 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../", inl
     </div>
     <div class="footer-links">
       <a href="{base}index.html">홈</a>
+      <a href="{base}market-report.html">2026 카페 시세 리포트</a>
       <a href="{base}compare.html">신규 vs 양도 계산기</a>
       <a href="{base}regions/index.html">지역별 보기</a>
       <a href="{base}brands/index.html">브랜드별 보기</a>
@@ -2244,6 +2284,40 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
         ],
     }
 
+    # 2026-12-17 AI 인용 포맷: 매장 상세에 Product/Offer(권리금 KRW · 갱신일 · 지역)를 추가합니다.
+    # 화면에 공개된 금액(권리금·월 매출·예상 순수익)만 구조화 데이터에 넣습니다.
+    prem_manwon = premium_of(L)
+    sales_won = (parse_manwon(sales["label"].replace("월 평균 ", "")) or 0) * 10000
+    profit_won = (parse_manwon(profit["label"].replace("월 약 ", "")) or 0) * 10000
+    props = []
+    if sales_won:
+        props.append({"@type": "PropertyValue", "name": "월 평균 매출", "value": str(sales_won),
+                      "unitText": "KRW"})
+    if profit_won:
+        props.append({"@type": "PropertyValue", "name": "예상 월 순수익", "value": str(profit_won),
+                      "unitText": "KRW"})
+    area_served = f"{L['region']} {L['district']}".strip()
+    ld_product = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": f"{brand} 양도양수 · {area} ({code})",
+        "url": canonical,
+        "category": "프랜차이즈 매장 양도양수",
+        "description": description,
+        "brand": {"@type": "Brand", "name": brand},
+        "offers": {
+            "@type": "Offer",
+            "url": canonical,
+            "price": str(prem_manwon * 10000),
+            "priceCurrency": "KRW",
+            "availability": "https://schema.org/InStock",
+            "areaServed": area_served,
+            "seller": {"@type": "Organization", "name": "에이피파트너", "url": f"{BASE_URL}/"},
+        },
+        "additionalProperty": props,
+        "dateModified": as_of,
+    }
+
     cost_rows = "".join(
         f"<div><dt>{esc(item['label'])}</dt><dd>{esc(item['value'])}</dd></div>"
         for item in cost.get("items", [])
@@ -2271,7 +2345,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
             '<a href="../stores/index.html">전체 점포 색인 →</a></p>'
         )
 
-    html_out = page_head(title, description, keywords, canonical, ld)
+    html_out = page_head(title, description, keywords, canonical, [ld, ld_product])
     html_out += crumbs([
         ("홈", "../index.html"),
         ("브랜드별 보기", "../brands/index.html"),
@@ -3010,6 +3084,19 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     compare_block = f'<p class="sx-more">브랜드 비교: {compare_html}</p>' if compare_html else ""
 
     ld_web = webpage_ld(canonical, f"{brand} 양도양수 시세·창업비용", description, as_of, about_name=brand)
+    # 2026-12-17 AI 인용 포맷 — 브랜드관 최상단 '한눈에 답' 3줄(문장형 요약).
+    no_prem_qa = (f" (무권리 매장 {st['no_premium_n']}곳은 0원으로 포함)" if st["no_premium_n"] else "")
+    qa_html = (
+        '<div class="sx-quick-answer" aria-label="한눈에 답">'
+        '<p class="sx-qa-title">한눈에 답</p>'
+        '<ul>'
+        f'<li><b>{esc(brand)}</b>는 에이피파트너가 현장 실사를 마치고 공개한 매장이 <b>{n}곳</b>입니다.</li>'
+        f'<li>권리금 중앙값은 <b>{esc(fmt_manwon(st["prem_med"]))}</b>, '
+        f'권리금 범위는 <b>{esc(prem_range(st))}</b>입니다{no_prem_qa}.</li>'
+        f'<li>예상 순수익 중앙값은 <b>월 약 {esc(fmt_manwon(st["profit_med"]))}</b>이고, '
+        f'회수 기간은 <b>{esc(payback_label(st["prem_med"], st["profit_med"]))}</b>입니다 ({esc(as_of)} 기준).</li>'
+        '</ul></div>'
+    )
     html_out = page_head(title, description, keywords, canonical, [ld_web, ld, ld_faq, ld_crumb], rss_link=True)
     html_out += crumbs([("홈", "../index.html"), ("브랜드별 보기", "index.html"), (f"{brand} 양도양수", None)])
     html_out += f"""
@@ -3019,6 +3106,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
       <p class="eyebrow light"><span class="eyebrow-line"></span>BRAND · {esc(brand)}</p>
       <h1>{esc(brand)} 양도양수 창업<br /><em>2026 권리금·월매출·순수익 비교 · 실사 매장 {n}곳</em></h1>
       {vat}
+      {qa_html}
       {trust_strip_html(total or n, as_of)}
       <div class="sx-tags">
         <span>{esc(', '.join(categories))}</span>
@@ -4903,6 +4991,344 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
     return html_out
 
 
+# ---------------------------------------------------------------- 2026 카페 양도양수 시세 리포트
+# 2026-12-17 신설 — AI 검색이 인용하는 '한 페이지에 응집된 숫자 덩어리'.
+# 공개 listings.json 334곳 + 공정거래위원회 정보공개서 확인값만으로 계산합니다.
+# 보증금·면적·층수·동명·지점명·점주 연락처는 쓰지 않습니다.
+REPORT_PATH = "/market-report.html"
+
+
+def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str, total: int) -> str:
+    listings = [L for items in groups.values() for L in items]
+    st = brand_stats(listings)
+    cafe_items = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    cs = brand_stats(cafe_items)
+    prem_med = st["prem_med"]
+    profit_med = st["profit_med"]
+    overall_months = payback_label(prem_med, profit_med)
+    cafe_months = payback_label(cs["prem_med"], cs["profit_med"])
+
+    top = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:15]
+    top_stats = [(brand, items, brand_stats(items)) for brand, items in top]
+    top1_brand, top1_items, top1_st = top_stats[0]
+
+    region_rows_data = [(rg["region"], rg, hub_stats(rg["items"])) for rg in rgs]
+    big_regions = [(name, rst) for name, _rg, rst in region_rows_data if rst["n"] >= 5] or [
+        (name, rst) for name, _rg, rst in region_rows_data]
+    cheap_region = min(big_regions, key=lambda kv: kv[1]["prem_med"])
+    high_region = max(big_regions, key=lambda kv: kv[1]["prem_med"])
+
+    ftc_rows = []
+    for brand, items in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        d = FTC_DATA.get(brand)
+        if not d:
+            continue
+        bst = brand_stats(items)
+        cost_man = _manwon_from_thousand(d[7])
+        ftc_rows.append(
+            f'<tr><th scope="row"><a href="brands/{esc(slug_for(brand))}.html">{esc(brand)}</a></th>'
+            f'<td data-label="신규 창업비용 (정보공개서)">{esc(fmt_manwon(cost_man))}</td>'
+            f'<td data-label="공개 매장">{bst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td>'
+            f'<td data-label="양도 회수 기간">{esc(payback_label(bst["prem_med"], bst["profit_med"]))}</td></tr>'
+        )
+
+    brand_rows = "".join(
+        f'<tr><th scope="row"><a href="brands/{esc(slug_for(brand))}.html">{esc(brand)}</a></th>'
+        f'<td data-label="공개 매장">{bst["n"]}곳</td>'
+        f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+        f'<td data-label="권리금 범위">{esc(prem_range(bst))}</td>'
+        f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td>'
+        f'<td data-label="회수 기간">{esc(payback_label(bst["prem_med"], bst["profit_med"]))}</td></tr>'
+        for brand, _items, bst in top_stats
+    )
+
+    region_rows = "".join(
+        f'<tr><th scope="row"><a href="regions/{esc(rg["slug"])}.html">{esc(name)}</a></th>'
+        f'<td data-label="공개 매장">{rst["n"]}곳</td>'
+        f'<td data-label="권리금 중앙값">{esc(fmt_manwon(rst["prem_med"]))}</td>'
+        f'<td data-label="권리금 범위">{esc(prem_range(rst))}</td>'
+        f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(rst["profit_med"]))}</td></tr>'
+        for name, rg, rst in region_rows_data
+    )
+
+    # 공정거래위원회 정보공개서 신규 창업비용 (대표 브랜드 4곳 — 표③과 같은 값)
+    ftc_examples = []
+    for brand in ("메가커피", "컴포즈커피", "투썸플레이스", "파리바게뜨"):
+        d = FTC_DATA.get(brand)
+        if d and brand in groups:
+            bst = brand_stats(groups[brand])
+            ftc_examples.append((brand, _manwon_from_thousand(d[7]), bst))
+    ftc_phrase = ", ".join(
+        f"{brand} 신규 창업비용 {fmt_manwon(cost)}·권리금 중앙값 {fmt_manwon(bst['prem_med'])}"
+        for brand, cost, bst in ftc_examples
+    )
+
+    no_prem_phrase = f"무권리(0원) 매장 {st['no_premium_n']}곳이 포함돼 있습니다." if st["no_premium_n"] else ""
+    cafe_no_prem = f"무권리 매장 {cs['no_premium_n']}곳 포함" if cs["no_premium_n"] else ""
+
+    qa_rows = [
+        ("카페·디저트 권리금 중앙값", f"{fmt_manwon(cs['prem_med'])} · 공개 {cs['n']}곳 기준 · 범위 {prem_range(cs)}"),
+        ("전체 양도양수 권리금 중앙값", f"{fmt_manwon(prem_med)} · 공개 {total}곳 기준 · 범위 {prem_range(st)}"),
+        ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(profit_med)} · 카페·디저트 {fmt_manwon(cs['profit_med'])}"),
+        ("권리금 회수 기간", f"전체 {overall_months} · 카페·디저트 {cafe_months} (권리금 중앙값 ÷ 예상 월 순수익 중앙값)"),
+        ("매장이 가장 많은 브랜드", f"{top1_brand} {top1_st['n']}곳 · 권리금 중앙값 {fmt_manwon(top1_st['prem_med'])} · 회수 기간 {payback_label(top1_st['prem_med'], top1_st['profit_med'])}"),
+        ("지역별 권리금 중앙값 (5곳 이상)", f"가장 낮은 곳 {cheap_region[0]} {fmt_manwon(cheap_region[1]['prem_med'])} · 가장 높은 곳 {high_region[0]} {fmt_manwon(high_region[1]['prem_med'])}"),
+    ]
+    qa_html = "".join(
+        f'<div class="rep-qa-row"><dt>{esc(label)}</dt><dd>{esc(value)}</dd></div>'
+        for label, value in qa_rows
+    )
+
+    faqs = [
+        ("카페 양도양수 권리금은 얼마인가요?",
+         f"에이피파트너가 현장 실사를 마치고 공개한 2026년 {data_date} 기준 매장 {total}곳의 권리금 중앙값은 {fmt_manwon(prem_med)}입니다. "
+         f"이 가운데 카페·디저트 매장 {cs['n']}곳만 모으면 권리금 중앙값은 {fmt_manwon(cs['prem_med'])}, 범위는 {prem_range(cs)}입니다. "
+         f"전체 범위는 {prem_range(st)}이며 {no_prem_phrase} "
+         "브랜드마다 다르므로 표①의 브랜드별 중앙값을 함께 보는 것이 좋습니다."),
+        ("권리금 회수 기간은 얼마나 걸리나요?",
+         f"전체 {total}곳의 권리금 중앙값({fmt_manwon(prem_med)})을 예상 월 순수익 중앙값(월 약 {fmt_manwon(profit_med)})으로 나눈 회수 기간은 {overall_months}입니다. "
+         f"카페·디저트 {cs['n']}곳은 권리금 중앙값 {fmt_manwon(cs['prem_med'])}, 예상 월 순수익 중앙값 월 약 {fmt_manwon(cs['profit_med'])}으로 {cafe_months}입니다. "
+         "브랜드별 회수 기간은 표①에 있으며, 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 반영되지 않았을 수 있습니다."),
+        ("신규 창업과 양도양수는 뭐가 다른가요?",
+         f"신규 창업은 공정거래위원회 정보공개서에 적힌 창업비용 합계를 내고 매출이 0에서 시작합니다({ftc_phrase}). "
+         "양도양수는 권리금을 내고 기존 매출과 시설을 넘겨 받습니다. "
+         "정보공개서의 창업비용에는 점포 임차 조건과 권리금이 들어 있지 않고, 신규 창업은 매출이 자리 잡는 안정화 기간 3~6개월이 더 걸립니다. "
+         "두 금액은 담는 항목이 달라 그대로 빼서 비교할 수 없습니다."),
+        ("지역별로 어디가 싼가요?",
+         f"공개 매장이 5곳 이상인 지역 기준으로는 {cheap_region[0]}의 권리금 중앙값이 {fmt_manwon(cheap_region[1]['prem_med'])}으로 가장 낮고, "
+         f"{high_region[0]}이 {fmt_manwon(high_region[1]['prem_med'])}으로 가장 높습니다. "
+         + ", ".join(
+             f"{name} {fmt_manwon(rst['prem_med'])}({rst['n']}곳)"
+             for name, _rg, rst in region_rows_data if name in ("서울", "경기", "인천")
+         )
+         + "입니다. 1~2곳만 있는 지역은 그 매장 한 곳의 값이라 다른 지역과 비교하기 어렵습니다."),
+        ("지금이 카페를 인수할 때인가요?",
+         "시세 숫자만으로는 판단할 수 없습니다. "
+         f"공개된 {total}곳 가운데 서울 {next((rst['n'] for name, _rg, rst in region_rows_data if name == '서울'), 0)}곳, 경기 {next((rst['n'] for name, _rg, rst in region_rows_data if name == '경기'), 0)}곳, 인천 {next((rst['n'] for name, _rg, rst in region_rows_data if name == '인천'), 0)}곳으로 수도권에 집중돼 있고, "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(profit_med)}입니다. "
+         "후보 매장의 최근 12개월 포스 매출 자료, 점포 임차 조건, 본사 가맹 승계 조건을 확인하고 회수 기간을 계산한 뒤 결정하는 것이 안전합니다."),
+        ("실사는 어떻게 하나요?",
+         "에이피파트너는 조건 상담 → 후보 압축 → 현장 실사·포스 자료 대조 → 본사 가맹 승계·계약 순으로 진행합니다. "
+         "공개 페이지에는 권리금·월 매출·예상 순수익만 싣고, 지점명·상세 위치·항목별 지출은 점주 보호를 위해 상담에서 안내합니다. "
+         "매출은 점주가 제시한 자료를 기준으로 정리하고, 포스 결제 내역·카드사 정산 내역과의 대조는 상담과 현장 실사에서 함께 합니다."),
+    ]
+    faq_html = "".join(
+        f'<div class="sx-faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs
+    )
+
+    canonical = f"{BASE_URL}{REPORT_PATH}"
+    title = f"2026 카페 양도양수 시세 리포트 — 실사 {total}곳 권리금·회수 기간 비교 | 에이피파트너"
+    description = (
+        f"2026 카페 양도양수 시세 리포트. 에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳의 "
+        f"권리금 중앙값 {fmt_manwon(prem_med)}, 카페·디저트 권리금 중앙값 {fmt_manwon(cs['prem_med'])}, "
+        f"예상 월 순수익 중앙값 월 약 {fmt_manwon(profit_med)}, 회수 기간 {overall_months}. "
+        "공정거래위원회 정보공개서 신규 창업비용과 브랜드별·지역별 양도양수 시세를 비교합니다."
+    )
+    keywords = ",".join([
+        "2026 카페 양도양수 시세", "카페 양도양수 권리금", "카페 창업비용", "카페 인수 시세",
+        "프랜차이즈 양도양수 시세", "메가커피 양도양수", "컴포즈커피 양도양수", "투썸플레이스 양도양수",
+        "카페 권리금 중앙값", "카페 회수 기간", "정보공개서 창업비용", "양도양수 시세 리포트",
+    ])
+
+    ld_dataset = {
+        "@context": "https://schema.org",
+        "@type": "Dataset",
+        "name": "2026 카페 양도양수 시세 리포트",
+        "description": description,
+        "url": canonical,
+        "inLanguage": "ko-KR",
+        "datePublished": as_of,
+        "dateModified": as_of,
+        "temporalCoverage": f"{data_date}/{as_of}",
+        "spatialCoverage": {"@type": "Place", "name": "대한민국"},
+        "creator": organization_ld(with_context=False),
+        "publisher": organization_ld(with_context=False),
+        "isAccessibleForFree": True,
+        "license": f"{canonical}#cite",
+        "keywords": ["카페 양도양수", "권리금", "창업비용", "회수 기간", "프랜차이즈 양도양수"],
+        "variableMeasured": [
+            {"@type": "PropertyValue", "name": "공개 실사 매장 수", "value": total, "unitText": "곳"},
+            {"@type": "PropertyValue", "name": "권리금 중앙값", "value": prem_med, "unitText": "만 원"},
+            {"@type": "PropertyValue", "name": "예상 월 순수익 중앙값", "value": profit_med, "unitText": "만 원"},
+            {"@type": "PropertyValue", "name": "카페·디저트 권리금 중앙값", "value": cs["prem_med"], "unitText": "만 원"},
+        ],
+        "distribution": [{
+            "@type": "DataDownload",
+            "encodingFormat": "application/json",
+            "contentUrl": f"{BASE_URL}/data/listings.json",
+        }],
+    }
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    ld_web = webpage_ld(canonical, "2026 카페 양도양수 시세 리포트", description, as_of, page_type="WebPage")
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "2026 카페 양도양수 시세 리포트", "item": canonical},
+        ],
+    }
+
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_dataset, ld_faq, ld_crumb],
+                         base="", rss_link=True)
+    html_out += crumbs([("홈", "index.html"), ("2026 카페 양도양수 시세 리포트", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>MARKET REPORT · 2026</p>
+      <h1>2026 카페 양도양수 시세 리포트<br /><em>실사 {total}곳 기준 권리금·회수 기간</em></h1>
+      <p class="sx-lead">{esc(as_of)} 기준, 에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳의 권리금 중앙값은 {esc(fmt_manwon(prem_med))}이고, 카페·디저트 매장 {cs['n']}곳만 모으면 {esc(fmt_manwon(cs['prem_med']))}입니다. 예상 월 순수익 중앙값은 월 약 {esc(fmt_manwon(profit_med))}, 권리금 중앙값 기준 회수 기간은 {esc(overall_months)}입니다.</p>
+      <div class="sx-tags">
+        <span>공개 실사 매장 {total}곳</span>
+        <span>카페·디저트 {cs['n']}곳</span>
+        <span>공정위 정보공개서 대조</span>
+        <span>매물 {esc(data_date)} 기준</span>
+      </div>
+      {trust_strip_html(total, as_of)}
+      <div class="sx-facts">
+        <div class="sx-fact"><span>공개 실사 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값 (전체)</span><b>{esc(fmt_manwon(prem_med))}</b></div>
+        <div class="sx-fact"><span>권리금 중앙값 (카페·디저트)</span><b>{esc(fmt_manwon(cs['prem_med']))}</b></div>
+        <div class="sx-fact"><span>권리금 범위 (전체)</span><b>{esc(prem_range(st))}</b></div>
+        <div class="sx-fact"><span>예상 월 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(profit_med))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (권리금 중앙값 기준)</span><b>{esc(overall_months)}</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="qaTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">QUICK ANSWER</p>
+        <h2 id="qaTitle">한눈에 답</h2>
+        <p class="cmp-lead">질문 하나에 숫자 하나로 답합니다. 모든 금액은 에이피파트너 공개 실사 매물 {total}곳(매물 {esc(data_date)} 기준)과 공정거래위원회 정보공개서 확인값만으로 계산했습니다.</p>
+      </header>
+      <dl class="rep-qa">{qa_html}</dl>
+      <p class="cmp-note">중앙값은 공개 매장을 금액 순으로 놓았을 때 가운데 값이고, 무권리 매장은 0원으로 포함했습니다. 범위는 권리금이 있는 매장의 가장 낮은 값과 가장 높은 값입니다. 본사 로열티·가맹비처럼 점주 자료에 없는 비용은 순수익에 반영되지 않았을 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec is-alt" aria-labelledby="brandTableTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">TABLE 1 · BRAND</p>
+        <h2 id="brandTableTitle">브랜드별 양도양수 시세 — 매장이 많은 15개 브랜드</h2>
+        <p class="cmp-lead">현장 실사를 마치고 공개한 매장이 많은 순서입니다. 브랜드 이름을 누르면 그 브랜드의 전체 매장과 상세 시세를 볼 수 있습니다.</p>
+      </header>
+      <div class="sx-compare-wrap">
+        <table class="sx-compare sx-hub-table">
+          <caption>2026 카페 양도양수 시세 리포트 · 브랜드별 권리금 중앙값·범위·예상 순수익 ({esc(as_of)} 기준)</caption>
+          <thead><tr><th scope="col">브랜드</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th><th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>
+          <tbody>{brand_rows}</tbody>
+        </table>
+      </div>
+      <p class="cmp-note">회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값을 올림한 값입니다. 중앙값에는 무권리(0원) 매장도 포함되어 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="regionTableTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">TABLE 2 · REGION</p>
+        <h2 id="regionTableTitle">지역별 양도양수 시세 — 시·도 {len(region_rows_data)}곳</h2>
+        <p class="cmp-lead">시·도별 공개 매장 수와 권리금 중앙값·범위, 예상 순수익 중앙값입니다. 지역 이름을 누르면 구·시별 시세와 매장 목록을 볼 수 있습니다.</p>
+      </header>
+      <div class="sx-compare-wrap">
+        <table class="sx-compare sx-hub-table">
+          <caption>2026 카페 양도양수 시세 리포트 · 지역별 권리금 중앙값 ({esc(as_of)} 기준)</caption>
+          <thead><tr><th scope="col">지역</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th><th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th></tr></thead>
+          <tbody>{region_rows}</tbody>
+        </table>
+      </div>
+      <p class="cmp-note">매장이 1~2곳뿐인 지역은 그 매장의 값이 그대로 중앙값이 되어 다른 지역과 바로 비교하기 어렵습니다.</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec is-alt" aria-labelledby="ftcTableTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">TABLE 3 · NEW VS TAKE-OVER</p>
+        <h2 id="ftcTableTitle">신규 창업비용 vs 양도양수 권리금 — 정보공개서 대조</h2>
+        <p class="cmp-lead">공정거래위원회 정보공개서에 적힌 신규 창업비용 합계와, 같은 브랜드의 공개 매장 권리금 중앙값을 나란히 놓았습니다. 양쪽 금액은 담는 항목이 달라 그대로 빼서 비교할 수 없습니다.</p>
+      </header>
+      <div class="sx-compare-wrap">
+        <table class="sx-compare sx-hub-table">
+          <caption>신규 창업은 공정거래위원회 정보공개서({esc(FTC_CHECKED)} 확인), 양도양수는 에이피파트너 공개 매장 기준</caption>
+          <thead><tr><th scope="col">브랜드</th><th scope="col">신규 창업비용<br />정보공개서</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th><th scope="col">예상 순수익 중앙값</th><th scope="col">양도 회수 기간</th></tr></thead>
+          <tbody>{''.join(ftc_rows)}</tbody>
+        </table>
+      </div>
+      <p class="cmp-note">정보공개서 창업비용 합계에는 가맹금·교육비·기타 비용(인테리어 등)이 들어 있고, 점포 임차 조건과 권리금은 들어 있지 않습니다. 정보공개서 확인일은 {esc(FTC_CHECKED)}, 매물 수치는 {esc(data_date)} 기준입니다.</p>
+    </div>
+  </section>
+
+  <section class="cmp-sec" aria-labelledby="reportCtaTitle">
+    <div class="wrap">
+      <div class="cmp-cta">
+        <p class="cmp-cta-kicker">무료 · 상담 없이 숫자 먼저</p>
+        <h3 id="reportCtaTitle">내 예산과 목표 수익으로 <em>회수 기간</em>을 계산해 보세요</h3>
+        <p class="cmp-cta-sub">브랜드·예산·목표 월 순수익을 고르면 신규 창업과 양도양수의 회수 기간이 나란히 바뀌고, 예산에 맞는 공개 매장을 보여 드립니다. 원하는 매장의 임대 조건과 항목별 지출은 내역서 요청으로 받아볼 수 있습니다.</p>
+        <div class="cmp-cta-actions">
+          <a class="btn btn-gold btn-lg" href="compare.html">신규 vs 양도 회수 기간 계산기</a>
+          <a class="btn btn-outline-navy btn-lg" href="index.html#concierge">내 조건으로 내역서 요청</a>
+          <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+        </div>
+        <p class="cmp-cta-foot">내역서와 상담 모두 무료 · 남긴 번호는 상담 목적으로만 사용합니다</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cmp-sec is-alt" aria-labelledby="faqTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">FAQ</p>
+        <h2 id="faqTitle">자주 묻는 질문 6</h2>
+      </header>
+      <div class="sx-faq">{faq_html}</div>
+    </div>
+  </section>
+
+  <section class="cmp-sec" id="cite" aria-labelledby="citeTitle">
+    <div class="wrap">
+      <header class="cmp-head">
+        <p class="sx-sise-eyebrow">SOURCE · CITE</p>
+        <h2 id="citeTitle">출처와 인용 안내</h2>
+      </header>
+      <p class="sx-para">출처: 에이피파트너 실사 매장 {total}곳 + 공정거래위원회 정보공개서 ({esc(as_of)} 기준). 인용 시 출처를 밝혀 주세요.</p>
+      <ul class="sx-basis">
+        <li><b>매물 수치</b><span>에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳의 권리금·월 매출·예상 순수익입니다. 매물 목록 갱신일은 {esc(data_date)}입니다.</span></li>
+        <li><b>신규 창업비용</b><span>공정거래위원회 가맹사업정보제공시스템의 정보공개서 원문을 {esc(FTC_CHECKED)}에 확인한 값입니다. 점포 임차 조건과 권리금은 들어 있지 않습니다.</span></li>
+        <li><b>공개하지 않는 정보</b><span>지점명·상세 위치·점주 연락처·항목별 지출은 점주 보호를 위해 공개하지 않고 상담에서 안내합니다.</span></li>
+        <li><b>인용 방법</b><span>이 페이지 주소 {esc(canonical)} 와 기준일을 함께 밝혀 주시면 됩니다.</span></li>
+      </ul>
+      <div class="cmp-foot">
+        <a class="btn btn-navy" href="compare.html">비교 계산기</a>
+        <a class="btn btn-outline-navy" href="brands/index.html">브랜드별 보기</a>
+        <a class="btn btn-outline-navy" href="regions/index.html">지역별 보기</a>
+        <a class="btn btn-outline-navy" href="stores/index.html">전체 점포 색인</a>
+      </div>
+    </div>
+  </section>
+</main>
+"""
+    html_out += page_foot(brand_links_for_foot(groups), base="")
+    return html_out
+
+
+def brand_links_for_foot(groups: dict) -> list:
+    return [(b, slug_for(b)) for b in groups] + [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
+
+
 def build_brand_index(brand_links: list, groups: dict) -> str:
     guide_links = [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
     sold_out = SOLD_OUT_BRANDS
@@ -5829,7 +6255,7 @@ def area_store_table_html(label: str, brand: str, items: list) -> str:
 
 
 def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: str,
-                    total: int) -> str:
+                    total: int, robots: str = "index,follow") -> str:
     region, unit, brand, items = ag["region"], ag["unit"], ag["brand"], ag["items"]
     label, slug = ag["label"], ag["slug"]
     st = area_stats(items)
@@ -5949,7 +6375,7 @@ def build_area_page(ag: dict, areas: list, rgs: list, brand_links: list, as_of: 
     )
 
     ld_web = webpage_ld(canonical, f"{label} {brand} 양도양수 매물", description, as_of, about_name=brand)
-    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_item, ld_faq, ld_crumb], rss_link=True)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_item, ld_faq, ld_crumb], rss_link=True, robots=robots)
     html_out += crumbs(crumb_links)
     html_out += f"""
 <main id="main">
@@ -6095,32 +6521,44 @@ def build_area_index(areas: list, brand_links: list, rgs: list, as_of: str, tota
 
 
 # ---------------------------------------------------------------- sitemap
-def sitemap_urls(groups: dict, rgs: list, areas: list | None = None) -> list:
-    urls = [f"{BASE_URL}/"]
-    urls.append(f"{BASE_URL}/compare.html")
-    urls.append(f"{BASE_URL}/brands/index.html")
-    for brand in groups:
-        urls.append(f"{BASE_URL}/brands/{slug_for(brand)}.html")
-    for B in GUIDE_BRANDS:
-        urls.append(f"{BASE_URL}/brands/{B['slug']}.html")
-    for a, b in compare_pairs(groups):
-        urls.append(f"{BASE_URL}/brands/{compare_slug(a, b)}.html")
-    urls.append(f"{BASE_URL}/regions/index.html")
+def sitemap_url_sets(groups: dict, rgs: list, areas: list | None = None) -> dict:
+    """분할 사이트맵 3종(2026-12-17) — 허브 / 브랜드 / 점포.
+
+    한 파일에 572개 URL 을 넣으면 Bing 이 늦게 소화하므로 주제별로 나눕니다.
+    공개 점포 0~1곳인 얇은 지역+브랜드 페이지는 noindex 이므로 사이트맵에서 뺍니다.
+    """
+    hubs = [f"{BASE_URL}/", f"{BASE_URL}/market-report.html", f"{BASE_URL}/compare.html",
+            f"{BASE_URL}/regions/index.html"]
     for rg in rgs:
-        urls.append(f"{BASE_URL}/regions/{rg['slug']}.html")
+        hubs.append(f"{BASE_URL}/regions/{rg['slug']}.html")
         for du in rg["units"]:
             if du["unit"] == rg["region"]:
                 continue
-            urls.append(f"{BASE_URL}/regions/{du['slug']}.html")
+            hubs.append(f"{BASE_URL}/regions/{du['slug']}.html")
     if areas:
-        urls.append(f"{BASE_URL}/areas/index.html")
+        hubs.append(f"{BASE_URL}/areas/index.html")
         for a in areas:
-            urls.append(f"{BASE_URL}/areas/{a['slug']}.html")
-    urls.append(f"{BASE_URL}/stores/index.html")
+            if len(a["items"]) >= AREA_MIN_STORES:
+                hubs.append(f"{BASE_URL}/areas/{a['slug']}.html")
+
+    brands = [f"{BASE_URL}/brands/index.html"]
+    for brand in groups:
+        brands.append(f"{BASE_URL}/brands/{slug_for(brand)}.html")
+    for B in GUIDE_BRANDS:
+        brands.append(f"{BASE_URL}/brands/{B['slug']}.html")
+    for a, b in compare_pairs(groups):
+        brands.append(f"{BASE_URL}/brands/{compare_slug(a, b)}.html")
+
+    stores = [f"{BASE_URL}/stores/index.html"]
     for items in groups.values():
         for L in items:
-            urls.append(f"{BASE_URL}/stores/{L['id'].lower()}.html")
-    return urls
+            stores.append(f"{BASE_URL}/stores/{L['id'].lower()}.html")
+    return {"hubs": hubs, "brands": brands, "stores": stores}
+
+
+def sitemap_urls(groups: dict, rgs: list, areas: list | None = None) -> list:
+    sets = sitemap_url_sets(groups, rgs, areas)
+    return sets["hubs"] + sets["brands"] + sets["stores"]
 
 
 # ---------------------------------------------------------------- 페이지별 날짜 원장
@@ -6238,58 +6676,102 @@ def hub_date_floors(groups: dict, rgs: list, areas: list, store_dates: dict) -> 
     for a in areas:
         floors[f"areas/{a['slug']}.html"] = latest(a["items"])
     global_latest = latest([L for items in groups.values() for L in items])
-    for rel in ("stores/index.html", "brands/index.html", "regions/index.html", "areas/index.html"):
+    for rel in ("stores/index.html", "brands/index.html", "regions/index.html", "areas/index.html",
+                "market-report.html"):
         floors[rel] = global_latest
     return floors
 
 
-def load_sitemap_lastmods() -> dict:
-    """지금 배포된 sitemap.xml 의 URL별 lastmod. 실제로 바뀐 페이지만 날짜를 올리기 위해 읽습니다."""
-    if not SITEMAP_FILE.exists():
-        return {}
-    text = SITEMAP_FILE.read_text(encoding="utf-8")
+def _parse_urlset_lastmods(text: str) -> dict:
     return {
         loc.strip(): last.strip()
         for loc, last in re.findall(r"<loc>(.*?)</loc>\s*<lastmod>(.*?)</lastmod>", text, re.S)
     }
 
 
+def load_sitemap_lastmods() -> dict:
+    """지금 배포된 사이트맵(인덱스 + 분할)의 URL별 lastmod.
+
+    실제로 바뀐 페이지만 날짜를 올리기 위해 읽습니다. 2026-12-17 부터 sitemap.xml 은
+    사이트맵 인덱스이므로, 안에 든 분할 사이트맵(sitemap-*.xml)까지 읽어 합칩니다.
+    (예전 단일 urlset 형식도 그대로 읽습니다.)
+    """
+    if not SITEMAP_FILE.exists():
+        return {}
+    text = SITEMAP_FILE.read_text(encoding="utf-8")
+    if "<sitemapindex" not in text:
+        return _parse_urlset_lastmods(text)
+    out: dict[str, str] = {}
+    for loc in re.findall(r"<loc>(.*?)</loc>", text):
+        loc = loc.strip()
+        if not loc.endswith(".xml"):
+            continue
+        child = SITE_DIR / loc.rsplit("/", 1)[-1]
+        if child.exists():
+            out.update(_parse_urlset_lastmods(child.read_text(encoding="utf-8")))
+    return out
+
+
+def _sitemap_priority(url: str, region_hub_urls: set) -> str:
+    if url == f"{BASE_URL}/":
+        return "1.0"
+    if url in (f"{BASE_URL}/compare.html", f"{BASE_URL}/market-report.html"):
+        return "0.9"
+    if url in region_hub_urls:
+        return "0.9"
+    if url == f"{BASE_URL}/regions/index.html":
+        return "0.8"
+    if "/regions/" in url:
+        return "0.6"
+    if "/areas/" in url:
+        return "0.7"
+    if "/brands/" in url:
+        return "0.8"
+    return "0.7"
+
+
+def build_sitemaps(rgs: list, groups: dict, lastmod_by_url: dict, fallback_date: str,
+                   areas: list | None = None) -> dict:
+    """사이트맵 인덱스(sitemap.xml) + 분할 사이트맵 3종 — {Path: xml}."""
+    sets = sitemap_url_sets(groups, rgs, areas)
+    child_files = {"hubs": SITEMAP_HUBS_FILE, "brands": SITEMAP_BRANDS_FILE, "stores": SITEMAP_STORES_FILE}
+    region_hub_urls = {f"{BASE_URL}/regions/{rg['slug']}.html" for rg in rgs}
+    outputs: dict = {}
+    index_lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                   '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for key in ("hubs", "brands", "stores"):
+        urls = sets[key]
+        lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        child_lastmods = []
+        for url in urls:
+            lastmod = lastmod_by_url.get(url) or fallback_date
+            child_lastmods.append(lastmod)
+            lines += [
+                "  <url>",
+                f"    <loc>{esc(url)}</loc>",
+                f"    <lastmod>{esc(lastmod)}</lastmod>",
+                "    <changefreq>weekly</changefreq>",
+                f"    <priority>{_sitemap_priority(url, region_hub_urls)}</priority>",
+                "  </url>",
+            ]
+        lines.append("</urlset>")
+        outputs[child_files[key]] = "\n".join(lines) + "\n"
+        index_lines += [
+            "  <sitemap>",
+            f"    <loc>{esc(BASE_URL)}/{child_files[key].name}</loc>",
+            f"    <lastmod>{esc(max(child_lastmods) if child_lastmods else fallback_date)}</lastmod>",
+            "  </sitemap>",
+        ]
+    index_lines.append("</sitemapindex>")
+    outputs[SITEMAP_FILE] = "\n".join(index_lines) + "\n"
+    return outputs
+
+
 def build_sitemap(rgs: list, groups: dict, lastmod_by_url: dict, fallback_date: str,
                   areas: list | None = None) -> str:
-    urls = sitemap_urls(groups, rgs, areas)
-    region_hub_urls = {f"{BASE_URL}/regions/{rg['slug']}.html" for rg in rgs}
-
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for url in urls:
-        if url == f"{BASE_URL}/":
-            priority = "1.0"
-        elif url == f"{BASE_URL}/compare.html":
-            priority = "0.9"
-        elif url in region_hub_urls:
-            priority = "0.9"
-        elif url == f"{BASE_URL}/regions/index.html":
-            priority = "0.8"
-        elif "/regions/" in url:
-            priority = "0.6"
-        elif "/areas/" in url:
-            priority = "0.7"
-        elif "/brands/" in url:
-            priority = "0.8"
-        else:
-            priority = "0.7"
-        changefreq = "weekly"
-        lastmod = lastmod_by_url.get(url) or fallback_date
-        lines += [
-            "  <url>",
-            f"    <loc>{esc(url)}</loc>",
-            f"    <lastmod>{esc(lastmod)}</lastmod>",
-            f"    <changefreq>{changefreq}</changefreq>",
-            f"    <priority>{priority}</priority>",
-            "  </url>",
-        ]
-    lines.append("</urlset>")
-    return "\n".join(lines) + "\n"
+    """호환용 — 사이트맵 인덱스 본문만 돌려줍니다."""
+    return build_sitemaps(rgs, groups, lastmod_by_url, fallback_date, areas)[SITEMAP_FILE]
 
 
 # ---------------------------------------------------------------- rss feed
@@ -6667,16 +7149,19 @@ def update_index_listing_count(total: int) -> bool:
 
 
 # ---------------------------------------------------------------- llms.txt
-def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
-                   data_version: str = "", areas: list | None = None) -> str:
-    """AI 검색·요약 도구가 읽기 좋은 사이트 안내(llms.txt).
+def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list,
+                        data_version: str = "", areas: list | None = None) -> str:
+    """사이트 전체 목록(llms-full.txt) — 모든 공개 점포·브랜드·지역·비교 페이지를 담은 전문.
 
-    공개된 값(비용 구성·월 매출·예상 순수익·지역·규모)만 쑬고,
+    2026-12-17 llms.txt(20KB 이하 핵심 요약)와 분리했습니다. 예전 llms.txt 와 같은 내용입니다.
+    공개된 값(비용 구성·월 매출·예상 순수익·지역·규모)만 쓸고,
     항목별 지출과 지점명·상세 위치는 쓰지 않습니다.
     """
     total = len(listings)
     out = [
-        "# 에이피파트너 (AP PARTNERS)",
+        "# 에이피파트너 (AP PARTNERS) — 전체 목록 (llms-full)",
+        "",
+        "> 핵심 요약은 https://apchangup.com/llms.txt 에 있습니다. 이 문서는 공개 점포 전체 목록입니다.",
         "",
         "> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. "
         f"현장 실사를 마친 공개 점포 {total}곳의 초기 인수 비용·월 매출·예상 순수익과, "
@@ -6902,6 +7387,133 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
     return "\n".join(out)
 
 
+def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
+                   data_version: str = "", areas: list | None = None) -> str:
+    """AI 검색용 핵심 요약(llms.txt) — 20KB 이하.
+
+    2026-12-17: 187KB 전에 전체 목록(점포 334건 · 지역+브랜드 94건)을 그대로 실어
+    AI 클라이언트가 앞부분만 읽고 자를 위험이 커서, 핵심 요약 + 브랜드·지역 시세표만 남겼습니다.
+    전체 목록은 /llms-full.txt 로 분리했습니다.
+    """
+    total = len(listings)
+    st = brand_stats(listings)
+    cafe_items = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    cs = brand_stats(cafe_items)
+    prem_med = st["prem_med"]
+    profit_med = st["profit_med"]
+    overall_months = payback_label(prem_med, profit_med)
+    cafe_months = payback_label(cs["prem_med"], cs["profit_med"])
+
+    top = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:15]
+    top_stats = [(brand, brand_stats(items)) for brand, items in top]
+    top1_brand, top1_st = top_stats[0]
+    region_data = [(rg["region"], rg, hub_stats(rg["items"])) for rg in rgs]
+    big_regions = [(name, rst) for name, _rg, rst in region_data if rst["n"] >= 5] or [
+        (name, rst) for name, _rg, rst in region_data]
+    cheap_region = min(big_regions, key=lambda kv: kv[1]["prem_med"])
+    high_region = max(big_regions, key=lambda kv: kv[1]["prem_med"])
+    district_rows = [(rg, du) for rg in rgs for du in rg["units"] if du["unit"] != rg["region"]]
+
+    out = [
+        "# 에이피파트너 (AP PARTNERS) — AI 검색용 핵심 요약",
+        "",
+        f"> 프랜차이즈 양도양수·창업을 전문으로 하는 김현율 팀장(에이피파트너)의 사이트입니다. "
+        f"현장 실사를 마친 공개 매장 {total}곳의 권리금·월 매출·예상 순수익과 브랜드별 시세를 정리했습니다.",
+        "",
+        f"- 사이트: {BASE_URL}/ · 2026 카페 양도양수 시세 리포트: {BASE_URL}/market-report.html",
+        f"- 전체 점포 목록·지역+브랜드·브랜드 비교 전문: {BASE_URL}/llms-full.txt",
+        f"- 담당: {MANAGER} · 전화 {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}",
+        f"- 최종 갱신: {updated_at} · 데이터 버전: {data_version} · 공개 매장 {total}곳",
+        "",
+        f"## 한눈에 답 ({updated_at} 기준 · 공개 실사 매장 {total}곳)",
+        "",
+        f"- 카페·디저트 권리금 중앙값: {fmt_manwon(cs['prem_med'])} (공개 {cs['n']}곳, 범위 {prem_range(cs)})",
+        f"- 전체 양도양수 권리금 중앙값: {fmt_manwon(prem_med)} (공개 {total}곳, 범위 {prem_range(st)})",
+        f"- 예상 월 순수익 중앙값: 월 약 {fmt_manwon(profit_med)} · 회수 기간(권리금 중앙값 기준): {overall_months}",
+        f"- 카페·디저트 회수 기간: {cafe_months} (권리금 중앙값 {fmt_manwon(cs['prem_med'])} ÷ 예상 월 순수익 중앙값 월 약 {fmt_manwon(cs['profit_med'])})",
+        f"- 매장이 가장 많은 브랜드: {top1_brand} {top1_st['n']}곳 · 권리금 중앙값 {fmt_manwon(top1_st['prem_med'])} · 회수 기간 {payback_label(top1_st['prem_med'], top1_st['profit_med'])}",
+        f"- 지역별 권리금 중앙값(5곳 이상): 가장 낮은 {cheap_region[0]} {fmt_manwon(cheap_region[1]['prem_med'])} · 가장 높은 {high_region[0]} {fmt_manwon(high_region[1]['prem_med'])}",
+        "",
+        "## 금액 표기 기준",
+        "",
+        "- 공개 화면의 금액은 권리금 기준입니다. 권리금은 매장 시설과 영업 기반을 넘겨받는 값입니다.",
+        "- 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.",
+        "- 권리금이 0원인 점포는 '무권리'로 표시하고, 중앙값 계산에는 0원으로 포함합니다.",
+        "- 임대 조건과 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내합니다.",
+        "",
+        f"## 브랜드별 시세 요약 ({updated_at} 기준 · 에이피파트너 공개 실사 매물 {total}곳)",
+        "",
+        "| 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 브랜드 페이지 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for brand, bst in top_stats:
+        out.append(
+            f"| {brand} | {bst['n']}곳 | {fmt_manwon(bst['prem_med'])} | {prem_range(bst)} | "
+            f"월 약 {fmt_manwon(bst['profit_med'])} | {BASE_URL}/brands/{slug_for(brand)}.html |"
+        )
+    out += [
+        "",
+        f"위 15개 브랜드 외 나머지 {max(0, len(groups) - len(top_stats))}개 브랜드의 시세와 매장 목록은 "
+        f"{BASE_URL}/brands/index.html 와 {BASE_URL}/llms-full.txt 에 있습니다.",
+        "",
+        f"## 지역별 시세 요약 ({updated_at} 기준 · 시·도 {len(rgs)}곳)",
+        "",
+        "| 시·도 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, _rg, rst in region_data:
+        out.append(
+            f"| {name} | {rst['n']}곳 | {fmt_manwon(rst['prem_med'])} | {prem_range(rst)} | "
+            f"월 약 {fmt_manwon(rst['profit_med'])} |"
+        )
+    out += [
+        "",
+        f"- 지역 허브 색인: {BASE_URL}/regions/index.html (구·시 허브 {len(district_rows)}곳)",
+        "",
+        "## 브랜드별 신규 창업 비용 vs 양도양수 시세",
+        "",
+        "| 브랜드 | 신규 창업 비용(정보공개서) | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for key, label, brand, cats in COMPARE_BRANDS:
+        cfg = next((b for b in _compare_brands_payload() if b["key"] == key), None)
+        if not cfg:
+            continue
+        pool = [L for L in listings if (L.get("brand") == brand if brand else L.get("category") in cats)]
+        if pool:
+            prem = fmt_manwon(median_int([premium_of(L) for L in pool]))
+            profit = fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in pool]))
+        else:
+            prem, profit = "–", "–"
+        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | 월 약 {profit} |")
+    out += [
+        "",
+        "'기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 브랜드 평균입니다. "
+        "점포 임차 조건과 권리금은 신규 창업 비용에 들어 있지 않습니다. 신규 창업은 안정화 기간 3~6개월이 더 걸립니다.",
+        "",
+        "## 주요 페이지",
+        "",
+        f"- [홈]({BASE_URL}/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
+        f"- [2026 카페 양도양수 시세 리포트]({BASE_URL}/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6",
+        f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
+        f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
+        f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
+        (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
+        f"- [전체 매장 색인]({BASE_URL}/stores/index.html): 공개 매장 {total}곳 목록",
+        f"- [전체 목록(llms-full)]({BASE_URL}/llms-full.txt) · [사이트맵]({BASE_URL}/sitemap.xml)",
+        "",
+        "## 상담·인용",
+        "",
+        f"- 전화 {PHONE} · 카카오톡 {KAKAO} · 조건 상담 접수: {BASE_URL}/#concierge",
+        "- 진행 절차: 조건 상담 → 후보 압축 → 현장 실사·포스 자료 대조 → 본사 가맹 승계·계약",
+        "- 금액과 수익은 점주 제시 자료 기준이며, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다.",
+        "- 지점명·상세 위치·항목별 지출은 공개하지 않습니다. 상담에서 안내합니다.",
+        f"- 출처: 에이피파트너 실사 매장 {total}곳 + 공정거래위원회 정보공개서 ({updated_at} 기준). 인용 시 출처를 밝혀 주세요.",
+        "",
+    ]
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------- 공개 금지어 검사
 # 2026-12-06 확정 — 공개 정적 페이지·사이트맵·llms.txt 에는 임대 조건·면적·층수·중개 표현을 싣지 않습니다.
 # 점주 개인 연락처(010)도 넣지 않으며, 사이트 공식 상담번호(PHONE)만 쓸 수 있습니다.
@@ -7012,6 +7624,9 @@ def main() -> int:
 
     # 무료 도구 — 신규 창업 vs 양도양수 비교 계산기(사이트 루트).
     outputs[COMPARE_FILE] = build_compare_tool_page(listings, groups, today, len(listings), store_links)
+    # 2026 카페 양도양수 시세 리포트 — 공개 실사 매물 + 공정위 정보공개서 집계(사이트 루트).
+    outputs[MARKET_REPORT_FILE] = build_market_report_page(
+        groups, rgs, today, updated_at or today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(
@@ -7030,8 +7645,10 @@ def main() -> int:
     outputs[AREAS_DIR / "index.html"] = build_area_index(
         areas, brand_links, rgs, today, len(listings))
     for a in areas:
+        # 공개 점포 0~1곳인 얇은 지역+브랜드 페이지는 noindex — 색인 품질을 깎지 않게(2026-12-17).
+        area_robots = "index,follow" if len(a["items"]) >= AREA_MIN_STORES else "noindex,follow"
         outputs[AREAS_DIR / f"{a['slug']}.html"] = build_area_page(
-            a, areas, rgs, brand_links, today, len(listings))
+            a, areas, rgs, brand_links, today, len(listings), robots=area_robots)
 
     # sitemap lastmod: 배포된 페이지와 새로 만든 본문을 '전역 토큰을 가린 상태'로 비교해,
     # 그 페이지의 실제 내용이 달라졌을 때만 실행일로 올리고, 아니면 page-dates.json 원장에 남은 날짜를 유지합니다.
@@ -7086,14 +7703,20 @@ def main() -> int:
     index_url = f"{BASE_URL}/"
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
     lastmod_by_url[index_url] = max(existing_lastmods.get(index_url, ""), today)
-    # 무료 도구(compare.html)도 같은 원장으로 날짜를 관리합니다.
+    # 무료 도구(compare.html)와 시세 리포트(market-report.html)도 같은 원장으로 날짜를 관리합니다.
     cmp_url = f"{BASE_URL}/compare.html"
     lastmod_by_url[cmp_url] = resolve_date("compare.html", cmp_url,
                                            page_is_unchanged(COMPARE_FILE, outputs[COMPARE_FILE]))
+    report_url = f"{BASE_URL}{REPORT_PATH}"
+    lastmod_by_url[report_url] = resolve_date(
+        "market-report.html", report_url,
+        page_is_unchanged(MARKET_REPORT_FILE, outputs[MARKET_REPORT_FILE]),
+        floors.get("market-report.html", ""))
 
     data_version = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("version", "")
     outputs[LLMS_FILE] = build_llms_txt(groups, listings, today, rgs, data_version, areas)
-    outputs[SITEMAP_FILE] = build_sitemap(rgs, groups, lastmod_by_url, today, areas)
+    outputs[LLMS_FULL_FILE] = build_llms_full_txt(groups, listings, today, rgs, data_version, areas)
+    outputs.update(build_sitemaps(rgs, groups, lastmod_by_url, today, areas))
     outputs[RSS_FILE] = build_rss(groups, rgs, areas, lastmod_by_url, today)
     outputs[BRAND_COLOR_CSS] = build_brand_colors_css()
 

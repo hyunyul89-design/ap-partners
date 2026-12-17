@@ -148,11 +148,28 @@ def check_page(path: Path, site: Path) -> tuple[list[str], list[str]]:
 
 
 def check_sitemap(site: Path) -> tuple[list[str], int]:
+    """sitemap.xml(사이트맵 인덱스) → 분할 사이트맵까지 읽어 URL 과 실제 파일을 맞춘다."""
     errors: list[str] = []
     sitemap = site / "sitemap.xml"
     if not sitemap.exists():
         return ["sitemap.xml 없음"], 0
-    locs = re.findall(r"<loc>(.*?)</loc>", sitemap.read_text(encoding="utf-8"))
+    text = sitemap.read_text(encoding="utf-8")
+    if "<sitemapindex" in text:
+        child_locs = re.findall(r"<loc>(.*?)</loc>", text)
+        if not child_locs:
+            errors.append("sitemap: 인덱스에 분할 사이트맵이 없음")
+        locs = []
+        for child in child_locs:
+            if not child.startswith(BASE_URL) or not child.endswith(".xml"):
+                errors.append(f"sitemap: 잘못된 분할 사이트맵 {child}")
+                continue
+            f = site / child[len(BASE_URL):].lstrip("/")
+            if not f.exists():
+                errors.append(f"sitemap: 분할 파일 없음 {child}")
+                continue
+            locs += re.findall(r"<loc>(.*?)</loc>", f.read_text(encoding="utf-8"))
+    else:
+        locs = re.findall(r"<loc>(.*?)</loc>", text)
     for loc in locs:
         if not loc.startswith(BASE_URL):
             errors.append(f"sitemap: 다른 도메인 {loc}")
@@ -168,6 +185,20 @@ def check_sitemap(site: Path) -> tuple[list[str], int]:
     return errors, len(locs)
 
 
+def check_llms(site: Path) -> list[str]:
+    """llms.txt 는 20KB 이하 핵심 요약, 전체 목록은 llms-full.txt 로 분리(2026-12-17)."""
+    errors: list[str] = []
+    llms = site / "llms.txt"
+    full = site / "llms-full.txt"
+    if not llms.exists():
+        errors.append("llms.txt 없음")
+    elif llms.stat().st_size > 20480:
+        errors.append(f"llms.txt 가 20KB 초과 {llms.stat().st_size:,}B")
+    if not full.exists():
+        errors.append("llms-full.txt 없음")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--site", default="", help="사이트 루트 (기본: 이 스크립트의 상위 폴더)")
@@ -179,6 +210,8 @@ def main() -> int:
     # 무료 도구 페이지(사이트 루트에 따로 서는 정적 페이지)
     if (site / "compare.html").exists():
         pages.append(site / "compare.html")
+    if (site / "market-report.html").exists():
+        pages.append(site / "market-report.html")
     for folder in ("brands", "stores", "regions", "areas"):
         pages += sorted((site / folder).glob("*.html"))
 
@@ -190,6 +223,7 @@ def main() -> int:
         warnings += w
     sitemap_errors, sitemap_count = check_sitemap(site)
     errors += sitemap_errors
+    errors += check_llms(site)
 
     if warnings:
         print(f"경고 {len(warnings)}건:")
