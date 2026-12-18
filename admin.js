@@ -959,7 +959,7 @@
       updateCatalogNote();
       retryPendingSync();
       renderLeads();
-      sellLoad();
+      if (isManagerUp()) sellLoad();
       wlLoad(false);
       if (state.deepCode) focusStoreByCode(state.deepCode);
       /* 비공개 지점명·원가는 최종관리자 화면에서만 받습니다(직급이 낮아 권한 안내가 뜨지 않게). */

@@ -408,6 +408,15 @@ function aasPostWaitlist_(body) {
 
   var cust = body.customer || null;
   if (!cust) return cardJson_({ ok: false, reason: 'bad_request' });
+  /* 다른 담당자(또는 최종관리자)의 기존 손님을 id로 덮어쓰지 못하게 소유자를 확인합니다. */
+  if (actor.role !== 'master' && cust.id) {
+    var Wc = apwReadCustomers_();
+    var foundC = null;
+    for (var ci = 0; ci < Wc.customers.length; ci++) {
+      if (Wc.customers[ci] && String(Wc.customers[ci].id) === String(cust.id)) { foundC = Wc.customers[ci]; break; }
+    }
+    if (foundC && aasOwnerOfCustomer_(foundC) !== me) return cardJson_({ ok: false, reason: 'forbidden_owner' });
+  }
   if (actor.role !== 'master') {
     cust.owner_id = me;
     cust.owner_name = String(actor.account.name || me);
@@ -673,7 +682,8 @@ function aasDoGet_(p, cb) {
   }
 
   if (action === 'getSell') {
-    /* 양도 의뢰는 일반 권한 — 모든 직급이 조회할 수 있습니다. */
+    /* 양도 의뢰는 최종관리자·관리자만 — 컨설턴트는 차단합니다. */
+    if (role === 'consultant') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
     return cardOut_(apwGetSellResponse_(), cb);
   }
 
