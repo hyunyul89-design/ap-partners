@@ -110,7 +110,9 @@
     /* 🕵️ 타사 매물 추론함 — 최종관리자 전용. 비공개 Drive에서 받은 추론 건을 화면 메모리에만 둡니다. */
     infer: { cases: [], updated: '', loaded: false, busy: false, pending: null, view: 'all', formOpen: false, phone010: false, expanded: {} },
     /* 📞 AB 매물 × 점주 연락처 매칭 — 최종관리자 전용. 비공개 Drive에서 받은 분류표를 화면 메모리에만 둡니다. */
-    abMatch: { rows: [], weak: [], summary: null, generated: '', updated: '', loaded: false, busy: false, pending: null, view: 'A', phone010: false }
+    abMatch: { rows: [], weak: [], summary: null, generated: '', updated: '', loaded: false, busy: false, pending: null, view: 'A', phone010: false },
+    /* 💎 타사 알짜 매물 — 최종관리자 전용. 마이프차·점포라인·아싸 분석 결과를 비공개 Drive에서 받아 화면 메모리에만 둡니다. */
+    alpha: { deals: [], lower: [], summary: null, generated: '', updated: '', loaded: false, busy: false, pending: null, view: 'new', phone010: false }
   };
 
   /* ---------------- utils ---------------- */
@@ -976,6 +978,8 @@
       if (isMaster() && cardConfig().secret) inferLoad(false);
       /* 📞 AB 매물 × 점주 연락처 매칭 탭 배지 — 최종관리자만 */
       if (isMaster() && cardConfig().secret) abMatchLoad(false);
+      /* 💎 타사 알짜 매물 탭 배지 — 최종관리자만 */
+      if (isMaster() && cardConfig().secret) alphaLoad(false);
     });
   }
 
@@ -2338,7 +2342,9 @@
     /* 🕵️ 타사 매물 추론함 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
     { tab: '#tabInfer', panel: '#panelInfer', roles: ['master'] },
     /* 📞 AB 매물 × 점주 연락처 매칭 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
-    { tab: '#tabAbMatch', panel: '#panelAbMatch', roles: ['master'] }
+    { tab: '#tabAbMatch', panel: '#panelAbMatch', roles: ['master'] },
+    /* 💎 타사 알짜 매물 — 최종관리자 전용(팀원 계정에는 탭도 데이터도 없음) */
+    { tab: '#tabAlpha', panel: '#panelAlpha', roles: ['master'] }
   ];
 
   /* 지금 직급이 이 탭을 쓸 수 있는지 */
@@ -2383,6 +2389,7 @@
     /* 타사 매물 추론함도 열 때마다 비공개 Drive에서 최신 목록을 다시 받습니다(최종관리자 전용). */
     if (curTab === '#tabInfer') inferLoad(false);
     if (curTab === '#tabAbMatch') abMatchLoad(false);
+    if (curTab === '#tabAlpha') alphaLoad(false);
   }
 
   /* 로그인 직후 서버에서 현재 직급을 다시 받아, 직급이 바뀌었으면 화면도 즉시 맞춥니다. */
@@ -7651,7 +7658,7 @@
       if (r && r.ok) {
         var d = r.data || {};
         /* 🕵️ 타사 매물 추론함 레코드(kind:infer_case)는 같은 파일에 있지만 복붙함 목록에는 넣지 않습니다. */
-        state.blog.drafts = (Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return !inferIsRecord(x) && !abmIsRecord(x); });
+        state.blog.drafts = (Array.isArray(d.drafts) ? d.drafts : []).filter(function (x) { return !inferIsRecord(x) && !abmIsRecord(x) && !alpIsRecord(x); });
         state.blog.updated = r.updated || d.updated_at || '';
         state.blog.loaded = true;
         blogRender();
@@ -9415,6 +9422,266 @@
     });
   }
 
+  /* ---------------- 💎 타사 알짜 매물 (최종관리자 전용 · 비공개 Drive) ----------------
+     마이프차(2026-12-17 분석)·점포라인·아싸점포거래소(2026-12-18 분석)의 알짜 매물을 합친 목록입니다.
+     · deals  — ① 신규 확보 후보 (마이프차 신규 알짜 60 + 점포라인 58 + 아싸 1)
+     · lower  — ② 기존 매물 인하 타깃 (우리 AP-XXX 현재 권리금 vs 타사 권리금, 마이프차 37 + 점포라인 33)
+     AB 매칭과 같은 비공개 파일(ap-blog-drafts.json) 안에 kind:'alpha_deals_bundle' 레코드 하나로 저장합니다.
+     공개 사이트·팀원 계정에는 나가지 않습니다. */
+  function alpIsRecord(d) {
+    return !!d && typeof d === 'object' && String(d.kind || '') === 'alpha_deals_bundle';
+  }
+  function alpDeals() { return (state.alpha && state.alpha.deals) || []; }
+  function alpLower() { return (state.alpha && state.alpha.lower) || []; }
+  function alpMoney(v) {
+    var n = Number(v || 0);
+    if (!n) return '—';
+    var eok = Math.floor(n / 10000);
+    var man = Math.round(n % 10000);
+    if (eok && man) return eok.toLocaleString('ko-KR') + '억 ' + man.toLocaleString('ko-KR') + '만';
+    if (eok) return eok.toLocaleString('ko-KR') + '억';
+    return n.toLocaleString('ko-KR') + '만';
+  }
+  function alpMult(v) {
+    var n = Number(v || 0);
+    return n ? String(Math.round(n * 100) / 100) + '배' : '—';
+  }
+  function alpTelHref(v) { return 'tel:' + String(v || '').replace(/[^0-9+]/g, ''); }
+  function alpIs010(v) { return /^010/.test(String(v || '').replace(/[^0-9]/g, '')); }
+  function alpHas010(r) { return alpIs010(r.tel) || alpIs010(r.our_tel) || alpIs010(r.their_tel); }
+  function alpNote(text, kind) {
+    var el = $('#alpNote');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'admin-notice' + (kind === 'err' ? ' oc-note-err' : '');
+  }
+  function alpMatches(r, q) {
+    if (!q) return true;
+    var hay = [r.brand, r.region, r.address, r.store, r.ceo, r.our_code, r.our_branch,
+      r.their_address, r.their_store, r.tel, r.our_tel, r.their_tel, r.extra_raw, r.extra_tel,
+      r.source, r.source_tag, r.memo, r.grade].join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (t) { return !t || hay.indexOf(t) !== -1; });
+  }
+  function alpFiltered() {
+    var st = state.alpha || {};
+    var view = st.view || 'new';
+    var q = String((($('#alpSearch') && $('#alpSearch').value) || '')).trim();
+    var pool = view === 'lower' ? alpLower() : alpDeals();
+    if (st.phone010) pool = pool.filter(alpHas010);
+    return pool.filter(function (r) { return alpMatches(r, q); });
+  }
+  function alpGradeHtml(r) {
+    var rank = Number(r.grade_rank || 1);
+    var cls = 'is-g' + (rank >= 5 ? 5 : rank === 4 ? 4 : rank === 3 ? 3 : rank === 2 ? 2 : 1);
+    return '<span class="alp-grade ' + cls + '">' + esc(r.grade || '미매칭') + '</span>';
+  }
+  function alpTelBlock(label, tel) {
+    if (!tel) return '';
+    var is010 = alpIs010(tel);
+    return '<div class="alp-call">' +
+      (label ? '<span class="alp-call-label">' + esc(label) + '</span>' : '') +
+      '<a class="inf-tel ' + (is010 ? 'is-010' : 'is-050') + '" href="' + esc(alpTelHref(tel)) + '">📞 ' + esc(tel) + '</a>' +
+      '<button type="button" class="inf-copy" data-alp-copy="' + esc(tel) + '">복사</button></div>';
+  }
+  function alpNewCardHtml(r) {
+    var tel = String(r.tel || '').trim();
+    var call = tel ? alpTelBlock(r.tel_label || '', tel)
+      : '<div class="alp-call"><span class="inf-tel is-none">점주 010 없음</span></div>';
+    var extra = '';
+    if (r.extra_tel) {
+      extra = '<div class="alp-call"><span class="alp-extra">' + esc(r.extra_label || '사이트 담당') +
+        ' <a href="' + esc(alpTelHref(r.extra_tel)) + '">📞 ' + esc(r.extra_raw || r.extra_tel) + '</a></span></div>';
+    }
+    var meta = [];
+    meta.push(esc(r.source) + (r.source_tag ? ' ' + esc(r.source_tag) : '') + (r.date ? ' · ' + esc(r.date) : ''));
+    if (r.ceo) meta.push('대표 ' + esc(r.ceo));
+    if (r.deposit || r.rent) meta.push('보증 ' + alpMoney(r.deposit) + (r.rent ? ' · 월세 ' + alpMoney(r.rent) : ''));
+    if (r.payback) meta.push('회수 ' + Number(r.payback) + '개월');
+    if (r.target_premium) meta.push('목표 권리금 ' + alpMoney(r.target_premium));
+    if (r.sales_trust) meta.push('매출 ' + esc(r.sales_trust));
+    if (r.our_same_gu) meta.push('우리 같은 구 ' + Number(r.our_same_gu) + '곳' + (r.our_lowest ? ' · 최저 ' + alpMoney(r.our_lowest) : ''));
+    if (r.history) meta.push('가격 이력 ' + esc(r.history));
+    var links = '';
+    if (r.link) links += '<a href="' + esc(r.link) + '" target="_blank" rel="noopener">원문 보기 ↗</a>';
+    if (r.job_link) links += (links ? ' · ' : '') + '<a href="' + esc(r.job_link) + '" target="_blank" rel="noopener">매장 공고 ↗</a>';
+    var warns = (r.warns || []).map(function (w) { return '<p class="alp-warn">⚠ ' + esc(w) + '</p>'; }).join('');
+    return '<article class="alp-card is-new" data-key="' + esc(r.key) + '">' +
+      '<div class="alp-top">' +
+        '<span class="alp-brand">' + esc(r.brand) + '</span>' +
+        alpGradeHtml(r) +
+        '<span class="alp-source">' + esc(r.source) + '</span>' +
+      '</div>' +
+      (r.store ? '<div class="alp-name">' + esc(r.store) + '</div>' : '') +
+      '<p class="alp-region">' + esc(r.region || '') + (r.address ? ' <span class="alp-addr">' + esc(r.address) + '</span>' : '') + '</p>' +
+      '<div class="alp-figures">' +
+        '<div class="alp-fig is-main"><span>권리금</span><b>' + alpMoney(r.premium) + '</b></div>' +
+        '<div class="alp-fig"><span>월매출</span><b>' + alpMoney(r.sales) + '</b></div>' +
+        '<div class="alp-fig"><span>월수익</span><b>' + alpMoney(r.profit) + '</b></div>' +
+        '<div class="alp-fig"><span>권리금÷매출</span><b>' + alpMult(r.multiple) + '</b></div>' +
+      '</div>' +
+      call + extra +
+      '<p class="alp-meta">' + meta.join(' · ') + (links ? ' · ' + links : '') + '</p>' +
+      warns +
+    '</article>';
+  }
+  function alpLowerCardHtml(r) {
+    var ruleCls = r.rule === '충족' ? 'is-ok' : 'is-no';
+    var ruleTxt = r.rule === '충족' ? '기준 충족' : (r.rule || '미달');
+    var ours = '<div class="alp-vs-col"><span>우리 ' + esc(r.our_code || '') + (r.our_branch ? ' ' + esc(r.our_branch) : '') + '</span><b>' + alpMoney(r.our_premium) + '</b><em>월매출 ' + alpMoney(r.our_sales) + ' · 배수 ' + alpMult(r.our_multiple) + '</em></div>';
+    var theirs = '<div class="alp-vs-col is-theirs"><span>' + esc(r.source) + ' 타사</span><b>' + alpMoney(r.their_premium) + '</b><em>월매출 ' + alpMoney(r.their_sales) + ' · 배수 ' + alpMult(r.their_multiple) + '</em></div>';
+    var cuts;
+    if (r.diff != null && r.diff > 0) cuts = '타사가 <b>' + alpMoney(r.diff) + '</b> 더 쌈';
+    else if (r.diff != null && r.diff < 0) cuts = '우리가 <b>' + alpMoney(Math.abs(r.diff)) + '</b> 더 쌈';
+    else cuts = '권리금 <b>같음</b>';
+    var cut = '<div class="alp-cut">' + cuts + ' · 인하율 <b>' + (r.cut_rate != null ? Number(r.cut_rate) + '%' : '—') + '</b></div>';
+    var calls;
+    if (r.our_tel && r.their_tel && r.our_tel === r.their_tel) {
+      calls = alpTelBlock('점주 010 (우리·타사 같은 번호)', r.our_tel);
+    } else {
+      calls = '';
+      if (r.our_tel) calls += alpTelBlock('우리 매물 점주 ' + (alpIs010(r.our_tel) ? '010' : '대표번호'), r.our_tel);
+      if (r.their_tel) calls += alpTelBlock('타사 비교점 ' + (alpIs010(r.their_tel) ? '010' : '번호'), r.their_tel);
+      if (!calls) calls = '<div class="alp-call"><span class="inf-tel is-none">번호 없음</span></div>';
+    }
+    var meta = [esc(r.source) + (r.source_tag ? ' ' + esc(r.source_tag) : '') + (r.date ? ' · ' + esc(r.date) : '')];
+    if (r.rule_note && r.source === '점포라인') meta.push(esc(r.rule_note));
+    if (r.their_store) meta.push('추정 매장 ' + esc(r.their_store));
+    if (r.their_address) meta.push('타사 ' + esc(r.their_address));
+    if (r.our_premium_orig && r.our_premium_orig !== r.our_premium) meta.push('우리 원본 ' + alpMoney(r.our_premium_orig));
+    if (r.sales_cmp) meta.push(esc(r.sales_cmp));
+    if (r.multiple_cmp) meta.push(esc(r.multiple_cmp));
+    if (r.memo) meta.push(esc(r.memo));
+    var links = r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener">원문 보기 ↗</a>' : '';
+    return '<article class="alp-card is-low" data-key="' + esc(r.key) + '">' +
+      '<div class="alp-top">' +
+        '<span class="alp-brand">' + esc(r.brand) + '</span>' +
+        '<span class="alp-rule ' + ruleCls + '">' + esc(ruleTxt) + '</span>' +
+        alpGradeHtml(r) +
+        '<span class="alp-source">' + esc(r.source) + '</span>' +
+      '</div>' +
+      '<div class="alp-name">' + esc(r.our_code || '') + (r.our_branch ? ' · ' + esc(r.our_branch) : '') + '</div>' +
+      '<p class="alp-region">' + esc(r.region || '') + '</p>' +
+      '<div class="alp-vs">' + ours + theirs + '</div>' +
+      cut +
+      calls +
+      '<p class="alp-meta">' + meta.join(' · ') + (links ? ' · ' + links : '') + '</p>' +
+    '</article>';
+  }
+  function alpRender() {
+    var deals = alpDeals();
+    var low = alpLower();
+    var s = state.alpha.summary || {};
+    var box = $('#alpList');
+    if (!box) return;
+    var list = alpFiltered();
+    var cntLabel = $('#alpCountLabel');
+    if (cntLabel) cntLabel.textContent = '(' + (deals.length + low.length) + '건)';
+    var tabCount = $('#tabAlphaCount');
+    if (tabCount) tabCount.textContent = String(deals.length + low.length);
+    var counts = { 'new': deals.length, lower: low.length };
+    $all('[data-alp-view]').forEach(function (b) {
+      var v = b.getAttribute('data-alp-view');
+      var on = (state.alpha.view || 'new') === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var c = b.querySelector('[data-alp-count]');
+      if (c) c.textContent = String(counts[v] != null ? counts[v] : 0);
+    });
+    var n010 = deals.filter(alpHas010).length + low.filter(alpHas010).length;
+    var pc = document.querySelector('[data-alp-phone-count]');
+    if (pc) pc.textContent = String(n010);
+    $all('[data-alp-phone]').forEach(function (b) {
+      var on = !!state.alpha.phone010;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var sum = $('#alpSummary');
+    if (sum) {
+      var d010 = deals.filter(alpHas010).length;
+      var l010 = low.filter(alpHas010).length;
+      var lok = low.filter(function (r) { return r.rule === '충족'; }).length;
+      var bys = s.deals_by_source || {};
+      sum.innerHTML =
+        '<div class="alp-sum-box is-new"><span>① 신규 확보 후보</span><b>' + deals.length + '건</b><em>점주 010 ' + d010 + '건 · 마이프차 ' + (bys['마이프차'] || 0) + ' · 점포라인 ' + (bys['점포라인'] || 0) + ' · 아싸 ' + (bys['아싸'] || 0) + '</em></div>' +
+        '<div class="alp-sum-box is-low"><span>② 기존 매물 인하 타깃</span><b>' + low.length + '건</b><em>기준 충족 ' + lok + '건 · 점주 010 ' + l010 + '건</em></div>' +
+        '<div class="alp-sum-box"><span>📞 010 보유</span><b>' + n010 + '건</b><em>도로명·번지 일치가 맨 위</em></div>' +
+        '<div class="alp-sum-box"><span>기준일</span><b>' + (state.alpha.generated ? esc(state.alpha.generated.slice(0, 10)) : '—') + '</b><em>비공개 Drive · 최종관리자 전용</em></div>';
+    }
+    var rc = $('#alpResultCount');
+    if (rc) rc.textContent = list.length + '건';
+    var empty = $('#alpEmpty');
+    if (empty) empty.hidden = !!list.length;
+    var isLow = (state.alpha.view || 'new') === 'lower';
+    box.innerHTML = list.map(function (r) { return isLow ? alpLowerCardHtml(r) : alpNewCardHtml(r); }).join('');
+  }
+  function alphaLoad(force) {
+    if (!isMaster()) return Promise.resolve({ ok: false, reason: 'forbidden_role' });
+    var cfg = cardConfig();
+    if (!cfg.endpoint || !cfg.secret) {
+      alpNote('연동 키가 없어 타사 알짜 매물을 불러오지 못했습니다. [알림 설정 → 물건카드 연동]에 연동 키를 저장해 주세요.', 'err');
+      alpRender();
+      return Promise.resolve({ ok: false, reason: 'no-secret' });
+    }
+    if (state.alpha.busy && state.alpha.pending) return state.alpha.pending;
+    state.alpha.busy = true;
+    alpNote('비공개 Drive에서 타사 알짜 매물을 확인하는 중…');
+    var p = cardGet('getBlogDrafts', '').then(function (r) {
+      state.alpha.busy = false;
+      if (r && r.ok) {
+        var d = r.data || {};
+        var all = Array.isArray(d.drafts) ? d.drafts : [];
+        var bundle = null;
+        for (var i = 0; i < all.length; i++) if (alpIsRecord(all[i])) bundle = all[i];
+        state.alpha.deals = (bundle && Array.isArray(bundle.deals)) ? bundle.deals : [];
+        state.alpha.lower = (bundle && Array.isArray(bundle.lower)) ? bundle.lower : [];
+        state.alpha.summary = (bundle && bundle.summary) || null;
+        state.alpha.generated = (bundle && bundle.generated_at) || '';
+        state.alpha.updated = (bundle && bundle.updated_at) || r.updated || '';
+        state.alpha.loaded = true;
+        alpRender();
+        alpNote(state.alpha.deals.length + '건 신규 후보 · ' + state.alpha.lower.length + '건 인하 타깃 · ' +
+          (state.alpha.generated ? state.alpha.generated.slice(0, 10) + ' 기준' : '') +
+          (state.alpha.updated ? ' (저장 ' + kst(state.alpha.updated, true) + ')' : '') + ' · 최종관리자 전용');
+      } else {
+        var why = (r && r.reason) || 'error';
+        alpNote(why === 'network' ? '웹 앱에 연결하지 못했습니다. 잠시 뒤 [Drive에서 새로고침]을 눌러 주세요.' : '타사 알짜 매물을 받지 못했습니다 (' + why + ').', 'err');
+        alpRender();
+      }
+      return r;
+    });
+    state.alpha.pending = p;
+    return p;
+  }
+  function initAlpha() {
+    var sync = $('#btnAlpSync');
+    if (sync) sync.addEventListener('click', function () { alphaLoad(true); });
+    $all('[data-alp-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.alpha.view = btn.getAttribute('data-alp-view') || 'new';
+        alpRender();
+      });
+    });
+    $all('[data-alp-phone]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.alpha.phone010 = !state.alpha.phone010;
+        alpRender();
+      });
+    });
+    var s = $('#alpSearch');
+    if (s) s.addEventListener('input', alpRender);
+    var rst = $('#alpSearchReset');
+    if (rst) rst.addEventListener('click', function () {
+      if (s) s.value = '';
+      state.alpha.phone010 = false;
+      alpRender();
+    });
+    var list = $('#alpList');
+    if (list) list.addEventListener('click', function (e) {
+      var cp = e.target.closest('[data-alp-copy]');
+      if (cp) { blogCopyText(cp.getAttribute('data-alp-copy'), '번호'); return; }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     state.deepCode = parseDeepCode();
     initLogin();
@@ -9436,6 +9703,7 @@
     initAccess();
     initInfer();
     initAbMatch();
+    initAlpha();
     initPwModal();
     initAccountsPanel();
     renderAccounts();

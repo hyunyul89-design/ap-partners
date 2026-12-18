@@ -483,6 +483,59 @@
   .abm-why { margin: 6px 0 0; font-size: 12px; color: #8a5b00; }
   @media (min-width: 720px) { .abm-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 1100px) { .abm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* ===== 💎 타사 알짜 매물 (최종관리자 전용) ===== */
+  .alp-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+  .alp-sum-box { padding: 10px 12px; border: 1px solid #e3e7ee; border-radius: 12px; background: #fff; }
+  .alp-sum-box span { display: block; font-size: 11.5px; font-weight: 700; color: #6b7688; }
+  .alp-sum-box b { display: block; margin-top: 3px; font-size: 20px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
+  .alp-sum-box em { display: block; margin-top: 2px; font-size: 11px; font-style: normal; color: #8a94a6; }
+  .alp-sum-box.is-new { border-color: #b9dfc7; background: #f3fbf6; }
+  .alp-sum-box.is-low { border-color: #efe0bd; background: #fffbf1; }
+  .alp-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .alp-card { min-width: 0; background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; padding: 12px 14px; overflow-wrap: anywhere; }
+  .alp-card.is-new { border-left: 4px solid #2f8f56; }
+  .alp-card.is-low { border-left: 4px solid #C8A45D; }
+  .alp-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .alp-brand { padding: 3px 9px; border-radius: 7px; background: #0F1F38; color: #fff; font-size: 13px; font-weight: 800; }
+  .alp-grade { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .alp-grade.is-g5 { background: #e3f6ea; color: #126b36; }
+  .alp-grade.is-g4 { background: #e6f0ff; color: #1a4b9c; }
+  .alp-grade.is-g3 { background: #e6f4f6; color: #0b6270; }
+  .alp-grade.is-g2 { background: #fff4e0; color: #8a5b00; }
+  .alp-grade.is-g1 { background: #f1f2f5; color: #8a94a6; }
+  .alp-rule { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .alp-rule.is-ok { background: #e3f6ea; color: #126b36; }
+  .alp-rule.is-no { background: #f1f2f5; color: #6b7688; }
+  .alp-source { margin-left: auto; font-size: 11px; font-weight: 600; color: #8a94a6; text-align: right; }
+  .alp-name { margin: 2px 0 3px; font-size: 16px; font-weight: 800; color: #0F1F38; letter-spacing: -.01em; line-height: 1.3; }
+  .alp-region { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #2a3446; line-height: 1.45; }
+  .alp-region .alp-addr { font-weight: 500; color: #6b7688; }
+  .alp-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 9px; }
+  .alp-fig { min-width: 0; padding: 8px 6px; border-radius: 10px; background: #f6f8fb; text-align: center; }
+  .alp-fig span { display: block; font-size: 10.5px; font-weight: 700; color: #6b7688; }
+  .alp-fig b { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
+  .alp-fig.is-main { background: #fff7e6; border: 1px solid #f0dcae; }
+  .alp-fig.is-main b { color: #8a5b00; font-size: 17px; }
+  .alp-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
+  .alp-vs-col { min-width: 0; padding: 8px 10px; border-radius: 10px; background: #f4f6fa; }
+  .alp-vs-col.is-theirs { background: #eaf7ef; }
+  .alp-vs-col span { display: block; font-size: 10.5px; font-weight: 700; color: #6b7688; }
+  .alp-vs-col b { display: block; margin-top: 2px; font-size: 16px; font-weight: 800; color: #0F1F38; letter-spacing: -.02em; }
+  .alp-vs-col em { display: block; margin-top: 2px; font-size: 11px; font-style: normal; color: #6b7688; }
+  .alp-cut { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; font-size: 12.5px; color: #2a3446; }
+  .alp-cut b { font-size: 16px; font-weight: 800; color: #146c37; }
+  .alp-call { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+  .alp-call .inf-tel { min-height: 46px; padding: 0 16px; font-size: 15px; }
+  .alp-call .inf-copy { min-height: 46px; }
+  .alp-call-label { flex: 0 0 100%; font-size: 11px; font-weight: 800; color: #6b7688; }
+  .alp-extra { font-size: 11.5px; color: #4a5568; }
+  .alp-extra a { color: #1a4b9c; font-weight: 700; text-decoration: none; }
+  .alp-meta { margin: 8px 0 0; font-size: 11.5px; color: #8a94a6; line-height: 1.55; }
+  .alp-meta a { color: #1a4b9c; font-weight: 700; text-decoration: none; }
+  .alp-warn { margin: 6px 0 0; font-size: 11.5px; font-weight: 700; color: #8a5b00; }
+  @media (min-width: 560px) { .alp-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 720px) { .alp-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .alp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body class="admin-body">
@@ -636,6 +689,9 @@
         </button>
         <button class="admin-tab" type="button" role="tab" id="tabAbMatch" aria-controls="panelAbMatch" aria-selected="false" hidden>
           📞 AB 매물 점주 매칭 <span id="tabAbMatchCount">0</span>
+        </button>
+        <button class="admin-tab" type="button" role="tab" id="tabAlpha" aria-controls="panelAlpha" aria-selected="false" hidden>
+          💎 타사 알짜 매물 <span id="tabAlphaCount">0</span>
         </button>
       </div>
 
@@ -1519,6 +1575,46 @@
         <p class="admin-hint" style="margin-top:12px;">매칭은 <b>브랜드 + 지점명·주소(구/동)</b> 기준이며, 지점명이 살짝 다른 건은 <b>추정</b> 배지로 표시합니다. 전화 전에 점주 DB 매장명·주소를 한 번 확인해 주세요. 이 자료는 비공개 Google Drive에만 저장되고 공개 사이트에는 올라가지 않습니다.</p>
       </section>
 
+      <!-- ---------- 💎 타사 알짜 매물 (최종관리자 전용) ---------- -->
+      <section id="panelAlpha" role="tabpanel" aria-labelledby="tabAlpha" hidden>
+        <div class="admin-panel-head">
+          <div>
+            <h2>💎 타사 알짜 매물 <span class="admin-count" id="alpCountLabel">(0)</span></h2>
+            <p>마이프차·점포라인·아싸점포거래소에서 추린 <b>알짜 매물</b>을 한 화면에 모았습니다. <b>① 신규 확보 후보</b>는 우리 DB에 없는 매물 중 권리금이 싼 곳, <b>② 기존 매물 인하 타깃</b>은 타사에 더 낮은 권리금이 나온 우리 매물(AP-XXX)입니다. 점주 <b>010</b>이 매칭된 매물이 위에 오고 <b>📞 전화</b>로 바로 연결됩니다. <b>최종관리자 전용</b>입니다.</p>
+          </div>
+          <div class="admin-head-actions">
+            <button class="btn btn-quiet" type="button" id="btnAlpSync">Drive에서 새로고침</button>
+          </div>
+        </div>
+
+        <p class="admin-notice" id="alpNote">비공개 Drive 연결을 확인하는 중…</p>
+
+        <div class="alp-summary" id="alpSummary"></div>
+
+        <div class="inf-filters" role="group" aria-label="타사 알짜 매물 보기">
+          <button type="button" class="inf-chip is-on" data-alp-view="new" aria-pressed="true">① 신규 확보 후보 <b data-alp-count="new">0</b></button>
+          <button type="button" class="inf-chip" data-alp-view="lower" aria-pressed="false">② 기존 매물 인하 타깃 <b data-alp-count="lower">0</b></button>
+          <button type="button" class="inf-chip inf-chip-phone" data-alp-phone="010" aria-pressed="false">📞 010 보유만 <b data-alp-phone-count>0</b></button>
+        </div>
+
+        <div class="admin-filters oc-filters">
+          <label class="filter-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="alpSearch" type="search" placeholder="브랜드 · 지역 · 주소 · 매장명 · AP번호 · 전화번호 검색" autocomplete="off" />
+          </label>
+          <span class="oc-count" id="alpResultCount">0건</span>
+          <button class="btn btn-quiet btn-filter-reset" type="button" id="alpSearchReset">초기화</button>
+        </div>
+
+        <div class="alp-list" id="alpList"></div>
+        <div class="admin-empty" id="alpEmpty" hidden>
+          <strong>조건에 맞는 타사 알짜 매물이 없습니다</strong>
+          <p>보기·검색 조건을 바꿔 보세요.</p>
+        </div>
+
+        <p class="admin-hint" style="margin-top:12px;">점포라인·아싸의 월매출·월수익은 <b>매도인 제시 자료</b>입니다(계약 전 POS·카드 매출 확인). 마이프차 <b>본사중개</b> 매물은 주소가 도로명 수준으로 흐려져 있어 점주 010 매칭이 <b>추정</b>입니다. 전화 전에 카드의 매장명·주소를 한 번 확인해 주세요. 이 자료는 비공개 Google Drive에만 저장되고 공개 사이트에는 올라가지 않습니다.</p>
+      </section>
+
     </div>
   </div>
 </main>
@@ -1592,7 +1688,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026121701"></script>
+<script src="admin.js?v=2026121801"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.
