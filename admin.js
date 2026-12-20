@@ -2456,6 +2456,168 @@
     });
   }
 
+  /* ---------------- 공개 문구 자동 검사 ----------------
+     손님 사이트에 그대로 노출되는 입력칸(지역구·상권, 브랜드·유형, 특징·한줄평, 확인할 점, 상세 특징)에
+     비공개 정보(동 이름·평수·층수·호수·연락처)나 금지어가 들어가지 않도록 저장 전에 검사합니다.
+       · 팀원(consultant · manager) : 걸리면 저장을 막고, 어느 칸의 어떤 단어인지 알려 줍니다.
+       · 최종관리자(master) : 같은 목록을 confirm 경고로 보여 주고, 확인을 누르면 그대로 저장합니다.
+     규칙은 scripts/verify_listings.py · scripts/verify_static_site.py 와 맞춥니다. */
+  var PUBLIC_BANNED_WORDS = [
+    '부동산', '투자', '보증금', '월세', '임대', '바닥권', '실매물', '100%',
+    '확정', '보장', '무조건', '풀오토', '오토운영',
+    /* verify_listings.py 와 같은 공개 금지어 */
+    '예치금', '중개'
+  ];
+
+  /* 'OO동'으로 끝나는 동 이름 중 일반 어휘·구 이름과 헷갈리는 말은 검사에서 뺍니다. */
+  var PUBLIC_DONG_EXEMPT = {
+    '공동': 1, '유동': 1, '활동': 1, '변동': 1, '자동': 1, '수동': 1, '해동': 1,
+    '이동': 1, '노동': 1, '운동': 1, '행동': 1, '감동': 1, '진동': 1, '충동': 1,
+    '혼동': 1, '소동': 1, '대동': 1, '부동': 1, '기동': 1, '발동': 1, '생동': 1,
+    '반동': 1, '관동': 1, '근동': 1, '극동': 1, '가동': 1, '연동': 1, '작동': 1,
+    '합동': 1, '협동': 1, '경동': 1, '역동': 1, '전자동': 1,
+    /* 구 이름(강동구·성동구·남동구)에서 '동'만 떼어 놓은 경우 */
+    '강동': 1, '성동': 1, '남동': 1, '북동': 1
+  };
+
+  /* 항목별 짧은 대체 가이드 — 오류 메시지 한 줄만 보고 바로 고칠 수 있게 */
+  var PUBLIC_GUIDES = {
+    banned: '금지어는 빼거나 대체어로 (예: 100%→"대부분", 보장→"일반적인 편", 보증금·월세→"상담 시 안내")',
+    size: '평수·층수는 빼고 소형·중형·대형 매장으로만 (예: 중형 매장)',
+    dong: '동 이름은 빼고 시+구까지만 (예: 서울 강남구)',
+    unit: '㎡는 빼고 소형·중형·대형 매장으로만',
+    address: '호수·번지·지번은 빼고 상권 수준으로만 (예: 대학가 인근 상권)',
+    phone: '전화번호는 빼고 공식 상담번호로만 안내'
+  };
+
+  var PUBLIC_FIELD_IDS = ['fDistrict', 'fBrand', 'fNote', 'fCheckNote', 'fPoints'];
+
+  /* 공개 문구 한 칸을 검사해 [ { category, word } ] 목록을 돌려줍니다. */
+  function scanPublicText(raw) {
+    var text = String(raw == null ? '' : raw);
+    var found = [], seen = {};
+    function add(category, word) {
+      var key = category + '|' + word;
+      if (seen[key]) return;
+      seen[key] = true;
+      found.push({ category: category, word: word });
+    }
+    if (!text) return found;
+
+    /* 1) 금지어 — '본사 예치금'은 가맹본사에 내는 돈이라 허용(verify_listings.py와 동일) */
+    var cleaned = text.replace(/본사\s*예치금/g, '');
+    PUBLIC_BANNED_WORDS.forEach(function (w) {
+      if (w === '100%') {
+        if (/(?:^|[^0-9])100\s*%/.test(cleaned)) add('banned', '100%');
+        return;
+      }
+      if (cleaned.indexOf(w) !== -1) add('banned', w);
+    });
+
+    /* 2) 평수 · 층수 */
+    var m;
+    var rxPyeong = /\d+(?:\.\d+)?\s*평/g;
+    while ((m = rxPyeong.exec(text))) add('size', m[0].replace(/\s+/g, ''));
+    if (text.indexOf('평수') !== -1) add('size', '평수');
+    var rxFloor = /(?:지하\s*)?(?:B\s*)?\d+\s*층/gi;
+    while ((m = rxFloor.exec(text))) add('size', m[0].replace(/\s+/g, ''));
+
+    /* 3) 면적 단위 ㎡ */
+    if (text.indexOf('㎡') !== -1) add('unit', '㎡');
+
+    /* 4) 비공개 동 이름 — '강동구'(다음 글자 구)·'유동인구'(다음 글자 인)처럼
+          동 이름이 아닌 말이 걸리지 않도록 낱말 경계와 예외 목록을 함께 봅니다. */
+    var rxDong = /(?:^|[^가-힣])([가-힣]{1,4})동(?=$|[^가-힣]|에|에서|에는|에도|은|는|이|가|을|를|의|도|와|과|로|으로|까지|부터|일대|인근|주변|소재|위치|상권|앞|뒤|옆|근처)/g;
+    while ((m = rxDong.exec(text))) {
+      var dong = m[1] + '동';
+      if (PUBLIC_DONG_EXEMPT[dong]) continue;
+      add('dong', dong);
+    }
+
+    /* 5) 상세 호수 · 번지 (verify_listings.py와 동일, 단 '1호선'·'1호점'은 제외) */
+    var rxHo = /(?:^|[^A-Za-z0-9-])(\d{1,4})\s*호(?!기|선|점)/g;
+    while ((m = rxHo.exec(text))) add('address', m[1] + '호');
+    var rxAddr = /번지|지번|번길/g;
+    while ((m = rxAddr.exec(text))) add('address', m[0]);
+
+    /* 6) 전화번호 — 사이트 공식 상담번호(계정 전화번호)는 허용 */
+    var allowed = { '01028855553': true };
+    try {
+      readAccounts().forEach(function (a) {
+        var d = String(a.phone || '').replace(/[^0-9]/g, '');
+        if (d) allowed[d] = true;
+      });
+    } catch (e) { /* 계정 목록을 못 읽어도 공식 대표번호는 허용 */ }
+    var rxPhone = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g;
+    while ((m = rxPhone.exec(text))) {
+      var digits = m[0].replace(/[^0-9]/g, '');
+      if (allowed[digits]) continue;
+      add('phone', m[0]);
+    }
+    return found;
+  }
+
+  /* 입력칸 목록 [ { fieldId, label, text } ] → 걸린 항목 목록 */
+  function publicTextIssues(values) {
+    var issues = [];
+    (values || []).forEach(function (v) {
+      scanPublicText(v.text).forEach(function (hit) {
+        issues.push({
+          fieldId: v.fieldId || '',
+          label: v.label,
+          category: hit.category,
+          word: hit.word,
+          guide: PUBLIC_GUIDES[hit.category] || ''
+        });
+      });
+    });
+    return issues;
+  }
+
+  function publicIssueText(it) {
+    return '[' + it.label + '] "' + it.word + '" → ' + it.guide;
+  }
+
+  function clearPublicInvalid() {
+    PUBLIC_FIELD_IDS.forEach(function (id) {
+      var el = $('#' + id);
+      if (el) el.removeAttribute('aria-invalid');
+    });
+  }
+
+  /* 팀원이면 저장 차단, 최종관리자면 confirm 후 계속. 저장 직전에만 부릅니다. */
+  function guardPublicText(values, messageEl) {
+    clearPublicInvalid();
+    var issues = publicTextIssues(values);
+    if (!issues.length) return true;
+
+    issues.forEach(function (it) {
+      if (!it.fieldId) return;
+      var el = $('#' + it.fieldId);
+      if (el) el.setAttribute('aria-invalid', 'true');
+    });
+
+    var lines = issues.map(publicIssueText);
+    var master = isMaster();
+    if (master) {
+      var ask = '공개 문구 자동 검사에서 ' + issues.length + '건이 걸렸습니다.\n\n• ' + lines.join('\n• ') +
+        '\n\n확인을 누르면 이대로 저장하고, 취소하면 저장하지 않습니다.';
+      if (window.confirm(ask)) return true;
+    }
+    if (messageEl) {
+      var head = master
+        ? '저장을 취소했습니다. 아래 공개 문구를 고쳐 다시 저장해 주세요.'
+        : '⛔ 공개 문구에 비공개 정보·금지 표현이 있어 저장하지 않았습니다.';
+      var tail = '손님 사이트에 그대로 노출되는 칸입니다. 고친 뒤 다시 저장해 주세요.';
+      messageEl.innerHTML = '<b>' + esc(head) + '</b><br />' +
+        lines.map(function (ln) { return '• ' + esc(ln); }).join('<br />') +
+        '<br />' + esc(tail);
+      messageEl.hidden = false;
+      try { messageEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    }
+    return false;
+  }
+
   /* ---------------- 점포 폼 ---------------- */
   function openForm(L) {
     if (L && !canEditListing(L)) {
@@ -2696,6 +2858,11 @@
     if (codeInput) {
       codeInput.addEventListener('input', function () { codeInput.removeAttribute('data-auto'); });
     }
+    /* 공개 문구 검사에 걸린 칸은 고치기 시작하면 빨간 표시를 바로 없앱니다. */
+    PUBLIC_FIELD_IDS.forEach(function (id) {
+      var el = $('#' + id);
+      if (el) el.addEventListener('input', function () { el.removeAttribute('aria-invalid'); });
+    });
     /* 최종관리자가 담당자를 바꾸면 자동 번호도 그 담당자 구간으로 */
     var consPick = $('#fConsultant');
     if (consPick) consPick.addEventListener('change', syncCodeWithConsultant);
@@ -2795,6 +2962,17 @@
       }
       return;
     }
+
+    /* 공개 문구 자동 검사 — 손님 사이트에 그대로 노출되는 칸만 봅니다.
+       팀원은 걸리면 저장 차단, 최종관리자는 confirm 후 저장. */
+    var guardOk = guardPublicText([
+      { fieldId: 'fDistrict', label: '지역구·상권', text: district },
+      { fieldId: 'fBrand', label: '브랜드·유형', text: brand },
+      { fieldId: 'fNote', label: '특징·한줄평', text: note },
+      { fieldId: 'fCheckNote', label: '확인할 점', text: val('#fCheckNote') },
+      { fieldId: 'fPoints', label: '상세 특징', text: points.join('\n') }
+    ], err);
+    if (!guardOk) return;
 
     var meAcc = currentAccount();
     var owner = existing ? consultantOf(existing) : null;
@@ -3361,6 +3539,24 @@
         private_only: privateOnly
       };
     }
+
+    /* 공개 문구 자동 검사 — 팀원은 오류 행으로 막고, 최종관리자는 미리보기에 경고를 남긴 뒤 commitBulk에서 confirm */
+    if (out.ok && out.listing) {
+      var bulkIssues = publicTextIssues([
+        { label: '지역', text: out.listing.district || '' },
+        { label: '브랜드', text: out.listing.brand || '' },
+        { label: '특징한줄평', text: out.listing.area_note && out.listing.area_note !== NOTE_EMPTY ? out.listing.area_note : '' }
+      ]);
+      if (bulkIssues.length) {
+        out.publicIssues = bulkIssues;
+        if (isMaster()) {
+          bulkIssues.forEach(function (it) { out.notes.push('⚠ 공개 문구: ' + publicIssueText(it)); });
+        } else {
+          bulkIssues.forEach(function (it) { out.errors.push('⛔ 공개 문구: ' + publicIssueText(it)); });
+          out.ok = false;
+        }
+      }
+    }
     return out;
   }
 
@@ -3600,6 +3796,23 @@
     if (!okRows.length) {
       showBulkError('등록할 수 있는 행이 없습니다. 오류 행을 고쳐 다시 올려 주세요.');
       return;
+    }
+    /* 최종관리자: 공개 문구 검사에 걸린 행이 있으면 한 번에 보여 주고 confirm */
+    if (isMaster()) {
+      var bulkWarn = [];
+      okRows.forEach(function (r) {
+        (r.publicIssues || []).forEach(function (it) {
+          bulkWarn.push(r.line + '행 ' + publicIssueText(it));
+        });
+      });
+      if (bulkWarn.length) {
+        var bulkAsk = '공개 문구 자동 검사에서 ' + bulkWarn.length + '건이 걸렸습니다.\n\n• ' + bulkWarn.join('\n• ') +
+          '\n\n확인을 누르면 이대로 일괄 등록하고, 취소하면 등록하지 않습니다.';
+        if (!window.confirm(bulkAsk)) {
+          showBulkError('일괄 등록을 취소했습니다. 위 공개 문구를 고친 뒤 CSV를 다시 올려 주세요.');
+          return;
+        }
+      }
     }
     var stamp = Date.now().toString(36);
     var bulkMe = currentAccount();
