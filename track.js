@@ -7,8 +7,10 @@
    - 유입 경로(source)는 그 세션에서 처음 연 페이지에서 한 번만 판별해 함께 보냅니다.
      ① URL 의 utm_source  ② 없으면 document.referrer 호스트  ③ 둘 다 없으면 direct
    - 관리자 기기(admin.html 에서 관리자로 로그인한 브라우저)는 통계에서 빠집니다.
-     admin.js 가 같은 localStorage 에 'apExcludeTrack' = '1' 을 남기면,
+     admin.js 가 같은 localStorage 와 쿠키에 'apExcludeTrack' = '1' 을 남기면,
      이 파일이 맨 먼저 그 값을 확인해 GA4·자체 카운터 모두 켜지 않고 빠져나갑니다.
+     2026-12-20 — IP 가 바뀌어도(5G ↔ 와이파이) 브라우저 기준으로 제외되도록 쿠키도 함께
+     확인·동기화하고, /admin 에 들어가지 않은 폰 브라우저용으로 ?notrack=1 원클릭 제외를 지원합니다.
    - 카톡·인스타·스레드·네이버 앱처럼 인앱 브라우저는 localStorage 가 비어 있어 그 표시가
      없습니다. 그래서 이 기기의 공인 IP 를 한 번 조회해 함께 보내고, Apps Script 가
      비공개 Drive 의 관리자 접속 기록(ap-admin-access-logs.json)에 있는 IP 와 같으면
@@ -21,15 +23,109 @@
 
   var noop = function () { };
 
+  var GA_ID = 'G-Q4YKFMB8J3';
+
+  /* ---------- 방문 제외 플래그 (관리자 로그인 · ?notrack=1 원클릭) ----------
+     대표님·팀원 기기는 IP 가 바뀌어도(5G ↔ 와이파이) 통계에서 빠져야 하므로
+     브라우저에 붙는 localStorage 와 쿠키 두 곳에 남기고, 둘 중 하나만 있어도 제외합니다.
+     · admin.html 로그인 성공 시 admin.js 가 두 곳에 '1' 을 남깁니다.
+     · https://apchangup.com/?notrack=1 을 한 번 열어도 이 기기가 제외됩니다(?notrack=0 이면 해제). */
+  var EXCLUDE_KEY = 'apExcludeTrack';
+  var EXCLUDE_COOKIE_MAX_AGE = 31536000;
+
+  function readCookie(name) {
+    try {
+      var parts = document.cookie ? document.cookie.split(';') : [];
+      for (var i = 0; i < parts.length; i++) {
+        var kv = parts[i].replace(/^\s+/, '').split('=');
+        if (kv[0] === name) {
+          try { return decodeURIComponent(kv.slice(1).join('=') || ''); } catch (e0) { return kv.slice(1).join('='); }
+        }
+      }
+    } catch (e) { /* 무시 */ }
+    return '';
+  }
+
+  function writeExcludeCookie(on) {
+    try {
+      document.cookie = EXCLUDE_KEY + '=' + (on ? '1' : '') + '; path=/; max-age=' + (on ? EXCLUDE_COOKIE_MAX_AGE : 0) + '; SameSite=Lax';
+    } catch (e) { /* 무시 */ }
+  }
+
+  function isExcluded() {
+    var ls = false, ck = false;
+    try { ls = localStorage.getItem(EXCLUDE_KEY) === '1'; } catch (e) { ls = false; }
+    ck = readCookie(EXCLUDE_KEY) === '1';
+    /* 한쪽만 남아 있으면 다른 쪽에도 다시 심어 둡니다(삼성 인터넷·인앱 브라우저 대비). */
+    if (!ls && ck) { try { localStorage.setItem(EXCLUDE_KEY, '1'); } catch (e2) { /* 무시 */ } }
+    if (ls && !ck) writeExcludeCookie(true);
+    return ls || ck;
+  }
+
+  /* ?notrack=1(한 번 열면 제외) · ?notrack=0(해제). 처리 뒤 주소에서 파라미터를 지워
+     이 주소를 복사해 남에게 보내도 상대가 제외되지 않게 합니다. */
+  function readNotrackParam() {
+    var m = null;
+    try { m = String(location.search || '').match(/[?&]notrack=([^&#]*)/i); } catch (e) { m = null; }
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]).toLowerCase(); } catch (e2) { return m[1].toLowerCase(); }
+  }
+  function stripNotrackParam() {
+    try {
+      var u = new URL(location.href);
+      if (!u.searchParams.has('notrack')) return;
+      u.searchParams.delete('notrack');
+      var q = u.searchParams.toString();
+      if (history && history.replaceState) history.replaceState(history.state, '', u.pathname + (q ? '?' + q : '') + u.hash);
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* 인라인 스타일 안내 배너 — 정적 페이지에도 .toast 스타일 없이 동작하도록 자체 스타일 */
+  function showNotrackNote(kind) {
+    function paint() {
+      try {
+        if (!document.body || document.getElementById('notrackNote')) return;
+        var el = document.createElement('div');
+        el.id = 'notrackNote';
+        el.setAttribute('role', 'status');
+        el.style.cssText = 'position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:2147483000;' +
+          'max-width:calc(100% - 28px);padding:11px 16px;border-radius:10px;' +
+          'background:#0F1F38;color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:1.5;' +
+          'text-align:center;box-shadow:0 12px 30px -12px rgba(8,16,30,.55);word-break:keep-all;';
+        el.textContent = kind === 'off'
+          ? '방문 통계 집계를 다시 켰습니다.'
+          : '✅ 이 기기는 방문 통계에서 제외됩니다 · 이후 apchangup.com 방문은 집계되지 않습니다.';
+        document.body.appendChild(el);
+        setTimeout(function () { try { el.parentNode && el.parentNode.removeChild(el); } catch (e2) { } }, 4600);
+      } catch (e) { /* 무시 */ }
+    }
+    if (document.body) paint();
+    else document.addEventListener('DOMContentLoaded', paint, { once: true });
+  }
+
+  var excluded = isExcluded();
+  var notrack = readNotrackParam();
+  if (notrack !== null) {
+    var enableExclude = !(notrack === '0' || notrack === 'off' || notrack === 'false');
+    if (enableExclude) {
+      try { localStorage.setItem(EXCLUDE_KEY, '1'); } catch (e3) { /* 무시 */ }
+      writeExcludeCookie(true);
+      excluded = true;
+    } else {
+      try { localStorage.removeItem(EXCLUDE_KEY); } catch (e4) { /* 무시 */ }
+      writeExcludeCookie(false);
+      excluded = false;
+    }
+    stripNotrackParam();
+    showNotrackNote(enableExclude ? 'on' : 'off');
+  }
+
   /* ---------- 관리자 기기 제외 (GA4·자체 카운터 로드 전에 먼저 확인) ---------- */
-  var excluded = false;
-  try { excluded = localStorage.getItem('apExcludeTrack') === '1'; } catch (e0) { excluded = false; }
   if (excluded) {
+    try { window['ga-disable-' + GA_ID] = true; } catch (e5) { /* 무시 */ }
     window.apTrack = { visit: noop, listing: noop, event: noop };
     return;
   }
-
-  var GA_ID = 'G-Q4YKFMB8J3';
   var STATS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
   var VID_KEY = 'apVisitorId';
   var IP_CACHE_KEY = 'apClientIp';

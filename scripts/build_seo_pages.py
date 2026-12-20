@@ -90,7 +90,8 @@ PAGE_UPDATED = "2026-12-20"
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
-ASSET_VERSION = "2026122001"
+# 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
+ASSET_VERSION = "2026122002"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1838,28 +1839,23 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 
 
 def mobile_consult_bar(code: str | None = None, base: str = "../", inline_request: bool = False) -> str:
-    """폰(390px) 하단 고정 상담 바 — 스크롤과 상관없이 항상 보이게.
+    """폰(≤768px) 하단 고정 상담 바 — 스크롤과 상관없이 항상 보이게(1줄 · 전화 우선).
 
-    점포 페이지는 상세 모달(내역서 요청)로 바로 보내고, 그 밖의 페이지는 카톡 ID 를
-    눌러 복사하게 합니다. 데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
+    2026-12-20 — 대표님 지시: 카톡 문의보다 전화 문의가 더 중요. 왼쪽/메인은
+    '📞 전화 상담'(넓은 비율 · 네이비 메인 컬러), 오른쪽 서브는 '💬 카톡 상담'(ID 복사).
+    compare.html(inline_request)만 예외로 오른쪽에 '📋 내역서 요청'을 둡니다.
+    데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
     """
     if inline_request:
         second = ('<button class="mcta-btn" type="button" data-req="match">'
-                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
-                  ' <span>내역서 요청</span></button>')
-    elif code:
-        second = (f'<a class="mcta-btn" href="{base}?id={esc(code)}">'
-                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
-                  ' 내역서 요청</a>')
+                  '<span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span></button>')
     else:
         second = ('<button class="mcta-btn" type="button" data-mcta-kakao="hyunyul89">'
-                  '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-4.4 0-8 2.6-8 5.9 0 2 1.3 3.8 3.4 4.9l-.8 3 3-1.6c.8.2 1.6.3 2.4.3 4.4 0 8-2.6 8-5.9S16.4 4 12 4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
-                  ' <span>카톡 상담 hyunyul89</span></button>')
+                  '<span>💬 카톡 상담</span></button>')
     return f"""
 <div class="mcta" aria-label="빠른 상담">
-  <a class="mcta-btn is-solid" href="{PHONE_TEL}">
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3h2.5l1.5 4-2 1.4a12 12 0 0 0 5 5L15 11.4l4 1.5v2.5c0 1.1-.9 2-2 2A14.5 14.5 0 0 1 3.5 5c0-1.1.9-2 2-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-    전화 상담 {PHONE}
+  <a class="mcta-btn is-solid" href="{PHONE_TEL}" aria-label="전화 상담 {PHONE}">
+    <span>📞 전화 상담</span>
   </a>
   {second}
 </div>

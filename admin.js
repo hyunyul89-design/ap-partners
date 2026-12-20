@@ -808,12 +808,17 @@
      비밀번호 원문은 저장하지 않고, 계정의 비밀번호 해시로 만든 '세션 토큰'만 저장합니다.
      그래서 비밀번호가 바뀌거나 계정이 삭제되면 저장된 토큰이 맞지 않아 자동으로 풀립니다. */
   /* ---------------- 관리자 기기 방문 제외
-     관리자로 로그인한 기기(브라우저)는 같은 localStorage 에 표시를 남겨,
+     관리자로 로그인한 기기(브라우저)는 같은 localStorage 와 쿠키에 표시를 남겨,
      track.js 가 GA4·자체 방문자 카운터 어디에도 기록하지 않게 합니다.
-     로그인 성공 때와, 저장된 로그인으로 admin.html 이 바로 열릴 때 모두 남깁니다. */
+     로그인 성공 때와, 저장된 로그인으로 admin.html 이 바로 열릴 때 모두 남깁니다.
+     2026-12-20 — IP 가 아니라 브라우저 기준이라 5G ↔ 와이파이로 IP 가 바뀌어도 제외됩니다.
+     localStorage 가 비워지는 인앱 브라우저를 대비해 쿠키(1년)도 함께 남깁니다. */
   var EXCLUDE_TRACK_KEY = 'apExcludeTrack';
   function markTrackExcluded() {
     writeStore(EXCLUDE_TRACK_KEY, '1');
+    try {
+      document.cookie = EXCLUDE_TRACK_KEY + '=1; path=/; max-age=31536000; SameSite=Lax';
+    } catch (e) { /* 쿠키를 막은 브라우저는 localStorage 만 */ }
   }
 
   var REMEMBER_KEY = 'apAdminRememberSession';
@@ -1028,6 +1033,7 @@
     writeStore(REMEMBER_CHOICE_KEY, keep ? '1' : '0');
     setAuthed(account, token);
     if (keep && token) saveRemember(account, token); else clearRemember();
+    markTrackExcluded();
     enterApp();
     toast(account.name + (normalizeRole(account.role) === 'master' ? '님, 관리자 화면을 열었습니다.' : ' 컨설턴트님, 관리자 화면을 열었습니다.'));
     if (account.must_change) {
@@ -9686,6 +9692,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    /* /admin 을 연 기기(브라우저)는 로그인 전이라도 즉시 방문 통계에서 제외합니다.
+       (로그인 성공·자동 로그인으로 enterApp 에 들어갈 때도 다시 남깁니다) */
+    markTrackExcluded();
     state.deepCode = parseDeepCode();
     initLogin();
     initTabs();

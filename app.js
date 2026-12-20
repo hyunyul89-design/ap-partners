@@ -1731,6 +1731,416 @@
     });
   }
 
+  /* ---------------- 내 예산으로 가능한 매물 찾기 (2026-12-20) ----------------
+     히어로의 슬림 버튼 1줄로 열리는 모달입니다. 권리금 예산과 희망 지역을 고르면
+     지금 공개된 매물 데이터(state.listings)에서 곧바로 가능 매물 수·주요 브랜드·
+     월 순수익 범위(등록 매물 기준)를 계산해 보여 줍니다. 공개 수치(권리금·지역·업종·
+     매출·순수익)만 쓰고 비공개 항목은 쓰지 않습니다. */
+  var BF_BUDGETS = [
+    { key: '10000', label: '1억 이하', min: 0, max: 10000, max_manwon: 10000, min_manwon: null },
+    { key: '15000', label: '1.5억 이하', min: 0, max: 15000, max_manwon: 15000, min_manwon: null },
+    { key: '20000', label: '2억 이하', min: 0, max: 20000, max_manwon: 20000, min_manwon: null },
+    { key: '30000', label: '3억 이하', min: 0, max: 30000, max_manwon: 30000, min_manwon: null },
+    { key: 'over30000', label: '3억 이상', min: 30000, max: null, max_manwon: null, min_manwon: 30000 }
+  ];
+  var BF_REGIONS = [
+    { key: 'all', label: '전체', regionText: '전국', areas: ['전국'], test: function () { return true; } },
+    { key: 'seoul', label: '서울', regionText: '서울', areas: ['서울'], test: function (L) { return L.region === '서울'; } },
+    { key: 'metro', label: '경기·인천', regionText: '경기/인천', areas: ['경기', '인천'], test: function (L) { return L.region === '경기' || L.region === '인천'; } },
+    { key: 'local', label: '지방', regionText: '지방', areas: ['기타'], test: function (L) { return ['서울', '경기', '인천'].indexOf(L.region) === -1; } }
+  ];
+  var budgetState = { budget: '', region: 'all' };
+  var budgetReturnFocus = null;
+  var budgetBusy = false;
+
+  function bfBudget(key) {
+    for (var i = 0; i < BF_BUDGETS.length; i++) if (BF_BUDGETS[i].key === key) return BF_BUDGETS[i];
+    return null;
+  }
+  function bfRegion(key) {
+    for (var i = 0; i < BF_REGIONS.length; i++) if (BF_REGIONS[i].key === key) return BF_REGIONS[i];
+    return BF_REGIONS[0];
+  }
+  function bfConditionLabel() {
+    var b = bfBudget(budgetState.budget);
+    var r = bfRegion(budgetState.region);
+    return (b ? b.label : '전체 예산') + ' · ' + r.label;
+  }
+  function bfPublicListings() {
+    return (state.listings || []).filter(function (L) { return L && L.visible !== false && L.status !== 'closed'; });
+  }
+  function bfMatchedListings() {
+    var b = bfBudget(budgetState.budget);
+    if (!b) return null;
+    var r = bfRegion(budgetState.region);
+    return bfPublicListings().filter(function (L) {
+      var p = Number(costPartsOf(L).premiumManwon) || 0;
+      if (b.max !== null && p > b.max) return false;
+      if (b.min !== null && p < b.min) return false;
+      return r.test(L);
+    });
+  }
+  function bfProfitRange(list) {
+    var ps = [];
+    list.forEach(function (L) {
+      var n = Number((L.profit && L.profit.avg_manwon) || 0);
+      if (n > 0) ps.push(n);
+    });
+    if (!ps.length) return '';
+    var mn = Math.min.apply(null, ps), mx = Math.max.apply(null, ps);
+    if (mn === mx) return '월 약 ' + comma(mn) + '만 원';
+    return '월 약 ' + comma(mn) + '만 ~ ' + comma(mx) + '만 원';
+  }
+  function bfTopBrands(list, limit) {
+    var counts = {}, order = [];
+    list.forEach(function (L) {
+      var b = String(L.brand || '').trim();
+      if (!b) return;
+      if (!counts[b]) { counts[b] = 0; order.push(b); }
+      counts[b] += 1;
+    });
+    order.sort(function (a, b) {
+      if (counts[b] !== counts[a]) return counts[b] - counts[a];
+      return a.localeCompare(b, 'ko');
+    });
+    return order.slice(0, limit || 5);
+  }
+  function bfRepListings(list, limit) {
+    var sorted = list.slice().sort(function (a, b) {
+      var d = (Number(b.profit && b.profit.avg_manwon) || 0) - (Number(a.profit && a.profit.avg_manwon) || 0);
+      if (d !== 0) return d;
+      return codeOf(a) < codeOf(b) ? -1 : 1;
+    });
+    var out = [], usedBrand = {};
+    sorted.forEach(function (L) {
+      if (out.length >= limit) return;
+      var b = String(L.brand || '').trim();
+      if (b && usedBrand[b]) return;
+      if (b) usedBrand[b] = true;
+      out.push(L);
+    });
+    if (out.length < limit) {
+      sorted.forEach(function (L) {
+        if (out.length >= limit) return;
+        if (out.indexOf(L) === -1) out.push(L);
+      });
+    }
+    return out;
+  }
+  function bfRepHTML(L) {
+    var c = costPartsOf(L);
+    var profitLabel = String((L.profit && L.profit.label) || '').replace(/^월\s*/, '');
+    return '<button type="button" class="bf-rep" data-bf-open="' + esc(L.id) + '" aria-label="' + esc(L.area + ' ' + L.brand + ' 상세 보기') + '">' +
+      '<span class="bf-rep-head"><b>' + esc(L.brand) + '</b><em>No. ' + esc(codeOf(L)) + '</em></span>' +
+      '<span class="bf-rep-loc">' + esc(L.area) + ' · ' + esc(L.category) + '</span>' +
+      '<span class="bf-rep-figs">' +
+        '<span>권리금 <b>' + esc(c.premiumLabel) + (c.noPremium ? ' (무권리)' : '') + '</b></span>' +
+        '<span>월 순수익 <b>' + esc(profitLabel) + '</b></span>' +
+      '</span>' +
+    '</button>';
+  }
+
+  function budgetFinderHTML() {
+    var budgetChips = BF_BUDGETS.map(function (b) {
+      return '<button type="button" class="bf-chip" data-bf-budget="' + esc(b.key) + '" aria-pressed="false">' + esc(b.label) + '</button>';
+    }).join('');
+    var regionChips = BF_REGIONS.map(function (r) {
+      return '<button type="button" class="bf-chip" data-bf-region="' + esc(r.key) + '" aria-pressed="' + (r.key === budgetState.region ? 'true' : 'false') + '">' + esc(r.label) + '</button>';
+    }).join('');
+    return '' +
+      '<div class="bf-head">' +
+        '<p class="modal-kicker">예산 맞춤 매물 찾기</p>' +
+        '<h3 id="budgetTitle"><span aria-hidden="true">💰</span> 내 예산으로 가능한 매물 찾기</h3>' +
+        '<p class="bf-lead">권리금 예산과 희망 지역만 고르면, 지금 등록된 공개 매물 기준으로 가능한 매물과 주요 브랜드, 월 순수익 범위를 바로 보여드립니다.</p>' +
+      '</div>' +
+      '<div class="bf-step">' +
+        '<div class="bf-legend"><span class="bf-num">01</span><b>투자 예산</b><em>권리금 기준</em></div>' +
+        '<div class="bf-chips" role="group" aria-label="투자 예산 선택">' + budgetChips + '</div>' +
+      '</div>' +
+      '<div class="bf-step">' +
+        '<div class="bf-legend"><span class="bf-num">02</span><b>희망 지역</b><em>하나 선택</em></div>' +
+        '<div class="bf-chips" role="group" aria-label="희망 지역 선택">' + regionChips + '</div>' +
+      '</div>' +
+      '<div class="bf-result is-idle" id="bfResult" aria-live="polite"></div>' +
+      '<div class="bf-alert" id="bfAlert">' +
+        '<div class="bf-alert-head">' +
+          '<p class="bf-alert-kicker">🔔 이 조건 알짜 매물·급매 알림</p>' +
+          '<p class="bf-alert-title" id="bfAlertTitle"></p>' +
+          '<p class="bf-alert-desc">원하는 조건만 남겨 두시면 같은 조건의 알짜 매물·급매가 올라올 때 가장 먼저 알려드립니다.</p>' +
+        '</div>' +
+        '<form id="bfLeadForm" novalidate>' +
+          '<div class="bf-fields">' +
+            '<label class="bf-field"><span>성함 <em>선택</em></span>' +
+              '<input id="bfName" type="text" maxlength="30" autocomplete="name" placeholder="성함" /></label>' +
+            '<label class="bf-field"><span>연락처 <em>필수</em></span>' +
+              '<input id="bfPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" /></label>' +
+          '</div>' +
+          '<label class="bf-field bf-memo-field"><span>간단 메모 <em>선택</em></span>' +
+            '<input id="bfMemo" type="text" maxlength="80" placeholder="예: 배달 적고 주말 매출 괜찮은 곳" /></label>' +
+          '<label class="consent bf-consent"><input type="checkbox" id="bfConsent" />' +
+            '<span><b>(필수)</b> 상담 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>' +
+          '<p class="bf-error" id="bfError" hidden></p>' +
+          '<button type="submit" class="btn btn-gold btn-lg bf-submit">이 조건 알짜 매물·급매 알림 받기</button>' +
+          '<p class="bf-foot">한 번만 남겨 주시면 조건이 맞는 매물이 올라올 때 가장 먼저 연락드립니다.</p>' +
+        '</form>' +
+      '</div>';
+  }
+
+  function bindBfRepButtons(scope) {
+    $all('[data-bf-open]', scope).forEach(function (btn) {
+      if (btn.dataset.bfBound) return;
+      btn.dataset.bfBound = '1';
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-bf-open');
+        var L = (state.listings || []).filter(function (x) { return x.id === id; })[0];
+        if (!L) return;
+        apEvent('budget_finder_open_listing', { listing_code: codeOf(L), listing_brand: L.brand || '' });
+        closeBudgetFinder(true);
+        openModal(L, 'detail');
+      });
+    });
+  }
+
+  function renderBudgetResult() {
+    var box = $('#bfResult');
+    if (!box) return;
+    var b = bfBudget(budgetState.budget);
+    var r = bfRegion(budgetState.region);
+
+    $all('[data-bf-budget]').forEach(function (chip) {
+      chip.setAttribute('aria-pressed', chip.getAttribute('data-bf-budget') === budgetState.budget ? 'true' : 'false');
+    });
+    $all('[data-bf-region]').forEach(function (chip) {
+      chip.setAttribute('aria-pressed', chip.getAttribute('data-bf-region') === budgetState.region ? 'true' : 'false');
+    });
+    var titleEl = $('#bfAlertTitle');
+    if (titleEl) {
+      titleEl.innerHTML = b
+        ? '<b>' + esc(b.label) + ' · ' + esc(r.label) + '</b> 조건의 알짜·급매가 올라오면 <b>1순위로 연락드려요</b>'
+        : '조건에 맞는 알짜·급매가 올라오면 <b>1순위로 연락드려요</b>';
+    }
+
+    if (!state.listings || !state.listings.length) {
+      box.className = 'bf-result is-idle';
+      box.innerHTML = '<b>매물 목록을 불러오는 중입니다…</b><span>잠시만 기다리면 지금 등록된 매물 기준으로 결과를 보여드립니다.</span>';
+      return;
+    }
+    if (!b) {
+      box.className = 'bf-result is-idle';
+      box.innerHTML = '<b>투자 예산을 먼저 선택해 주세요</b><span>권리금 예산을 고르면 지금 등록된 공개 매물 기준으로 가능한 매물 수·주요 브랜드·월 순수익 범위를 바로 보여드립니다.</span>';
+      return;
+    }
+    var list = bfMatchedListings() || [];
+    if (!list.length) {
+      box.className = 'bf-result is-empty';
+      box.innerHTML = '<b>' + esc(b.label + ' · ' + r.label) + ' 조건에 맞는 공개 매물이 아직 없습니다</b><span>아래에서 이 조건의 알짜·급매 알림을 남겨 두시면 조건에 맞는 매물이 올라올 때 가장 먼저 알려드립니다.</span>';
+      return;
+    }
+    var brands = bfTopBrands(list, 5);
+    var range = bfProfitRange(list);
+    var reps = bfRepListings(list, 3);
+    box.className = 'bf-result is-ready';
+    box.innerHTML = '' +
+      '<div class="bf-result-top">' +
+        '<div>' +
+          '<p class="bf-result-kicker">내 조건 가능 매물</p>' +
+          '<p class="bf-result-cond" id="bfCondText">' + esc(b.label + ' · ' + r.label) + '</p>' +
+        '</div>' +
+        '<p class="bf-count" aria-label="가능 매물 ' + list.length + '곳"><b id="bfCountNum">' + list.length + '</b><span>곳</span></p>' +
+      '</div>' +
+      '<dl class="bf-facts">' +
+        '<div><dt>주요 브랜드</dt><dd id="bfBrands">' + esc(brands.length ? brands.join(' · ') : '상담에서 안내') + '</dd></div>' +
+        '<div><dt>월 순수익 범위 <em>등록 매물 기준</em></dt><dd id="bfProfitRange">' + esc(range || '상담에서 안내') + '</dd></div>' +
+      '</dl>' +
+      (reps.length
+        ? '<div class="bf-reps">' +
+            '<p class="bf-reps-title">대표 매물 <em>눌러서 상세 보기</em></p>' +
+            reps.map(bfRepHTML).join('') +
+          '</div>'
+        : '') +
+      '<p class="bf-note">권리금 기준 결과입니다. 상세 조건과 항목별 지출은 내역서 요청에서 안내합니다. 월 순수익은 현재 등록된 매물의 점주 제시 자료 기준입니다.</p>';
+    bindBfRepButtons(box);
+  }
+
+  function bindBudgetFinder(root) {
+    if (!root) return;
+    $all('[data-bf-budget]', root).forEach(function (chip) {
+      if (chip.dataset.bfBound) return;
+      chip.dataset.bfBound = '1';
+      chip.addEventListener('click', function () {
+        budgetState.budget = chip.getAttribute('data-bf-budget');
+        renderBudgetResult();
+        apEvent('budget_finder_select', { budget: budgetState.budget, region: budgetState.region });
+      });
+    });
+    $all('[data-bf-region]', root).forEach(function (chip) {
+      if (chip.dataset.bfBound) return;
+      chip.dataset.bfBound = '1';
+      chip.addEventListener('click', function () {
+        budgetState.region = chip.getAttribute('data-bf-region');
+        renderBudgetResult();
+        apEvent('budget_finder_select', { budget: budgetState.budget, region: budgetState.region });
+      });
+    });
+    var phone = $('#bfPhone', root);
+    var bfErr = $('#bfError', root);
+    function clearBfError() { if (bfErr && !bfErr.hidden) bfErr.hidden = true; }
+    if (phone) {
+      phone.addEventListener('input', function () {
+        var atEnd = phone.selectionStart === phone.value.length;
+        phone.value = formatPhone(phone.value);
+        if (atEnd) { try { phone.setSelectionRange(phone.value.length, phone.value.length); } catch (e) { /* 무시 */ } }
+        phone.classList.remove('is-invalid');
+        clearBfError();
+      });
+    }
+    var consent = $('#bfConsent', root);
+    if (consent) {
+      consent.addEventListener('change', function () {
+        var cwrap = consent.closest('label');
+        if (cwrap) cwrap.classList.remove('is-invalid');
+        clearBfError();
+      });
+    }
+    var form = $('#bfLeadForm', root);
+    if (form) form.addEventListener('submit', onBudgetLeadSubmit);
+    bindBfRepButtons(root);
+  }
+
+  function showBudgetReceipt(payload) {
+    var root = $('#budgetModal');
+    var form = root ? $('#bfLeadForm', root) : null;
+    if (!form) return;
+    var condLabel = bfConditionLabel();
+    var done = document.createElement('div');
+    done.className = 'bf-done';
+    done.innerHTML = '' +
+      '<span class="bf-done-icon" aria-hidden="true">' + checkIcon() + '</span>' +
+      '<strong>알짜·급매 알림이 접수되었습니다</strong>' +
+      '<p>접수번호 <b>' + esc(displayReceiptNo(payload.lead_id)) + '</b></p>' +
+      '<p class="bf-done-cond">조건 <b>' + esc(condLabel) + '</b></p>' +
+      '<p class="bf-done-note">같은 조건의 알짜 매물·급매가 올라오면 남겨주신 번호(' + esc(payload.contact.phone) + ')로 가장 먼저 연락드립니다.</p>' +
+      '<button type="button" class="btn btn-navy bf-done-close" data-close-budget>닫기</button>';
+    form.parentNode.replaceChild(done, form);
+    $all('[data-close-budget]', done).forEach(function (b) {
+      b.addEventListener('click', function () { closeBudgetFinder(); });
+    });
+  }
+
+  function onBudgetLeadSubmit(e) {
+    e.preventDefault();
+    if (budgetBusy) return;
+    var root = $('#budgetModal');
+    var nameEl = $('#bfName', root);
+    var phoneEl = $('#bfPhone', root);
+    var memoEl = $('#bfMemo', root);
+    var consentEl = $('#bfConsent', root);
+    var err = $('#bfError', root);
+    var phone = formatPhone(phoneEl ? phoneEl.value : '');
+    if (phoneEl) phoneEl.value = phone;
+    var digits = phone.replace(/[^0-9]/g, '');
+    var phoneMsg = phoneProblem(digits);
+    var problem = '', phoneBad = false, consentBad = false;
+    if (phoneMsg) { problem = phoneMsg; phoneBad = true; }
+    else if (!consentEl || !consentEl.checked) { problem = '번호 수집·이용에 동의해 주세요.'; consentBad = true; }
+    if (problem) {
+      if (err) { err.textContent = problem; err.hidden = false; }
+      if (phoneEl) phoneEl.classList.toggle('is-invalid', phoneBad);
+      var cwrap = consentEl ? consentEl.closest('label') : null;
+      if (cwrap) cwrap.classList.toggle('is-invalid', consentBad);
+      var focusEl = phoneBad ? phoneEl : (consentBad ? consentEl : null);
+      if (focusEl && focusEl.focus) { try { focusEl.focus({ preventScroll: true }); } catch (e3) { /* 무시 */ } }
+      return;
+    }
+    if (phoneEl) phoneEl.classList.remove('is-invalid');
+    if (err) err.hidden = true;
+
+    var b = bfBudget(budgetState.budget);
+    var r = bfRegion(budgetState.region);
+    var name = String((nameEl && nameEl.value) || '').trim();
+    var memo = String((memoEl && memoEl.value) || '').trim();
+    var budgetLabel = b ? b.label : '전체 예산';
+    var payload = buildLeadPayload({
+      category: [],
+      brand: '',
+      area: r.areas.slice(),
+      budget: budgetLabel,
+      phone: phone
+    }, { source: 'alert' });
+    payload.form_version = 'budget-finder-v1';
+    payload.name = name || '미입력';
+    payload.message = memo;
+    payload.memo = memo;
+    payload.region = r.regionText;
+    payload.budget = budgetLabel;
+    payload.budget_max_manwon = b ? b.max_manwon : null;
+    payload.budget_min_manwon = b ? b.min_manwon : null;
+    payload.criteria.region = r.regionText;
+    payload.criteria.region_group = r.label;
+    payload.criteria.memo = memo;
+    payload.criteria.budget_max_manwon = b ? b.max_manwon : null;
+    payload.criteria.budget_min_manwon = b ? b.min_manwon : null;
+    payload.page = location.href;
+
+    budgetBusy = true;
+    saveLead(payload);
+    var submitBtn = $('#bfLeadForm button[type="submit"]', root);
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '보내는 중…'; }
+    sendLead(payload).then(function (res) {
+      budgetBusy = false;
+      if (res && res.sent) {
+        apEvent('request_submit', { form: 'budget_finder', result: 'ok' });
+      } else {
+        apEvent('request_submit', { form: 'budget_finder', result: 'fail' });
+        toast('접수 연결이 지연되고 있습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.');
+      }
+    });
+    showBudgetReceipt(payload);
+    toast('이 조건 알짜 매물·급매 알림 신청이 접수되었습니다.');
+  }
+
+  function openBudgetFinder() {
+    var el = $('#budgetModal');
+    if (!el) return;
+    budgetReturnFocus = document.activeElement;
+    budgetState = { budget: '', region: 'all' };
+    budgetBusy = false;
+    var body = $('#budgetBody', el);
+    if (body) body.innerHTML = budgetFinderHTML();
+    el.hidden = false;
+    document.body.classList.add('budget-open');
+    bindBudgetFinder(body);
+    renderBudgetResult();
+    var scroller = $('.modal-scroll', el);
+    if (scroller) scroller.scrollTop = 0;
+    var panel = $('.budget-panel', el);
+    if (panel) panel.focus({ preventScroll: true });
+    apEvent('request_open', { form: 'budget_finder', source: 'hero_budget' });
+  }
+
+  function closeBudgetFinder(silent) {
+    var el = $('#budgetModal');
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    document.body.classList.remove('budget-open');
+    var body = $('#budgetBody', el);
+    if (body) body.innerHTML = '';
+    if (!silent && budgetReturnFocus && budgetReturnFocus.focus) {
+      try { budgetReturnFocus.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    }
+    budgetReturnFocus = null;
+  }
+
+  function initBudgetFinder() {
+    var btn = $('#budgetFinderBtn');
+    if (btn) btn.addEventListener('click', openBudgetFinder);
+    var el = $('#budgetModal');
+    if (!el) return;
+    $all('[data-close-budget]', el).forEach(function (x) {
+      x.addEventListener('click', function () { closeBudgetFinder(); });
+    });
+  }
+
   /* ---------------- data ---------------- */
   /* 예상 순수익은 평균치 한 값으로 다룬다. 범위가 아닌 한 값짜리 표기에는 '약'을 붙여 평균임을 드러낸다
      (관리자·CSV에서 평균치 하나로 등록한 점포도, 예전 범위 표기 점포도 같은 방식으로 표시된다). */
@@ -1926,6 +2336,8 @@
       renderListings();
       renderReco();
       renderRegionBoard();
+      var bmSync = $('#budgetModal');
+      if (bmSync && !bmSync.hidden) renderBudgetResult();
       if (state.currentListing && modal && !modal.hidden) {
         var cur = findListingById(state.currentListing.id) || findListingByCode(codeOf(state.currentListing));
         if (cur) { state.currentListing = cur; refreshOpenModal(); }
@@ -3130,9 +3542,23 @@
     try { return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''); } catch (e) { return false; }
   }
 
-  /* 상세 모달 아래 고정 띠 — 담당자 한 줄(오른쪽에 작은 '비교 담기') · 메인 2버튼 · 문자 보조 링크.
-     버튼을 두 개로 줄이고 전화번호는 본문 한 곳에서만 보이게 해, 광고처럼 보이지 않게 합니다. */
-  function modalFootDetailHTML(L, unlocked) {
+  /* 모바일(≤768px) 상세 뷰 하단 고정 바(1줄 · 전화 우선).
+     전화번호는 매물 담당 컨설턴트 번호 → 없으면 대표 번호(기존 문자·상담 로직 그대로). */
+  function updateDetailBar(L) {
+    var bar = $('#detailBar');
+    if (!bar) return;
+    if (!L) { bar.hidden = true; return; }
+    var call = $('#detailBarCall', bar);
+    var phoneText = formatPhone(listingOwnerPhone(L));
+    if (call) {
+      call.setAttribute('href', 'tel:' + phoneText);
+      call.setAttribute('aria-label', '전화 상담 ' + phoneText);
+    }
+    bar.hidden = false;
+  }
+
+  /* 담당자 한 줄(프로필·상담 시간 · 오른쪽에 '비교 담기') — PC 하단 띠와 모바일 본문 안에서 함께 씁니다. */
+  function modalConsultHTML(L, unlocked) {
     var on = inCompare(L.id);
     return '<div class="modal-consult">' +
         '<img src="assets/consultant-hyun.jpg" alt="" width="30" height="30" loading="lazy" />' +
@@ -3147,7 +3573,15 @@
             ' data-compare="' + esc(L.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
             (on ? ' title="비교에서 빼기"' : '') + '>' + (on ? '✓ 비교 담김' : '비교 담기') + '</button>' +
         '</div>' +
-      '</div>' +
+      '</div>';
+  }
+
+  /* 상세 모달 아래 고정 띠 — 담당자 한 줄(오른쪽에 작은 '비교 담기') · 메인 2버튼 · 문자 보조 링크.
+     버튼을 두 개로 줄이고 전화번호는 본문 한 곳에서만 보이게 해, 광고처럼 보이지 않게 합니다.
+     모바일(≤768px)에서는 이 띠를 숨기고 1줄 고정 바(#detailBar)만 쓰며, 담당자·비교 담기 줄은
+     본문 안(.modal-consult-inline)으로 옮겨 보여 줍니다. */
+  function modalFootDetailHTML(L, unlocked) {
+    return modalConsultHTML(L, unlocked) +
       '<div class="modal-cta-row">' +
         '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
         '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
@@ -3354,6 +3788,7 @@
         '</div>' +
       '</div>',
       body +
+      '<div class="modal-consult-inline">' + modalConsultHTML(L, unlocked) + '</div>' +
       '<div class="privacy-box">' +
         '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
         '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
@@ -3703,6 +4138,8 @@
     body.innerHTML = view === 'form' ? modalFormHTML(L)
       : (view === 'closed' ? modalClosedHTML(L) : modalDetailHTML(L));
     if (modal) modal.setAttribute('data-listing-code', codeOf(L) || '');
+    if (modal) modal.setAttribute('data-view', state.modalView);
+    updateDetailBar(state.modalView === 'detail' ? L : null);
     if (view === 'form' && L) {
       apEvent('request_open', {
         form: 'request',
@@ -3732,8 +4169,10 @@
   function closeModalNow() {
     if (!modal) return;
     modal.hidden = true;
+    modal.removeAttribute('data-view');
     document.body.classList.remove('modal-open');
     $('#modalBody').innerHTML = '';
+    updateDetailBar(null);
     state.currentListing = null;
     if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus({ preventScroll: true });
   }
@@ -3787,6 +4226,8 @@
       ? modalClosedHTML(state.currentListing)
       : modalDetailHTML(state.currentListing);
     if (scroller) scroller.scrollTop = keep;
+    if (modal) modal.setAttribute('data-view', state.modalView);
+    updateDetailBar(state.modalView === 'detail' ? state.currentListing : null);
     bindModalBody();
   }
 
@@ -4654,6 +5095,20 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      var bmEl = $('#budgetModal');
+      if (bmEl && !bmEl.hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeBudgetFinder(); return; }
+        if (e.key === 'Tab') {
+          var bFocus = $all('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])', bmEl)
+            .filter(function (el) { return el.offsetParent !== null; });
+          if (!bFocus.length) return;
+          var bFirst = bFocus[0];
+          var bLast = bFocus[bFocus.length - 1];
+          if (e.shiftKey && document.activeElement === bFirst) { e.preventDefault(); bLast.focus(); }
+          else if (!e.shiftKey && document.activeElement === bLast) { e.preventDefault(); bFirst.focus(); }
+        }
+        return;
+      }
       if (gateEl && !gateEl.hidden) {
         if (e.key === 'Escape') { e.preventDefault(); closeGate(); return; }
         if (e.key === 'Tab') {
@@ -5498,6 +5953,7 @@
     initHeader();
     initModalGlobal();
     initGateGlobal();
+    initBudgetFinder();
     initLeadStatus();
     initCompare();
     initSell();
@@ -5535,6 +5991,9 @@
       renderListings();
       renderReco();
       renderRegionBoard();
+      /* 예산 맞춤 모달이 목록보다 먼저 열렸으면 도착한 매물로 다시 계산합니다. */
+      var bm = $('#budgetModal');
+      if (bm && !bm.hidden) renderBudgetResult();
       /* 텔레그램 링크로 들어온 경우 해당 물건 상세 창을 바로 연다. */
       openListingFromUrl();
       /* 목록이 늦게 채워지면 해시로 들어온 위치가 위로 밀리므로 한 번 더 맞춘다. */

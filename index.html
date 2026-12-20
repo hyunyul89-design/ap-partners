@@ -34,9 +34,9 @@
 <meta name="twitter:title" content="프랜차이즈 양도양수 창업 · 실사 매장 336곳 비교 | 에이피파트너" />
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 권리금·월 매출·예상 순수익 비교, 1:1 상담." />
 <meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png?v=2026120656" />
-<link rel="stylesheet" href="styles.css?v=2026122001" />
+<link rel="stylesheet" href="styles.css?v=2026122002" />
 <link rel="stylesheet" href="assets/brand-colors.css?v=2026120920" />
-<script src="track.js?v=2026120717" defer></script>
+<script src="track.js?v=2026122002" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -138,6 +138,13 @@
         <button class="quick-chip" type="button" data-quick-budget="over3" aria-pressed="false">3억 이상</button>
         <button class="quick-chip" type="button" data-quick-profit="500" aria-pressed="false">월 순수익 500만↑</button>
         <button class="quick-chip" type="button" data-quick-metro="1" aria-pressed="false">수도권</button>
+      </div>
+      <div class="budget-finder-row">
+        <button class="budget-finder-btn" id="budgetFinderBtn" type="button" aria-haspopup="dialog" aria-controls="budgetModal">
+          <span class="bf-btn-ico" aria-hidden="true">💰</span>
+          <span class="bf-btn-text">내 예산으로 가능한 매물 찾기</span>
+          <span class="bf-btn-go" aria-hidden="true">→</span>
+        </button>
       </div>
       <div class="hero-meta">
         <div class="hero-links">
@@ -3431,6 +3438,11 @@
     </button>
     <div class="modal-body" id="modalBody"></div>
   </div>
+  <!-- 모바일(≤768px) 상세 뷰 하단 고정 바 — 전화 우선(메인·넓은 비율) + 카톡 서브 -->
+  <div class="detail-bar" id="detailBar" role="region" aria-label="빠른 상담" hidden>
+    <a class="detail-bar-btn is-call" id="detailBarCall" href="tel:010-2885-5553"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>
+    <button class="detail-bar-btn is-kakao" type="button" data-copy-kakao><span class="emo" aria-hidden="true">💬</span> 카톡 상담</button>
+  </div>
 </div>
 
 <!-- ============ COMPARE BAR ============ -->
@@ -3469,6 +3481,19 @@
   </div>
 </div>
 
+<!-- ============ BUDGET FINDER MODAL (내 예산으로 가능한 매물 찾기) ============ -->
+<div class="modal budget-modal" id="budgetModal" hidden>
+  <div class="modal-backdrop" data-close-budget></div>
+  <div class="modal-panel budget-panel" role="dialog" aria-modal="true" aria-labelledby="budgetTitle" tabindex="-1">
+    <button class="modal-close" type="button" aria-label="닫기" data-close-budget>
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-scroll">
+      <div class="modal-content budget-content" id="budgetBody"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ============ LEAD GATE (4가지 입력 · 손님 DB) ============ -->
 <div class="gate" id="leadGate" hidden>
   <div class="gate-backdrop" data-close-gate></div>
@@ -3486,6 +3511,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026122001"></script>
+<script src="app.js?v=2026122002"></script>
 </body>
 </html>

@@ -515,32 +515,32 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 
 /* ==========================================================================
    2026-12-15 — 폰 하단 고정 상담 바 (전화 · 카톡/내역서 요청)
-   손님 대부분이 폰으로 들어오므로, 스크롤 위치와 상관없이 상담 버튼이 보이게 둡니다.
-   데스크톱에서는 숨기고, 본문이 바에 가리지 않도록 body 아래 여백을 함께 늘립니다.
+   2026-12-20 — 모바일 매물 상세 하단 고정 바: 전화 우선(넓은 비율·네이비 메인) +
+   카톡 서브 1줄 슬림 바(max-width 768px). 바에 가리지 않게 body 아래 여백을 함께 늘립니다.
    ========================================================================== */
 .mcta { display: none; }
-@media (max-width: 820px) {
+@media (max-width: 768px) {
   .mcta {
-    display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px;
+    display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 92;
-    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
     background: rgba(255, 255, 255, .97);
     border-top: 1px solid var(--line, #E3E8F0);
     backdrop-filter: blur(8px);
     box-shadow: 0 -10px 24px -18px rgba(15, 23, 42, .45);
   }
   .mcta-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 44px; border-radius: 8px; font-family: inherit;
-    font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 42px; border-radius: 8px; font-family: inherit;
+    font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em;
     border: 1px solid #D8DCE4; background: #fff; color: var(--navy, #0F1F38);
     text-decoration: none; cursor: pointer; padding: 0 8px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mcta-btn.is-solid { background: var(--navy, #0F1F38); color: #fff; border-color: var(--navy, #0F1F38); }
   .mcta-btn svg { flex: none; }
-  /* 비교 바(compare-bar)가 없는 정적 페이지 기준 — 바 높이만큼 본문 아래를 비웁니다. */
-  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* 1줄 바 높이(약 56px) + 여유 — 본문 끝이 바 아래로 가리지 않게 합니다. */
+  body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 }
 
 /* ==========================================================================
