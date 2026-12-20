@@ -4379,7 +4379,8 @@
       var sourceLabel = L.source === 'detail' ? '상세 보기'
         : L.source === 'store_detail' ? '상세 상담'
         : L.source === 'matching' ? 'AI 매칭'
-        : L.source === 'compare' ? '비교 상담' : '사이트';
+        : L.source === 'compare' ? '비교 상담'
+        : L.source === 'alert' ? '급매 알림' : '사이트';
       var storeLine = L.store ? (L.store.area + ' · ' + L.store.brand)
         : (L.stores && L.stores.length ? L.stores.map(storeNameOf).join(' / ') : '');
       var st = leadStatusOf(L);
@@ -5449,7 +5450,8 @@
         kst(L.submitted_at),
         L.source === 'detail' ? '상세 보기 잠금 해제'
           : L.source === 'matching' ? 'AI 맞춤 매칭'
-          : L.source === 'compare' ? '비교 상담 신청' : '사이트',
+          : L.source === 'compare' ? '비교 상담 신청'
+          : L.source === 'alert' ? '급매 알림' : '사이트',
         L.store ? (L.store.area + ' ' + L.store.brand)
           : (L.stores && L.stores.length ? L.stores.map(storeNameOf).join(' / ') : ''),
         [(c.category || []).join(' / '), c.brand_text].filter(Boolean).join(' · '),
@@ -6161,6 +6163,7 @@
       : s === 'store_detail' ? '상세 상담'
       : s === 'matching' ? 'AI 매칭'
       : s === 'compare' ? '비교 상담'
+      : s === 'alert' ? '급매 알림'
       : s === 'selftest' ? '자체 점검'
       : '사이트';
   }

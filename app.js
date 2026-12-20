@@ -1382,15 +1382,18 @@
   }
 
   function gateFormHTML(ctx) {
-    var sub = ctx && ctx.store
+    var isAlert = !!(ctx && ctx.source === 'alert');
+    var sub = isAlert
+      ? '조건을 남겨 두시면 조건에 맞는 급매가 올라올 때 가장 먼저 연락드립니다.'
+      : ctx && ctx.store
       ? esc(ctx.store.area + ' · ' + ctx.store.brand) + '의 상세 지출 구성과 인력 운영 포인트를 확인합니다.'
       : (ctx && ctx.source === 'compare' && ctx.stores && ctx.stores.length)
         ? '선택한 점포 ' + ctx.stores.length + '곳의 비교 상담을 준비합니다.'
         : '조건에 맞는 후보의 매칭 이유와 상세 내용을 바로 확인합니다.';
     return '' +
       '<div class="gate-hero">' +
-        '<p class="modal-kicker">상세 비용 확인 · 4가지 입력</p>' +
-        '<h3 id="gateTitle">4가지만 남기면 바로 열립니다</h3>' +
+        '<p class="modal-kicker">' + (isAlert ? '조건별 급매 알림 · 4가지 입력' : '상세 비용 확인 · 4가지 입력') + '</p>' +
+        '<h3 id="gateTitle">' + (isAlert ? '원하는 조건만 남기면 됩니다' : '4가지만 남기면 바로 열립니다') + '</h3>' +
         '<p>' + sub + '</p>' +
         '<ol class="gate-steps">' +
           '<li><b>①</b><span>업종·브랜드</span></li>' +
@@ -1422,7 +1425,7 @@
           '</div>' +
           '<p class="gate-error" id="gateError" hidden></p>' +
           '<div class="gate-actions">' +
-            '<button type="submit" class="btn btn-gold btn-lg">입력하고 잠금 해제</button>' +
+            '<button type="submit" class="btn btn-gold btn-lg">' + (isAlert ? '조건 남기고 급매 알림 받기' : '입력하고 잠금 해제') + '</button>' +
             '<button type="button" class="btn btn-quiet" data-close-gate>나중에</button>' +
           '</div>' +
           '<p class="gate-foot">한 번 입력하면 이 브라우저에서는 다시 묻지 않습니다.</p>' +
@@ -1638,7 +1641,9 @@
     }
     toast(isCompare
       ? '비교 상담 신청이 접수되었습니다. 담당자가 바로 확인합니다.'
-      : '잠금이 해제되었습니다.');
+      : ctx.source === 'alert'
+        ? '조건별 급매 알림 신청이 접수되었습니다. 조건에 맞는 급매가 나오면 1순위로 연락드립니다.'
+        : '잠금이 해제되었습니다.');
   }
 
   function bindGateBody() {
@@ -1706,6 +1711,14 @@
     if (!gateEl) return;
     $all('[data-close-gate]', gateEl).forEach(function (el) {
       el.addEventListener('click', closeGate);
+    });
+    /* 조건별 급매 알림 배너 — 기존 4항목 손님 DB(lead gate) 모달을 그대로 연다(source: alert). */
+    $all('[data-alert-signup]').forEach(function (btn) {
+      if (btn.dataset.alertBound) return;
+      btn.dataset.alertBound = '1';
+      btn.addEventListener('click', function () {
+        openGate('form', { context: { source: 'alert', criteria: null } });
+      });
     });
   }
 
@@ -2692,6 +2705,9 @@
     grid.innerHTML = shown.map(cardHTML).join('');
     if (count) count.textContent = String(items.length);
     if (empty) empty.hidden = items.length !== 0;
+    /* 빈 상태에서는 빈 상태 안의 배너만 보이게 하고, 목록 아래 상시 배너는 숨깁니다. */
+    var alertBanner = $('#alertBanner');
+    if (alertBanner) alertBanner.hidden = items.length === 0;
     renderListMore(items, shown);
 
     var hint = $('#filterHint');

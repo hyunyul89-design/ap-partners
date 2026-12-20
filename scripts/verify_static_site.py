@@ -19,6 +19,7 @@ AP PARTNERS · 에이피파트너 — 생성된 정적 페이지 검사
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from html.parser import HTMLParser
@@ -29,6 +30,56 @@ PHONE = "010-2885-5553"
 # 입력 예시로 쓰는 자리표시 번호(실제 연락처가 아님).
 PHONE_PLACEHOLDERS = {PHONE, "010-0000-0000"}
 BASE_URL = "https://apchangup.com"
+
+JSONLD_RE = re.compile(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.S)
+# 점포 양도 안내는 배송·반품·리뷰·평점이 있는 상품 판매가 아니므로 쓰지 않는 구조화 데이터.
+BANNED_LD_TYPES = {"Product", "Review", "AggregateRating"}
+BANNED_LD_KEYS = {"shippingDetails", "hasMerchantReturnPolicy", "aggregateRating", "review"}
+# 구조화 데이터에 새면 안 되는 상세 위치 표현(2026-12-20).
+LD_PRIVATE_PATTERNS = [
+    ("상세 호수", re.compile(r"(?<![A-Za-z0-9-])\d{1,4}\s*호(?!기)")),
+    ("번지·지번", re.compile(r"번지|지번|번길")),
+]
+
+
+def _walk_ld(value):
+    """JSON-LD 안의 모든 dict/list 를 돌며 (키, 값)을 돌려줍니다."""
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_ld(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_ld(child)
+
+
+def check_jsonld(text: str, rel: Path) -> list[str]:
+    """구조화 데이터 검증 — 문법·금지 타입(Product/Review 등)·상세 위치 누출."""
+    errors: list[str] = []
+    for block in JSONLD_RE.findall(text):
+        try:
+            data = json.loads(block)
+        except ValueError as exc:
+            errors.append(f"{rel}: JSON-LD 문법 오류 — {exc}")
+            continue
+        for obj in _walk_ld(data):
+            if not isinstance(obj, dict):
+                continue
+            types = obj.get("@type")
+            types = types if isinstance(types, list) else [types]
+            for t in types:
+                if t in BANNED_LD_TYPES:
+                    errors.append(f"{rel}: JSON-LD 금지 타입 @type={t}")
+            for key in BANNED_LD_KEYS:
+                if key in obj:
+                    errors.append(f"{rel}: JSON-LD 금지 필드 {key}")
+            for k, v in obj.items():
+                if isinstance(v, str):
+                    for name, rx in LD_PRIVATE_PATTERNS:
+                        m = rx.search(v)
+                        if m:
+                            errors.append(f"{rel}: JSON-LD {name} 누출 → {m.group(0)}")
+    return errors
 
 LEGAL_PATTERNS = [
     ("보증금", re.compile("보증금")),
@@ -111,6 +162,7 @@ def check_page(path: Path, site: Path) -> tuple[list[str], list[str]]:
         hit = rx.search(text)
         if hit:
             errors.append(f"{rel}: 금지어 '{name}' → {hit.group(0)}")
+    errors += check_jsonld(text, rel)
     for hit in PHONE_PATTERN.finditer(text):
         if hit.group(0) not in PHONE_PLACEHOLDERS:
             errors.append(f"{rel}: 공식 번호가 아닌 전화번호 {hit.group(0)}")

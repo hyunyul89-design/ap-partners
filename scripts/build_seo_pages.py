@@ -39,7 +39,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-17"
+PAGE_UPDATED = "2026-12-20"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -90,7 +90,7 @@ PAGE_UPDATED = "2026-12-17"
 # 2026120717 — 내역서 요청 검증·실패 안내, 잠금 CTA 첫 화면 노출, 지출 없는 매물 상담 안내, 전환 계측·문자 원탭 · 캐시 갱신
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
-ASSET_VERSION = "2026121701"
+ASSET_VERSION = "2026122001"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -2284,38 +2284,29 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
         ],
     }
 
-    # 2026-12-17 AI 인용 포맷: 매장 상세에 Product/Offer(권리금 KRW · 갱신일 · 지역)를 추가합니다.
-    # 화면에 공개된 금액(권리금·월 매출·예상 순수익)만 구조화 데이터에 넣습니다.
-    prem_manwon = premium_of(L)
-    sales_won = (parse_manwon(sales["label"].replace("월 평균 ", "")) or 0) * 10000
-    profit_won = (parse_manwon(profit["label"].replace("월 약 ", "")) or 0) * 10000
-    props = []
-    if sales_won:
-        props.append({"@type": "PropertyValue", "name": "월 평균 매출", "value": str(sales_won),
-                      "unitText": "KRW"})
-    if profit_won:
-        props.append({"@type": "PropertyValue", "name": "예상 월 순수익", "value": str(profit_won),
-                      "unitText": "KRW"})
+    # 2026-12-20 Search Console 구조화 데이터 정리(2026-12-19 '판매자 목록·제품 스니펫' 경고):
+    # 점포 양도 안내는 배송·반품되는 상품 판매가 아니므로 Product/Offer 마크업을 쓰지 않습니다.
+    # shippingDetails·hasMerchantReturnPolicy·review·aggregateRating 은 지어내지 않습니다.
+    # 페이지 성격에 맞는 WebPage(갱신일·발행 주체·주제 브랜드)와 Service(양도양수 상담 안내),
+    # BreadcrumbList(이미 ld)만 사실대로 둡니다. 화면에 공개된 지역·브랜드·설명만 씁니다.
     area_served = f"{L['region']} {L['district']}".strip()
-    ld_product = {
+    ld_web = webpage_ld(
+        canonical,
+        f"{brand} 양도양수 · {area} ({code})",
+        description,
+        as_of,
+        about_name=brand,
+        page_type="WebPage",
+    )
+    ld_service = {
         "@context": "https://schema.org",
-        "@type": "Product",
-        "name": f"{brand} 양도양수 · {area} ({code})",
+        "@type": "Service",
+        "name": f"{brand} 양도양수 상담 · {area} ({code})",
+        "serviceType": "프랜차이즈 매장 양도양수 정보 안내",
         "url": canonical,
-        "category": "프랜차이즈 매장 양도양수",
         "description": description,
-        "brand": {"@type": "Brand", "name": brand},
-        "offers": {
-            "@type": "Offer",
-            "url": canonical,
-            "price": str(prem_manwon * 10000),
-            "priceCurrency": "KRW",
-            "availability": "https://schema.org/InStock",
-            "areaServed": area_served,
-            "seller": {"@type": "Organization", "name": "에이피파트너", "url": f"{BASE_URL}/"},
-        },
-        "additionalProperty": props,
-        "dateModified": as_of,
+        "areaServed": {"@type": "AdministrativeArea", "name": area_served},
+        "provider": organization_ld(with_context=False),
     }
 
     cost_rows = "".join(
@@ -2345,7 +2336,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
             '<a href="../stores/index.html">전체 점포 색인 →</a></p>'
         )
 
-    html_out = page_head(title, description, keywords, canonical, [ld, ld_product])
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_service, ld])
     html_out += crumbs([
         ("홈", "../index.html"),
         ("브랜드별 보기", "../brands/index.html"),
@@ -2510,7 +2501,15 @@ def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, 
             '      <p class="sx-more"><a href="../stores/index.html">전체 점포 색인 →</a></p>'
         )
 
-    html_out = page_head(title, description, keywords, canonical, ld)
+    ld_web = webpage_ld(
+        canonical,
+        f"{brand} {area} 매장 거래 완료 안내",
+        description,
+        as_of,
+        about_name=brand,
+        page_type="WebPage",
+    )
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld])
     html_out += crumbs([
         ("홈", "../index.html"),
         ("브랜드별 보기", "../brands/index.html"),
