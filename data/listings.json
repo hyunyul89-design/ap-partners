@@ -23222,7 +23222,8 @@
    "visible": true,
    "size_band": "대형",
    "store_size": "대형 매장(테이크아웃)",
-   "premium_manwon": 13000
+   "premium_manwon": 13000,
+   "payback_override": "약 9.2개월"
   }
  ]
 }
