@@ -30,7 +30,7 @@
 .sx-hero .eyebrow { color: var(--gold-deep); }
 .sx-hero h1 {
   font-size: clamp(24px, 3.3vw, 36px); line-height: 1.32; font-weight: 700;
-  letter-spacing: -0.035em; margin-top: 14px;
+  letter-spacing: -0.035em; margin-top: 14px; word-break: keep-all;
 }
 .sx-hero h1 em { font-style: normal; color: var(--gold-deep); }
 .sx-lead {
