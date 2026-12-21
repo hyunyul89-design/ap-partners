@@ -39,7 +39,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-20"
+PAGE_UPDATED = "2026-12-21"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -1898,6 +1898,7 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../", inl
       <a href="{base}index.html">홈</a>
       <a href="{base}market-report.html">2026 카페 시세 리포트</a>
       <a href="{base}compare.html">신규 vs 양도 계산기</a>
+      <a href="{base}guides/index.html">양도양수 가이드</a>
       <a href="{base}regions/index.html">지역별 보기</a>
       <a href="{base}brands/index.html">브랜드별 보기</a>
       <a href="{base}stores/index.html">전체 점포 색인</a>
@@ -5320,6 +5321,920 @@ def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str
     return html_out
 
 
+# ---------------------------------------------------------------- 정보성 양도양수 가이드 (guides/)
+# 2026-12-21 신규 — 허위 매물 없이 검색 유입을 넓히는 정보성 가이드 4편 + 허브.
+#   · Q&A 구조 + 확인 기준일(as_of)을 본문과 구조화 데이터(Article·FAQPage)에 함께 적습니다.
+#   · 수치는 공개 실사 매장(data/listings.json) 데이터로만 계산합니다(추정·보정 없음).
+#   · 공개 표기 기준(권리금만, 면적·층수·동 이름·상세 위치 없음)을 그대로 따릅니다.
+GUIDES_DIR = SITE_DIR / "guides"
+GUIDE_ARTICLES = [
+    {
+        "slug": "transfer-process-guide",
+        "nav": "양도양수 절차 가이드",
+        "tag": "절차·실사",
+        "card": "조건 상담부터 후보 압축, 현장 실사, 본사 가맹 승계, 계약까지 순서와 단계별 확인서류를 정리했습니다.",
+    },
+    {
+        "slug": "payback-guide",
+        "nav": "권리금 회수 기간 계산법",
+        "tag": "회수 기간",
+        "card": "권리금 ÷ 예상 월 순수익으로 회수 기간을 구하는 방법과 공개 실사 매장 기준 회수 기간을 정리했습니다.",
+    },
+    {
+        "slug": "no-premium-guide",
+        "nav": "무권리 매장 가이드",
+        "tag": "무권리",
+        "card": "권리금 0원 무권리 매장의 뜻과, 무권리여도 확인해야 할 비용·시설·승계 항목을 정리했습니다.",
+    },
+    {
+        "slug": "seoul-transfer-guide",
+        "nav": "서울 양도양수 시세 가이드",
+        "tag": "지역 시세",
+        "card": "서울 공개 실사 매장의 구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간을 정리했습니다.",
+    },
+]
+GUIDE_BASE_TITLE = "프랜차이즈 양도양수 가이드"
+
+
+def guide_canonical(slug: str) -> str:
+    return f"{BASE_URL}/guides/{slug}.html"
+
+
+def guide_nav_chips(active_slug: str | None = None) -> str:
+    chips = []
+    for G in GUIDE_ARTICLES:
+        label = esc(G["nav"])
+        if G["slug"] == active_slug:
+            chips.append(f'<span class="sx-chip" aria-current="page">{label}</span>')
+        else:
+            chips.append(f'<a class="sx-chip" href="{esc(G["slug"])}.html">{label}</a>')
+    return "".join(chips)
+
+
+def guide_ld_base(slug: str, name: str, description: str, as_of: str, faqs: list) -> list:
+    """가이드 공통 구조화 데이터 — Article(WebPage) · FAQPage · BreadcrumbList."""
+    canonical = guide_canonical(slug)
+    ld_web = webpage_ld(canonical, name, description, as_of, page_type="Article")
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q,
+             "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
+    ld_crumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "에이피파트너", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "양도양수 가이드", "item": guide_canonical("index")},
+            {"@type": "ListItem", "position": 3, "name": name, "item": canonical},
+        ],
+    }
+    return [ld_web, ld_faq, ld_crumb]
+
+
+def guide_quick_answer(lines: list) -> str:
+    items = "".join(f"<li>{line}</li>" for line in lines)
+    return (
+        '<div class="sx-quick-answer" aria-label="한눈에 답">'
+        '<p class="sx-qa-title">한눈에 답</p>'
+        f"<ul>{items}</ul></div>"
+    )
+
+
+def guide_asof_line(as_of: str) -> str:
+    return (f'<p class="sx-note">확인 기준일: {esc(as_of)} 기준 · '
+            "에이피파트너가 현장 실사를 마치고 공개한 실사 매장 데이터로 계산했습니다. "
+            "금액은 모두 권리금 기준이며, 점주 제시 자료를 기준으로 정리한 값입니다.</p>")
+
+
+def guide_related_html() -> str:
+    links = [
+        ("../market-report.html", "2026 카페 양도양수 시세 리포트"),
+        ("../compare.html", "신규 창업 vs 양도양수 계산기"),
+        ("../brands/index.html", "브랜드별 보기"),
+        ("../regions/index.html", "지역별 보기"),
+        ("../stores/index.html", "전체 점포 색인"),
+    ]
+    chips = "".join(f'<a class="sx-chip" href="{esc(href)}">{esc(label)}</a>' for href, label in links)
+    return f'<h2>함께 보면 좋은 페이지</h2><div class="sx-kw">{chips}</div>'
+
+
+def guide_side_card(title: str) -> str:
+    return f"""
+    <aside class="sx-side">
+      <div class="sx-card">
+        <p class="sx-card-eyebrow">CONSULTATION</p>
+        <h2 class="sx-card-title">{esc(title)}</h2>
+        <p class="sx-card-text">희망 지역과 예산, 업종을 알려 주시면 조건에 맞는 공개 매장부터 추려 드립니다. 항목별 지출과 정확한 위치는 상담에서 안내합니다.</p>
+        <div class="sx-card-actions">
+          <a class="btn btn-gold" href="../index.html#listings">점포 둘러보기</a>
+          <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+        </div>
+        <p class="sx-card-hours">평일·주말 <b>09:00~21:00</b> 상담 가능<br />부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>
+        <dl class="sx-card-facts">
+          <div><dt>담당</dt><dd>{MANAGER}</dd></div>
+          <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
+          <div><dt>등록</dt><dd>{REGISTER_NO}</dd></div>
+        </dl>
+      </div>
+    </aside>"""
+
+
+def guide_shell_head(slug: str, title: str, description: str, keywords: str,
+                     faqs: list, as_of: str, base_name: str) -> str:
+    name = base_name
+    ld = guide_ld_base(slug, name, description, as_of, faqs)
+    return page_head(title, description, keywords, guide_canonical(slug), ld, rss_link=False)
+
+
+def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """양도양수 가이드 허브 — 4편 안내 + 질문·답변."""
+    st = brand_stats(listings)
+    cafe = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    cs = brand_stats(cafe)
+    nop = [L for L in listings if is_no_premium(L)]
+    seoul = [L for L in listings if L["region"] == "서울"]
+    sst = brand_stats(seoul)
+    scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
+    scst = brand_stats(scafe)
+
+    slug = "index"
+    canonical = guide_canonical(slug)
+    title = f"{GUIDE_BASE_TITLE} — 절차·회수 기간·무권리·서울 시세 | 에이피파트너"
+    description = (
+        f"프랜차이즈 양도양수·창업을 준비할 때 필요한 절차, 권리금 회수 기간 계산법, 무권리 매장, "
+        f"서울 시세를 실사 매장 {total}곳 데이터와 함께 질문·답변으로 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "양도양수 가이드", "프랜차이즈 양도양수", "양도양수 절차", "권리금 회수 기간",
+        "권리금 계산법", "무권리 매장", "서울 양도양수 시세", "서울 카페 양도양수",
+        "프랜차이즈 창업 가이드", "양도양수 계약",
+    ])
+    faqs = [
+        ("양도양수와 신규 창업은 무엇이 다른가요?",
+         "신규 창업은 공정거래위원회 정보공개서에 적힌 창업비용을 내고 매출이 0에서 시작합니다. "
+         "양도양수는 권리금을 내고 기존 매출과 시설, 영업 기반을 넘겨받습니다. "
+         "두 금액은 담는 항목이 달라 그대로 빼서 비교하기 어렵고, 신규 창업은 매출이 자리 잡는 안정화 기간이 더 걸립니다. "
+         "비교 계산기는 사이트의 신규 vs 양도 계산기 페이지에서 볼 수 있습니다."),
+        ("권리금과 점포 사용료는 어떻게 다른가요?",
+         "권리금은 매장 시설과 영업 기반을 넘겨받는 값입니다. 점포 사용료·관리비·공과금은 계약 기간 동안 따로 내는 비용이고, "
+         "본사 로열티·가맹비는 권리금에 포함되지 않습니다. 공개 화면에는 권리금만 싣고, "
+         "점포 계약 조건과 항목별 지출은 연락처를 남기면 상세 내역에서 안내합니다."),
+        ("무권리 매장은 정말 권리금이 0원인가요?",
+         f"네. 권리금 항목이 0원으로 명시된 매장을 무권리로 표시합니다. {as_of} 기준 공개 {total}곳 가운데 "
+         f"{len(nop)}곳이 무권리입니다. 무권리여도 시설·집기 상태와 본사 가맹 승계 비용, 점포 사용료·관리비·공과금은 "
+         "따로 확인해야 합니다."),
+        ("서울 카페 양도양수 권리금은 얼마인가요?",
+         f"서울 카페·디저트 매장 {scst['n']}곳의 권리금 중앙값은 {fmt_manwon(scst['prem_med'])}, "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(scst['profit_med'])}입니다. "
+         f"서울 전체 공개 매장 {sst['n']}곳의 권리금 중앙값은 {fmt_manwon(sst['prem_med'])}입니다 ({as_of} 기준). "
+         "구별 시세는 서울 양도양수 시세 가이드에서 볼 수 있습니다."),
+        ("이 사이트의 수치는 어떻게 확인하나요?",
+         f"에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳의 권리금·월 매출·예상 순수익을 "
+         f"{as_of} 기준으로 다시 확인해 정리했습니다. 매출과 수익은 점주 제시 자료를 기준으로 했고, "
+         "지점명·상세 위치·항목별 지출은 점주 보호를 위해 공개하지 않고 상담에서 안내합니다."),
+    ]
+
+    cards = []
+    stats_line = {
+        "transfer-process-guide": "진행 5단계 · 확인서류 안내",
+        "payback-guide": f"전체 {total}곳 회수 기간 {payback_label(st['prem_med'], st['profit_med'])}",
+        "no-premium-guide": f"무권리 {len(nop)}곳 ({as_of} 기준)",
+        "seoul-transfer-guide": f"서울 {len(seoul)}곳 · 권리금 중앙값 {fmt_manwon(sst['prem_med'])}",
+    }
+    for G in GUIDE_ARTICLES:
+        cards.append(
+            f'<div class="sx-card"><div class="sx-card-body">'
+            f'<p class="sx-card-eyebrow">{esc(G["tag"])}</p>'
+            f'<h3 class="sx-card-title"><a href="{esc(G["slug"])}.html">{esc(G["nav"])}</a></h3>'
+            f'<p class="sx-card-text">{esc(G["card"])}</p>'
+            f'<p class="sx-note">{esc(stats_line.get(G["slug"], ""))}</p>'
+            f'<p class="sx-more"><a href="{esc(G["slug"])}.html">가이드 보기 →</a></p>'
+            f"</div></div>"
+        )
+    cards_html = f'<div class="sx-card-grid">{"".join(cards)}</div>'
+
+    qa_html = guide_quick_answer([
+        f"에이피파트너 양도양수 가이드는 공개 실사 매장 <b>{total}곳</b> 데이터({esc(as_of)} 기준)로 정리했습니다.",
+        "양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울 시세 4개 주제를 질문·답변으로 구성했습니다.",
+        f"전체 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
+        f"<b>월 약 {esc(fmt_manwon(st['profit_med']))}</b>입니다.",
+    ])
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, GUIDE_BASE_TITLE)
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE</p>
+      <h1>프랜차이즈 양도양수 가이드<br /><em>절차 · 회수 기간 · 무권리 · 지역 시세</em></h1>
+      <p class="sx-lead">처음 매장 인수를 준비하는 분을 위해 양도양수 절차와 권리금 회수 기간 계산법, 무권리 매장, 서울 시세를
+        질문과 답으로 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total}곳 데이터에서만 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>가이드 4편</span>
+        <span>Q&amp;A 구성</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+        <span>공개 실사 매장 {total}곳</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>브랜드</span><b>{len(groups)}개</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(st['prem_med']))}</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>양도양수 가이드 4편</h2>
+      {cards_html}
+      {guide_asof_line(as_of)}
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../index.html">홈으로 →</a></p>
+    </div>
+    {guide_side_card('양도양수 조건 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_transfer_process_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """프랜차이즈 양도양수 절차·확인서류 가이드(Q&A)."""
+    slug = "transfer-process-guide"
+    title = "프랜차이즈 양도양수 절차 가이드 — 계약·가맹 승계·실사 순서 | 에이피파트너"
+    description = (
+        "프랜차이즈 양도양수는 조건 상담 → 후보 압축 → 현장 실사 → 본사 가맹 승계 확인 → 계약·인수 순서로 진행합니다. "
+        f"단계별 확인서류와 계약 전 체크리스트를 정리했습니다. {as_of} 기준 · 공개 실사 매장 {total}곳."
+    )
+    keywords = ",".join([
+        "양도양수 절차", "프랜차이즈 양도양수", "양도양수 계약", "가맹 승계",
+        "양도양수 확인서류", "양도양수 실사", "프랜차이즈 인수 절차", "포스 매출 대조",
+        "양도양수 체크리스트", "프랜차이즈 계약",
+    ])
+    faqs = [
+        ("프랜차이즈 양도양수는 어떤 순서로 진행되나요?",
+         "희망 지역·예산·운영 계획을 정리하는 1차 상담 → 조건에 맞는 후보 압축 → 현장 실사와 포스·정산 자료 대조 → "
+         "본사 가맹 승계 조건 확인 → 계약·인수 순서로 진행합니다. 단계마다 확인한 자료를 문서로 남기는 것이 안전합니다."),
+        ("양도양수 계약 전에 확인해야 할 서류는 무엇인가요?",
+         "포스 결제 내역과 카드사 정산 내역(같은 기간), 최근 12개월 매출 자료, 가맹계약서와 가맹사업 정보공개서, "
+         "점포 계약서와 잔여 계약 기간, 시설·집기 목록, 직원 근무 조건과 승계 관련 자료를 확인합니다. "
+         "자료는 날짜와 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다."),
+        ("본사 가맹 승계는 어떻게 확인하나요?",
+         "본사 심사와 교육을 거쳐 가맹 계약을 승계하는 절차가 일반적입니다. 승계 가능 여부와 필요한 서류·일정, "
+         "재계약 시점, 인수 뒤 새로 드는 비용은 본사 기준에 따라 달라지므로 후보 매장을 정한 뒤 본사에 직접 확인하는 것이 정확합니다."),
+        ("권리금은 어느 시점에 지급하나요?",
+         "권리금 지급 일정은 양도인과 양수인이 합의해 계약서에 적습니다. 보통 계약 시 계약금, 인수 시점에 잔금을 나눠 지급하고, "
+         "세부 일정은 현장 실사와 본사 승계 확인이 끝난 뒤 정합니다. 지급 전에는 시설·집기 목록과 계약 조건을 서면으로 확인합니다."),
+        ("지점명과 상세 위치는 왜 공개하지 않나요?",
+         "점주 보호를 위해 공개 화면에는 시·구 단위 지역과 권리금·월 매출·예상 순수익만 싣습니다. "
+         "지점명과 상세 위치, 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내하고 상담에서 확인합니다."),
+        ("직원 승계는 어떻게 처리하나요?",
+         "기존 직원의 근무 기간·급여·근무표와 승계 여부를 점주에게 확인합니다. 인수 뒤 인력 운영과 인건비가 달라지면 "
+         "예상 순수익도 달라지므로, 실제 근무표와 최근 인건비 자료를 함께 봅니다."),
+    ]
+    qa_html = guide_quick_answer([
+        "프랜차이즈 양도양수는 <b>조건 상담 → 후보 압축 → 현장 실사 → 본사 가맹 승계 확인 → 계약·인수</b> 순서로 진행합니다.",
+        "현장 실사에서는 <b>포스 결제 내역과 카드사 정산 내역</b>을 같은 기간으로 맞춰 직접 대조합니다.",
+        f"에이피파트너 공개 실사 매장은 {esc(as_of)} 기준 <b>{total}곳</b>이며, 모든 금액은 <b>권리금</b> 기준입니다.",
+    ])
+    steps = [
+        ("1차 상담", "희망 지역·예산·운영 계획을 정리합니다. 관심 브랜드 외 대안 브랜드도 함께 놓고 봅니다."),
+        ("후보 압축", "공개·비공개 매장 중 조건에 가까운 2~3곳과 비용 구조를 보내 드립니다."),
+        ("현장 실사", "상권·동선·시설을 직접 확인하고 포스 결제 내역과 카드사 정산 내역으로 매출을 대조합니다."),
+        ("본사 가맹 승계", "승계 가능 여부와 심사·교육 일정, 재계약 시점, 인수 뒤 새로 드는 비용을 본사 기준으로 확인합니다."),
+        ("계약·인수", "권리금과 점포 계약 조건, 시설·집기 목록을 서면으로 확인한 뒤 계약하고 인수합니다."),
+    ]
+    steps_html = "".join(f"<li><b>{esc(h)}</b> — {esc(b)}</li>" for h, b in steps)
+    docs_rows = [
+        ("1차 상담", "희망 지역·예산·운영 계획", "희망 조건 메모", "권리금 범위와 영업 시간, 희망 수익"),
+        ("후보 압축", "매장 조건과 수익 구조", "공개 매장 카드·시세 요약", "권리금·월 매출·예상 순수익 비교"),
+        ("현장 실사", "매출·시설·동선", "포스 결제 내역·카드사 정산 내역·최근 12개월 매출 자료", "같은 기간 대조, 취소·환불·배달 정산 확인"),
+        ("본사 가맹 승계", "승계 조건과 추가 비용", "가맹계약서·가맹사업 정보공개서·승계 안내", "승계 심사·교육·재계약 시점"),
+        ("계약·인수", "계약 조건·집기 목록", "계약서·집기 목록·잔여 계약 기간", "권리금 지급 일정, 시설·집기 인수 범위"),
+    ]
+    docs_html = "".join(
+        f'<tr><th scope="row">{esc(a)}</th><td data-label="확인할 것">{esc(b)}</td>'
+        f'<td data-label="받아 볼 자료">{esc(c)}</td><td data-label="확인 포인트">{esc(d)}</td></tr>'
+        for a, b, c, d in docs_rows
+    )
+    docs_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>양도양수 단계별 확인서류 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">단계</th><th scope="col">확인할 것</th>'
+        '<th scope="col">받아 볼 자료</th><th scope="col">확인 포인트</th></tr></thead>'
+        f"<tbody>{docs_html}</tbody></table></div>"
+        '<p class="sx-note">단계와 서류는 일반적인 프랜차이즈 양도양수 절차를 정리한 것입니다. '
+        '브랜드와 본사 기준에 따라 일정과 서류가 달라질 수 있습니다.</p>'
+    )
+    risk_html = risk_checklist_html(
+        "계약 전 리스크 체크리스트",
+        "가맹 계약을 승계하기 전에 아래 네 가지는 직접 확인하세요. 본사가 안내하는 조건과 별개로, 점포에서 확인해야 할 항목입니다.",
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "양도양수 절차 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("양도양수 절차 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · PROCEDURE</p>
+      <h1>프랜차이즈 양도양수 절차 가이드<br /><em>상담부터 가맹 승계·계약까지 순서와 확인서류</em></h1>
+      <p class="sx-lead">처음 매장 인수를 준비하면 무엇부터 확인해야 할지 막막합니다. 에이피파트너가 진행하는 순서를 기준으로
+        단계별로 확인할 것과 받아 볼 자료를 정리했습니다. 공개 실사 매장 {total}곳을 정리한 경험을 바탕으로 한 일반적인 절차 안내입니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>절차 5단계</span>
+        <span>확인서류</span>
+        <span>계약 전 체크리스트</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>진행 단계</span><b class="gold">5단계</b></div>
+        <div class="sx-fact"><span>공개 실사 매장</span><b>{total}곳</b></div>
+        <div class="sx-fact"><span>담당</span><b>{esc(MANAGER)}</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>양도양수 진행 5단계</h2>
+      <ol class="sx-list">{steps_html}</ol>
+      {guide_asof_line(as_of)}
+
+      <h2>단계별 확인서류</h2>
+      {docs_table}
+
+      <h2>계약 전에 꼭 확인할 것</h2>
+      {risk_html}
+
+      <h2>양도양수에서 자주 놓치는 것</h2>
+      <ul class="sx-list">
+        <li><b>매출 자료 기준</b> — 점주가 정리한 요약이 아니라 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 대조합니다.</li>
+        <li><b>권리금에 포함되는 것</b> — 시설·집기 목록, 본사 승계 조건, 직원 승계, 잔여 계약 기간을 계약서에 적고 확인합니다.</li>
+        <li><b>본사 비용</b> — 가맹비·교육비·로열티 같은 본사 비용은 매장과 시점에 따라 다르므로 본사 기준으로 확인합니다.</li>
+        <li><b>확인한 날짜</b> — 확인한 자료에 날짜를 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+    </div>
+    {guide_side_card('양도양수 절차 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_payback_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """권리금 회수 기간 계산법 가이드(Q&A)."""
+    slug = "payback-guide"
+    st = brand_stats(listings)
+    cafe = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    cs = brand_stats(cafe)
+    overall = payback_label(st["prem_med"], st["profit_med"])
+    cafe_months = payback_label(cs["prem_med"], cs["profit_med"])
+
+    title = "권리금 회수 기간 계산법 — 양도양수 회수기간 구하는 법 2026 | 에이피파트너"
+    description = (
+        f"권리금 회수 기간은 권리금 ÷ 예상 월 순수익으로 계산합니다. 공개 실사 매장 {total}곳의 권리금 중앙값 "
+        f"{fmt_manwon(st['prem_med'])}, 예상 월 순수익 중앙값 월 약 {fmt_manwon(st['profit_med'])} 기준 회수 기간은 {overall}입니다. "
+        f"업종·브랜드별 회수 기간과 계산 예시를 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "권리금 회수 기간", "회수 기간 계산법", "양도양수 회수기간", "권리금 계산",
+        "권리금 회수기간 계산", "양도양수 수익률", "프랜차이즈 회수기간", "권리금 적정성",
+        "카페 회수기간", "양도양수 수익성",
+    ])
+    faqs = [
+        ("권리금 회수 기간은 어떻게 계산하나요?",
+         "회수 기간(개월) = 권리금 ÷ 예상 월 순수익입니다. 예를 들어 권리금이 1억 원이고 예상 월 순수익이 500만 원이면 20개월입니다. "
+         "계산할 때는 권리금과 예상 월 순수익을 같은 시점의 자료로 맞춰야 합니다."),
+        ("회수 기간이 짧을수록 좋은 매장인가요?",
+         "회수 기간은 비용을 얼마나 빨리 되찾는지를 보여 주는 숫자이지만, 그것만으로 판단하지는 않습니다. "
+         "상권과 영업 시간, 본사 재계약 조건, 시설 상태, 직원 승계 가능성을 함께 보고 후보를 좁히는 것이 안전합니다."),
+        ("공개 매장의 회수 기간은 평균 얼마인가요?",
+         f"{as_of} 기준 공개 실사 매장 {total}곳의 권리금 중앙값은 {fmt_manwon(st['prem_med'])}, "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(st['profit_med'])}으로 회수 기간은 {overall}입니다. "
+         f"카페·디저트 매장 {cs['n']}곳만 보면 권리금 중앙값 {fmt_manwon(cs['prem_med'])}, "
+         f"예상 월 순수익 중앙값 월 약 {fmt_manwon(cs['profit_med'])}으로 {cafe_months}입니다. "
+         "중앙값 기준 계산이라 매장마다 실제 회수 기간은 다릅니다."),
+        ("브랜드별 회수 기간이 다른 이유는 무엇인가요?",
+         "같은 브랜드라도 권리금과 예상 순수익이 매장마다 다르고, 브랜드마다 권리금 수준과 수익 구조가 다릅니다. "
+         "아래 브랜드별 표는 각 브랜드 공개 매장의 권리금 중앙값을 예상 월 순수익 중앙값으로 나눈 값으로, "
+         "브랜드 전체의 평균이 아니라 공개 매장의 가운데 값끼리 비교한 것입니다."),
+        ("회수 기간 계산에 빠진 비용이 있나요?",
+         "점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다. "
+         "예상 순수익은 점주 제시 자료를 기준으로 정리한 값이라, 본사 비용이나 인력 운영이 달라지면 실제 회수 기간도 달라질 수 있습니다. "
+         "상담에서 항목별 지출과 함께 확인하는 것이 정확합니다."),
+        ("무권리 매장은 회수 기간이 어떻게 되나요?",
+         f"권리금이 0원인 무권리 매장은 권리금이 없어 회수해야 할 금액이 사실상 0원입니다. "
+         f"{as_of} 기준 공개 {total}곳 가운데 무권리 매장은 {st['no_premium_n']}곳입니다. "
+         "다만 무권리여도 시설·집기 상태와 본사 가맹 승계 비용, 점포 사용료·관리비·공과금은 별도로 확인해야 합니다."),
+    ]
+    qa_html = guide_quick_answer([
+        "회수 기간은 <b>권리금 ÷ 예상 월 순수익</b>으로 계산합니다. 예: 권리금 1억 원, 예상 월 순수익 500만 원이면 20개월입니다.",
+        f"공개 실사 매장 {total}곳의 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
+        f"<b>월 약 {esc(fmt_manwon(st['profit_med']))}</b>으로 회수 기간은 <b>{esc(overall)}</b>입니다 ({esc(as_of)} 기준).",
+        f"권리금 가운데 절반은 <b>{esc(fmt_manwon(st['prem_lo']))} ~ {esc(fmt_manwon(st['prem_hi']))}</b> 사이에 모여 있습니다"
+        f"(중간 50% 구간 · 무권리 {st['no_premium_n']}곳 포함).",
+    ])
+
+    examples = [
+        ("1억 원", "500만 원", 10000, 500),
+        ("2억 원", "1,000만 원", 20000, 1000),
+        ("3억 원", "1,200만 원", 30000, 1200),
+        ("5,000만 원", "400만 원", 5000, 400),
+    ]
+    ex_rows = "".join(
+        f'<tr><th scope="row">{esc(prem)}</th><td data-label="예상 월 순수익">월 {esc(profit)}</td>'
+        f'<td data-label="회수 기간">약 {math.ceil(p / q)}개월</td></tr>'
+        for prem, profit, p, q in examples
+    )
+    ex_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        '<caption>회수 기간 계산 예시 — 매물 수치가 아닌 계산 예시입니다</caption>'
+        '<thead><tr><th scope="col">권리금</th><th scope="col">예상 월 순수익</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{ex_rows}</tbody></table></div>"
+        '<p class="sx-note">회수 기간은 올림해서 개월 수로 표시했습니다. 실제 매장은 매장별 권리금과 예상 월 순수익으로 계산합니다.</p>'
+    )
+
+    # 업종별 회수 기간 (공개 4곳 이상 업종)
+    cat_groups: dict[str, list] = {}
+    for L in listings:
+        cat_groups.setdefault(L.get("category", ""), []).append(L)
+    cat_rows = []
+    for cat, items in sorted(cat_groups.items(), key=lambda kv: -len(kv[1])):
+        if len(items) < 4:
+            continue
+        cst = brand_stats(items)
+        cat_rows.append(
+            f'<tr><th scope="row">{esc(cat)}</th><td data-label="공개 매장">{cst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(cst["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(cst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(cst["prem_med"], cst["profit_med"]))}</td></tr>'
+        )
+    cat_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>업종별 권리금 회수 기간 · {esc(as_of)} 기준 · 공개 매장 4곳 이상 업종</caption>'
+        '<thead><tr><th scope="col">업종</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(cat_rows)}</tbody></table></div>"
+    )
+
+    top_brands = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:10]
+    brand_rows = []
+    for brand, items in top_brands:
+        bst = brand_stats(items)
+        brand_rows.append(
+            f'<tr><th scope="row"><a href="../brands/{esc(slug_for(brand))}.html">{esc(brand)}</a></th>'
+            f'<td data-label="공개 매장">{bst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(bst["prem_med"], bst["profit_med"]))}</td></tr>'
+        )
+    brand_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>브랜드별 권리금 회수 기간 · {esc(as_of)} 기준 · 공개 매장이 많은 10개 브랜드</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(brand_rows)}</tbody></table></div>"
+        '<p class="sx-note">회수 기간 = ceil(권리금 중앙값 ÷ 예상 월 순수익 중앙값). 중앙값은 공개 매장을 순서대로 놓았을 때 '
+        '가운데 값이고, 무권리(0원) 매장은 중앙값에 0원으로 포함됩니다. 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 '
+        '반영되지 않았을 수 있습니다.</p>'
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "권리금 회수 기간 계산법")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("권리금 회수 기간 계산법", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · PAYBACK</p>
+      <h1>권리금 회수 기간 계산법<br /><em>양도양수 회수 기간 구하는 법과 실사 매장 {total}곳 기준</em></h1>
+      <p class="sx-lead">권리금을 회수하는 데 얼마나 걸리는지 계산하는 공식과, 에이피파트너가 현장 실사를 마치고 공개한
+        실사 매장 {total}곳 데이터로 계산한 업종·브랜드별 회수 기간을 정리했습니다. 모든 수치는 공개 매장 원본 값만으로 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>회수 기간 공식</span>
+        <span>업종별 비교</span>
+        <span>브랜드별 비교</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 실사 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(st['prem_med']))}</b></div>
+        <div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(st['profit_med']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (중앙값 기준)</span><b>{esc(overall)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>회수 기간 계산 공식</h2>
+      <p class="sx-para"><b>회수 기간(개월) = 권리금 ÷ 예상 월 순수익</b>. 예를 들어 권리금이 1억 원이고 예상 월 순수익이 500만 원이면
+        회수 기간은 20개월입니다. 권리금과 예상 월 순수익을 같은 시점의 자료로 맞춰 계산합니다.</p>
+      {ex_table}
+      {guide_asof_line(as_of)}
+
+      <h2>업종별 권리금 회수 기간</h2>
+      {cat_table}
+
+      <h2>브랜드별 권리금 회수 기간</h2>
+      {brand_table}
+
+      <h2>회수 기간을 볼 때 함께 확인할 것</h2>
+      <ul class="sx-list">
+        <li><b>같은 시점의 자료인지</b> — 권리금과 예상 월 순수익이 같은 시점 기준인지 확인합니다.</li>
+        <li><b>권리금에 포함되지 않는 비용</b> — 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.</li>
+        <li><b>예상 순수익의 기준</b> — 점주 제시 자료를 기준으로 정리한 값이라, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다.</li>
+        <li><b>회수 기간 외 조건</b> — 상권, 영업 시간, 시설 상태, 본사 재계약 조건을 함께 보고 판단합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+    </div>
+    {guide_side_card('권리금 회수 기간 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_no_premium_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """무권리 매장 가이드(Q&A)."""
+    slug = "no-premium-guide"
+    st = brand_stats(listings)
+    nop = [L for L in listings if is_no_premium(L)]
+    nop_sorted = sorted(nop, key=lambda L: L["code"])
+    sample = nop_sorted[0] if nop_sorted else None
+
+    title = "무권리 매장 가이드 — 권리금 0원 양도양수 뜻과 확인할 것 | 에이피파트너"
+    description = (
+        "무권리 매장은 권리금 항목이 0원으로 명시된 매장입니다. 무권리의 뜻, 무권리여도 확인해야 할 비용·시설·승계 항목과 "
+        f"공개 실사 매장 {total}곳 가운데 무권리 매장 현황을 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "무권리 매장", "무권리 양도양수", "권리금 0원", "무권리 뜻",
+        "무권리 카페", "무권리 인수", "무권리 점포", "권리금 없는 매장",
+        "프랜차이즈 무권리", "양도양수 무권리",
+    ])
+    if sample:
+        first_answer = (
+            f"권리금 항목이 0원으로 명시된 매장을 무권리로 표시합니다. {as_of} 기준 공개 {total}곳 가운데 "
+            f"{len(nop)}곳이 무권리입니다. 대표적으로 No. {sample['code']} {sample['brand']} · {sample['area']}가 있습니다."
+        )
+        sample_line = (
+            f"공개된 무권리 매장은 <b>No. {esc(sample['code'])} {esc(sample['brand'])} · {esc(sample['area'])}</b>이며, "
+            f"권리금은 <b>{esc(premium_display(sample))}</b>, 예상 월 순수익은 <b>월 약 {esc(fmt_manwon(sample['profit']['avg_manwon']))}</b>입니다."
+        )
+    else:
+        first_answer = f"{as_of} 기준 공개 {total}곳 가운데 권리금이 0원으로 명시된 무권리 매장은 없습니다."
+        sample_line = f"{esc(as_of)} 기준 공개 {total}곳 가운데 무권리 매장은 아직 없습니다."
+
+    faqs = [
+        ("무권리 매장은 무슨 뜻인가요?",
+         first_answer + " 권리금은 매장 시설과 영업 기반을 넘겨받는 값인데, 이 항목이 0원으로 적힌 매장을 무권리로 부릅니다."),
+        ("무권리면 돈이 전혀 안 드나요?",
+         "아닙니다. 권리금이 0원이어도 시설·집기 상태에 따른 보완 비용, 본사 가맹 승계에 드는 비용, "
+         "점포 사용료·관리비·공과금, 기존 직원 인건비처럼 따로 확인해야 할 비용이 있습니다. "
+         "계약 전에 항목별로 정리해 두는 것이 안전합니다."),
+        ("무권리 매장의 장점은 무엇인가요?",
+         "들어가는 권리금이 없어 회수해야 할 금액이 사실상 0원입니다. 대신 시설과 상권, 매출 자료를 직접 확인하고 "
+         "본사 승계 조건과 잔여 계약 기간을 살펴보는 것이 중요합니다."),
+        ("무권리라고 무조건 싼 매장인가요?",
+         "권리금이 0원인 것과 총비용이 낮은 것은 다릅니다. 시설·집기 보완, 본사 승계 비용, 점포 사용료·관리비·공과금, "
+         "인력 운영에 따라 실제 부담이 달라지므로 항목별로 나눠 확인해야 합니다."),
+        ("공개 매장 중 무권리 매장은 몇 곳인가요?",
+         f"{as_of} 기준 공개 실사 매장 {total}곳 가운데 무권리 매장은 {len(nop)}곳입니다. "
+         "무권리 여부는 매장 카드와 상세 페이지의 권리금 표시에서 확인할 수 있습니다."),
+        ("무권리 매장도 협의가 되나요?",
+         "권리금은 0원이지만 시설·집기 목록, 본사 가맹 승계 조건, 잔여 계약 기간, 직원 승계 같은 조건은 계약서로 확인합니다. "
+         "조건을 서면으로 정리한 뒤 계약하는 것이 안전합니다."),
+    ]
+    qa_html = guide_quick_answer([
+        f"무권리 매장은 <b>권리금 항목이 0원으로 명시된 매장</b>입니다. {esc(as_of)} 기준 공개 {total}곳 가운데 <b>{len(nop)}곳</b>입니다.",
+        "무권리여도 <b>시설·집기 상태, 본사 가맹 승계 비용, 점포 사용료·관리비·공과금, 직원 인건비</b>는 별도로 확인해야 합니다.",
+        sample_line,
+    ])
+
+    if nop_sorted:
+        rows = "".join(
+            f'<tr><th scope="row"><a href="../stores/{esc(L["id"].lower())}.html">No. {esc(L["code"])} {esc(L["brand"])}</a></th>'
+            f'<td data-label="지역">{esc(L["area"])}</td>'
+            f'<td data-label="업종">{esc(L["category"])}</td>'
+            f'<td data-label="규모">{esc(L.get("size_band", ""))}</td>'
+            f'<td data-label="권리금">{esc(premium_display(L))}</td>'
+            f'<td data-label="예상 순수익">월 약 {esc(fmt_manwon(L["profit"]["avg_manwon"]))}</td></tr>'
+            for L in nop_sorted
+        )
+        table = (
+            '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+            f'<caption>공개 실사 매장 중 무권리 매장 · {esc(as_of)} 기준</caption>'
+            '<thead><tr><th scope="col">매장</th><th scope="col">지역</th><th scope="col">업종</th>'
+            '<th scope="col">규모</th><th scope="col">권리금</th><th scope="col">예상 순수익</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table></div>"
+            '<p class="sx-note">지역은 시·구 단위 공개 지역이며, 지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다. '
+            '예상 순수익은 점주 제시 자료를 기준으로 정리한 값입니다.</p>'
+        )
+    else:
+        table = '<p class="sx-para">현재 공개된 무권리 매장은 없습니다.</p>'
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "무권리 매장 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("무권리 매장 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · NO PREMIUM</p>
+      <h1>무권리 매장 가이드<br /><em>권리금 0원 양도양수의 뜻과 인수 전 확인할 것</em></h1>
+      <p class="sx-lead">무권리 매장은 권리금 항목이 0원으로 명시된 매장입니다. 권리금이 없어도 시설·집기와 본사 승계 조건,
+        점포 사용료·관리비·공과금처럼 확인해야 할 항목이 남습니다. 공개 실사 매장 {total}곳 데이터를 기준으로 정리했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>무권리 뜻</span>
+        <span>무권리여도 드는 비용</span>
+        <span>인수 전 체크</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 실사 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>무권리 매장</span><b>{len(nop)}곳</b></div>
+        <div class="sx-fact"><span>전체 권리금 중앙값</span><b>{esc(fmt_manwon(st['prem_med']))}</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>무권리 매장이란</h2>
+      <p class="sx-para">권리금은 매장 시설과 영업 기반을 넘겨받는 값입니다. 공개 매장 데이터에서 권리금 항목이 0원으로 명시된 매장을
+        <b>무권리</b>로 표시합니다. 매장 카드와 상세 페이지의 권리금 표시가 '없음 (무권리)'이면 무권리 매장입니다.</p>
+      {guide_asof_line(as_of)}
+
+      <h2>공개 실사 매장 중 무권리 매장</h2>
+      {table}
+
+      <h2>무권리여도 확인할 비용</h2>
+      <ul class="sx-list">
+        <li><b>점포 사용료·관리비·공과금</b> — 권리금과 별개로 계약 기간 동안 내는 비용입니다. 청구서로 같은 기간 금액을 확인합니다.</li>
+        <li><b>본사 가맹 승계 비용</b> — 승계 심사·교육·재계약에 따라 새로 드는 비용이 있는지 본사 기준으로 확인합니다.</li>
+        <li><b>시설·집기 보완</b> — 권리금이 0원이어도 시설과 집기의 상태, 다음 리뉴얼 시점과 비용 부담을 확인합니다.</li>
+        <li><b>직원 인건비</b> — 기존 직원의 근무 기간·급여·근무표와 승계 여부를 확인합니다.</li>
+        <li><b>영업 준비 비용</b> — 간판·메뉴·포스·소모품처럼 인수 직후 드는 비용을 항목별로 정리합니다.</li>
+      </ul>
+
+      <h2>무권리 매장 인수 전 체크 5가지</h2>
+      <ul class="sx-list">
+        <li><b>매출 자료 대조</b> — 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 직접 대조합니다.</li>
+        <li><b>시설·집기 상태</b> — 냉장·냉동·주방 설비와 인테리어 상태, 수리 이력을 확인합니다.</li>
+        <li><b>본사 승계 조건</b> — 승계 가능 여부, 심사·교육 일정, 재계약 시점과 새로 드는 비용을 본사에 확인합니다.</li>
+        <li><b>잔여 계약 기간</b> — 점포 계약서의 잔여 기간과 재계약 조건을 서면으로 확인합니다.</li>
+        <li><b>요청 조건 정리</b> — 시설·집기 목록, 직원 승계, 영업 시간을 계약서에 적어 확인합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+    </div>
+    {guide_side_card('무권리 매장 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_seoul_transfer_guide(listings: list, groups: dict, rgs: list, brand_links: list, as_of: str, total: int) -> str:
+    """서울 양도양수 시세 가이드(Q&A) — 구별·브랜드별·수도권 비교."""
+    slug = "seoul-transfer-guide"
+    seoul = [L for L in listings if L["region"] == "서울"]
+    sst = brand_stats(seoul)
+    scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
+    scst = brand_stats(scafe)
+    seoul_months = payback_label(sst["prem_med"], sst["profit_med"])
+    scafe_months = payback_label(scst["prem_med"], scst["profit_med"])
+
+    # 구별 통계 (매장 수 많은 순)
+    dg: dict[str, list] = {}
+    for L in seoul:
+        dg.setdefault(L.get("district", ""), []).append(L)
+    district_rows = sorted(dg.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    big = [(d, hub_stats(v)) for d, v in district_rows if len(v) >= 5]
+    cheap_d = min(big, key=lambda kv: kv[1]["prem_med"]) if big else None
+    high_d = max(big, key=lambda kv: kv[1]["prem_med"]) if big else None
+    top_d_name, top_d_items = district_rows[0]
+
+    title = "서울 양도양수 시세 가이드 2026 — 구별 권리금·회수 기간 | 에이피파트너"
+    description = (
+        f"서울 공개 실사 매장 {sst['n']}곳의 권리금 중앙값은 {fmt_manwon(sst['prem_med'])}, 예상 월 순수익 중앙값은 "
+        f"월 약 {fmt_manwon(sst['profit_med'])}으로 회수 기간은 {seoul_months}입니다. 서울 카페·디저트 매장 {scst['n']}곳은 "
+        f"권리금 중앙값 {fmt_manwon(scst['prem_med'])}입니다. 구별·브랜드별 시세를 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "서울 양도양수", "서울 카페 양도양수", "서울 양도양수 시세", "서울 프랜차이즈 양도양수",
+        "서울 카페 창업", "서울 권리금", "서울 양도양수 시세 2026", "서울 메가커피 양도양수",
+        "서울 투썸플레이스 양도양수", "서울 창업비용",
+    ])
+
+    faqs = [
+        ("서울 카페 양도양수 권리금은 얼마인가요?",
+         f"{as_of} 기준 서울 카페·디저트 매장 {scst['n']}곳의 권리금 중앙값은 {fmt_manwon(scst['prem_med'])}, "
+         f"범위는 {prem_range(scst)}입니다. 예상 월 순수익 중앙값은 월 약 {fmt_manwon(scst['profit_med'])}으로 "
+         f"회수 기간은 {scafe_months}입니다. 무권리 매장 {scst['no_premium_n']}곳은 중앙값에 0원으로 포함했습니다."),
+        ("서울 전체 양도양수 시세는 얼마인가요?",
+         f"서울 공개 실사 매장 {sst['n']}곳의 권리금 중앙값은 {fmt_manwon(sst['prem_med'])}, 범위는 {prem_range(sst)}입니다. "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(sst['profit_med'])}이고 회수 기간은 {seoul_months}입니다."),
+        ("서울에서 권리금이 가장 낮은 구는 어디인가요?",
+         ((f"공개 매장이 5곳 이상인 구 기준으로는 {cheap_d[0]}의 권리금 중앙값이 {fmt_manwon(cheap_d[1]['prem_med'])}({cheap_d[1]['n']}곳)으로 가장 낮고, "
+           f"{high_d[0]}이 {fmt_manwon(high_d[1]['prem_med'])}({high_d[1]['n']}곳)으로 가장 높습니다. ")
+          if cheap_d and high_d else "서울 공개 매장이 아직 충분하지 않아 구별 비교는 어렵습니다. ")
+         + "1곳만 있는 구는 그 매장 한 곳의 값이라 다른 구와 비교하기 어렵습니다."),
+        ("서울에서 매장이 많은 구는 어디인가요?",
+         f"서울 공개 매장 {sst['n']}곳 가운데 {top_d_name}이 {len(top_d_items)}곳으로 가장 많고, "
+         + ", ".join(f"{d} {len(v)}곳" for d, v in district_rows[1:5]) + " 순입니다. "
+         "구 이름을 누르면 그 구의 점포를 모은 지역 허브로 이동합니다."),
+        ("서울과 경기·인천 시세는 어떻게 다른가요?",
+         ", ".join(
+             f"{reg} 권리금 중앙값 {fmt_manwon(hub_stats([L for L in listings if L['region'] == reg])['prem_med'])}"
+             f"({hub_stats([L for L in listings if L['region'] == reg])['n']}곳)"
+             for reg in ("서울", "경기", "인천")
+         ) + f"입니다 ({as_of} 기준). 지역마다 매장 구성과 업종이 달라 금액만으로 우열을 가리기 어렵고, "
+         "상권과 매출 자료를 함께 확인하는 것이 안전합니다."),
+        ("서울 매물은 어떤 순서로 보면 좋나요?",
+         "희망 구와 브랜드를 먼저 정한 뒤 구별 시세 표에서 권리금 중앙값과 회수 기간을 비교하고, "
+         "매장 카드에서 월 매출·예상 순수익을 확인합니다. 마음에 드는 후보가 있으면 조건 상담을 남겨 상세 지출과 위치를 확인합니다."),
+    ]
+    if cheap_d and high_d:
+        district_answer = f"{cheap_d[0]} {fmt_manwon(cheap_d[1]['prem_med'])} · {high_d[0]} {fmt_manwon(high_d[1]['prem_med'])}"
+    else:
+        district_answer = "구별 비교 준비 중"
+    qa_html = guide_quick_answer([
+        f"서울 공개 실사 매장은 <b>{sst['n']}곳</b>이며, 권리금 중앙값은 <b>{esc(fmt_manwon(sst['prem_med']))}</b>, "
+        f"범위는 <b>{esc(prem_range(sst))}</b>입니다 ({esc(as_of)} 기준).",
+        f"서울 카페·디저트 매장 {scst['n']}곳만 보면 권리금 중앙값 <b>{esc(fmt_manwon(scst['prem_med']))}</b>, "
+        f"예상 월 순수익 중앙값 <b>월 약 {esc(fmt_manwon(scst['profit_med']))}</b>으로 회수 기간은 <b>{esc(scafe_months)}</b>입니다.",
+        f"공개 매장이 5곳 이상인 구 가운데 권리금 중앙값은 <b>{esc(district_answer)}</b>입니다.",
+    ])
+
+    d_rows = []
+    for d, items in district_rows:
+        dst = hub_stats(items)
+        d_rows.append(
+            f'<tr><th scope="row">{esc(d)}</th><td data-label="공개 매장">{dst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(dst["prem_med"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(dst))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(dst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(dst["prem_med"], dst["profit_med"]))}</td></tr>'
+        )
+    d_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>서울 구별 양도양수 시세 · {esc(as_of)} 기준 · 금액은 권리금 기준</caption>'
+        '<thead><tr><th scope="col">구</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(d_rows)}</tbody></table></div>"
+        '<p class="sx-note">매장이 1곳인 구는 그 매장 한 곳의 값이라 다른 구와 비교하기 어렵습니다. '
+        '무권리(0원) 매장은 중앙값에 0원으로 포함되고, 범위는 권리금이 있는 매장의 최솟값~최댓값입니다.</p>'
+    )
+
+    bg: dict[str, list] = {}
+    for L in seoul:
+        bg.setdefault(L.get("brand", ""), []).append(L)
+    top_b = sorted(bg.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:10]
+    b_rows = []
+    for b, items in top_b:
+        bst = brand_stats(items)
+        b_rows.append(
+            f'<tr><th scope="row"><a href="../brands/{esc(slug_for(b))}.html">{esc(b)}</a></th>'
+            f'<td data-label="공개 매장">{bst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(bst["prem_med"], bst["profit_med"]))}</td></tr>'
+        )
+    b_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>서울 브랜드별 양도양수 시세 · {esc(as_of)} 기준 · 공개 매장이 많은 10개 브랜드</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(b_rows)}</tbody></table></div>"
+    )
+
+    reg_rows = []
+    for reg in ("서울", "경기", "인천"):
+        items = [L for L in listings if L["region"] == reg]
+        if not items:
+            continue
+        rst = hub_stats(items)
+        reg_rows.append(
+            f'<tr><th scope="row"><a href="../regions/{esc(REGION_SLUG.get(reg, ""))}.html">{esc(reg)}</a></th>'
+            f'<td data-label="공개 매장">{rst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(rst["prem_med"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(rst))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(rst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(rst["prem_med"], rst["profit_med"]))}</td></tr>'
+        )
+    reg_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>수도권 시·도 비교 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">지역</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(reg_rows)}</tbody></table></div>"
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "서울 양도양수 시세 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("서울 양도양수 시세 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · SEOUL</p>
+      <h1>서울 양도양수 시세 가이드<br /><em>{esc(as_of)} 기준 · 서울 공개 실사 매장 {sst['n']}곳</em></h1>
+      <p class="sx-lead">서울에서 프랜차이즈 매장을 인수하려는 분을 위해 구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간을
+        정리했습니다. 에이피파트너가 현장 실사를 마치고 공개한 서울 실사 매장 {sst['n']}곳 데이터만으로 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>서울 {sst['n']}곳</span>
+        <span>구별 시세</span>
+        <span>브랜드별 시세</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>서울 공개 매장</span><b class="gold">{sst['n']}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(sst['prem_med']))}</b></div>
+        <div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(sst['profit_med']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (중앙값 기준)</span><b>{esc(seoul_months)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>서울 구별 양도양수 시세</h2>
+      {d_table}
+
+      <h2>서울 브랜드별 양도양수 시세</h2>
+      {b_table}
+
+      <h2>서울·경기·인천 비교</h2>
+      {reg_table}
+      {guide_asof_line(as_of)}
+
+      <h2>서울 매장을 볼 때 확인할 것</h2>
+      <ul class="sx-list">
+        <li><b>구별 중앙값은 참고값</b> — 같은 구라도 상권과 매장 규모에 따라 권리금과 예상 순수익이 달라집니다.</li>
+        <li><b>매출 자료 대조</b> — 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 직접 대조합니다.</li>
+        <li><b>권리금에 포함되지 않는 비용</b> — 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.</li>
+        <li><b>지역 허브 함께 보기</b> — 구 이름을 누르면 그 구의 점포와 시세를 모은 지역 허브로 이동합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../regions/seoul.html">서울 지역 허브 보기 →</a> · <a href="../areas/index.html">지역+브랜드 점포 보기 →</a></p>
+    </div>
+    {guide_side_card('서울 양도양수 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
 def brand_links_for_foot(groups: dict) -> list:
     return [(b, slug_for(b)) for b in groups] + [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
 
@@ -6523,7 +7438,9 @@ def sitemap_url_sets(groups: dict, rgs: list, areas: list | None = None) -> dict
     공개 점포 0~1곳인 얇은 지역+브랜드 페이지는 noindex 이므로 사이트맵에서 뺍니다.
     """
     hubs = [f"{BASE_URL}/", f"{BASE_URL}/market-report.html", f"{BASE_URL}/compare.html",
-            f"{BASE_URL}/regions/index.html"]
+            f"{BASE_URL}/regions/index.html", f"{BASE_URL}/guides/index.html"]
+    for G in GUIDE_ARTICLES:
+        hubs.append(f"{BASE_URL}/guides/{G['slug']}.html")
     for rg in rgs:
         hubs.append(f"{BASE_URL}/regions/{rg['slug']}.html")
         for du in rg["units"]:
@@ -6720,6 +7637,8 @@ def _sitemap_priority(url: str, region_hub_urls: set) -> str:
         return "0.6"
     if "/areas/" in url:
         return "0.7"
+    if "/guides/" in url:
+        return "0.8"
     if "/brands/" in url:
         return "0.8"
     return "0.7"
@@ -7302,10 +8221,25 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
     ]
 
     out += [
+        f"## 정보성 양도양수 가이드 4편 ({updated_at} 기준)",
+        "",
+        "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
+        "모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.",
+        "",
+        f"- [양도양수 가이드 허브]({BASE_URL}/guides/index.html)",
+        f"- [프랜차이즈 양도양수 절차 가이드]({BASE_URL}/guides/transfer-process-guide.html) — 진행 5단계·확인서류·계약 전 체크리스트",
+        f"- [권리금 회수 기간 계산법]({BASE_URL}/guides/payback-guide.html) — 권리금 ÷ 예상 월 순수익, 업종·브랜드별 회수 기간",
+        f"- [무권리 매장 가이드]({BASE_URL}/guides/no-premium-guide.html) — 권리금 0원 매장의 뜻과 확인할 것",
+        f"- [서울 양도양수 시세 가이드]({BASE_URL}/guides/seoul-transfer-guide.html) — 서울 구별·브랜드별 권리금 중앙값과 회수 기간",
+        "",
+    ]
+
+    out += [
         "## 사이트 지도",
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -7491,6 +8425,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [홈]({BASE_URL}/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [2026 카페 양도양수 시세 리포트]({BASE_URL}/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편 (질문·답변, {updated_at} 기준)",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -7622,6 +8557,17 @@ def main() -> int:
     # 2026 카페 양도양수 시세 리포트 — 공개 실사 매물 + 공정위 정보공개서 집계(사이트 루트).
     outputs[MARKET_REPORT_FILE] = build_market_report_page(
         groups, rgs, today, updated_at or today, len(listings))
+    # 정보성 양도양수 가이드 — 허브 + 4편(2026-12-21 신설). 허위 매물 없이 Q&A·확인 기준일로 구성.
+    outputs[GUIDES_DIR / "index.html"] = build_guides_index(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "transfer-process-guide.html"] = build_transfer_process_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "payback-guide.html"] = build_payback_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "no-premium-guide.html"] = build_no_premium_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "seoul-transfer-guide.html"] = build_seoul_transfer_guide(
+        listings, groups, rgs, brand_links, today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(
@@ -7652,7 +8598,7 @@ def main() -> int:
     ledger = load_page_date_ledger()
     ledger_before = dict(ledger)
     lastmod_by_url = {}
-    page_dirs = {BRANDS_DIR, STORES_DIR, REGIONS_DIR, AREAS_DIR}
+    page_dirs = {BRANDS_DIR, STORES_DIR, REGIONS_DIR, AREAS_DIR, GUIDES_DIR}
     page_rels = [path.relative_to(SITE_DIR).as_posix() for path in outputs
                  if path.parent in page_dirs]
     added_dates = git_first_added_map(page_rels)
