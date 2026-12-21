@@ -3669,13 +3669,27 @@
   /* 담당자 한 줄(프로필·상담 시간 · 오른쪽에 '비교 담기') — PC 하단 띠와 모바일 본문 안에서 함께 씁니다. */
   function modalConsultHTML(L, unlocked) {
     var on = inCompare(L.id);
-    return '<div class="modal-consult">' +
-        '<img src="assets/consultant-hyun.jpg" alt="" width="30" height="30" loading="lazy" />' +
+    var owner = ownerOfListing(L);
+    var isPrimary = !owner || !owner.id || String(owner.id).toLowerCase() === OWNER_DEFAULT.id;
+    var head;
+    if (isPrimary) {
+      head = '<img src="assets/consultant-hyun.jpg" alt="" width="30" height="30" loading="lazy" />' +
         '<p class="modal-consult-text">' +
           '<b>에이피파트너 김현율 팀장</b>' +
           '<span class="sep" aria-hidden="true">·</span>' +
           '<span>평일·주말 09:00~21:00</span>' +
-        '</p>' +
+        '</p>';
+    } else {
+      /* 팀원 담당 매물 — 공개 화면에 기존 팀원 매물 규칙대로 담당자명·상담번호를 보여 줍니다. */
+      var nm = String(owner.name || '담당자');
+      var ph = String(owner.phone || '');
+      head = '<span class="modal-consult-initial" aria-hidden="true">' + esc(nm.slice(-2)) + '</span>' +
+        '<p class="modal-consult-text">' +
+          '<b>에이피파트너 ' + esc(nm) + ' 컨설턴트</b>' +
+          (ph ? '<span class="sep" aria-hidden="true">·</span><span>' + esc(ph) + '</span>' : '') +
+        '</p>';
+    }
+    return '<div class="modal-consult">' + head +
         '<div class="modal-consult-links">' +
           (unlocked ? '<button type="button" class="modal-link" data-view-lead>내 입력 정보</button>' : '') +
           '<button type="button" class="modal-link' + (on ? ' is-on' : '') + '"' +
@@ -3692,7 +3706,7 @@
   function modalFootDetailHTML(L, unlocked) {
     return modalConsultHTML(L, unlocked) +
       '<div class="modal-cta-row">' +
-        '<a class="btn btn-navy" href="' + PHONE_TEL + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
+        '<a class="btn btn-navy" href="tel:' + esc(listingOwnerPhone(L)) + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
         '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
       '</div>' +
       '<p class="modal-kakao-line modal-sms-line">전화가 부담스러우시면 · ' +
