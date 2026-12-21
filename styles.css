@@ -2380,6 +2380,14 @@ body.compare-on .toast { bottom: 100px; }
 .footer-channels a { color: rgba(255,255,255,.55); }
 .footer-channels a:hover { color: var(--gold-soft); }
 .footer-channels a span { font-size: 10px; opacity: .55; margin-left: 2px; }
+.footer-guides {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding-bottom: 14px; margin: -4px 0 14px;
+  font-size: 11.5px;
+}
+.footer-guides > span { color: rgba(255,255,255,.3); letter-spacing: .06em; }
+.footer-guides a { color: rgba(255,255,255,.55); }
+.footer-guides a:hover { color: var(--gold-soft); }
 
 /* ==========================================================================
    2026-11-28 추가 · 빠른 조건 칩 / 지역별 현황 / 공식 채널 + 양수·양도 접수

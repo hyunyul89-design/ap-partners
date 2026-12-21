@@ -3587,6 +3587,7 @@
         '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
       '</div>' +
       '<p class="modal-kakao-line modal-sms-line">전화가 부담스러우시면 · ' +
+        '<button class="modal-link" type="button" data-copy-kakao>카톡 상담</button> · ' +
         '<a class="modal-link" href="' + esc(listingSmsHref(L)) + '" data-sms-listing="' + esc(codeOf(L)) + '">문자 바로 보내기</a></p>';
   }
 

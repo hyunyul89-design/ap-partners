@@ -84,7 +84,9 @@
 - [홈](https://apchangup.com/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수
 - [2026 카페 양도양수 시세 리포트](https://apchangup.com/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6
 - [신규 창업 vs 양도양수 비교 계산기](https://apchangup.com/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천
-- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편 (질문·답변, 2026-12-21 기준)
+- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 6편 (질문·답변, 2026-12-21 기준)
+- [인수 전 체크리스트·교차 검증](https://apchangup.com/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내
+- [익명 실거래 사례](https://apchangup.com/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 37개 색인
 - [지역별 보기](https://apchangup.com/regions/index.html): 시·도 15곳 · 구·시 허브 80곳 색인
 - [지역+브랜드 매장](https://apchangup.com/areas/index.html): 95개 조합 색인

@@ -91,10 +91,15 @@ PAGE_UPDATED = "2026-12-21"
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
-ASSET_VERSION = "2026122101"  # 2026-12-21 — 가이드 신설 · .sx-hero h1 word-break: keep-all(모바일 제목 단어 중간 줄바꿈 방지)
+ASSET_VERSION = "2026122102"  # 2026-12-21 — 카카오 상담 버튼·응답 안내 통일 · 인수 전 체크리스트·익명 실거래 사례 가이드 신설 · .sx-case-table
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
+KAKAO_LABEL = "카톡 상담"
+KAKAO_TITLE = f"카카오톡 ID {KAKAO} 복사 — 친구 검색에서 메시지 보내기"
+# 전 페이지 공통 응답 안내 — 전화·카톡 모두 같은 시간·회신 문구를 씁니다(2026-12-21).
+RESPONSE_HOURS_HTML = "평일·주말 <b>09:00~21:00</b> 상담 가능"
+RESPONSE_REPLY_TEXT = "부재 시 문자·카톡 남겨 주시면 확인하는 대로 바로 연락드립니다."
 MANAGER = "김현율 팀장"
 REGISTER_NO = "M-019448"
 
@@ -1762,6 +1767,63 @@ def webpage_ld(canonical: str, name: str, description: str, as_of: str,
     return ld
 
 
+def kakao_btn_html(cls: str = "btn btn-outline-navy") -> str:
+    """보조 카카오톡 상담 버튼 — 클릭하면 ID를 복사하고 안내 문구를 띄웁니다(전화 버튼보다 뒤·보조)."""
+    return (f'<button class="{cls}" type="button" data-copy-kakao="{KAKAO}" '
+            f'title="{KAKAO_TITLE}" aria-label="카카오톡 상담 ID {KAKAO} 복사">'
+            f'<span aria-hidden="true">💬</span> {KAKAO_LABEL}</button>')
+
+
+def response_guide_html(cls: str = "sx-card-hours") -> str:
+    """전 페이지 공통 응답 안내 — 상담 시간·부재 시 회신 약속."""
+    return f'<p class="{cls}">{RESPONSE_HOURS_HTML}<br />{RESPONSE_REPLY_TEXT}</p>'
+
+
+def kakao_copy_script() -> str:
+    """정적 페이지용 카카오톡 ID 복사 스크립트 — 페이지 안의 [data-copy-kakao] 버튼을 모두 연결합니다."""
+    return f"""
+<script>
+(function(){{
+  var id = "{KAKAO}";
+  var toastEl = document.getElementById("apToast");
+  var timer = null;
+  function showToast(msg){{
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(timer);
+    timer = setTimeout(function(){{ toastEl.classList.remove("show"); }}, 3600);
+  }}
+  function fallbackCopy(){{
+    var ta = document.createElement("textarea");
+    ta.value = id;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {{ document.execCommand("copy"); }} catch (e) {{}}
+    document.body.removeChild(ta);
+  }}
+  function onCopy(e){{
+    var btn = e.currentTarget;
+    function done(){{
+      var label = btn.querySelector(".mcta-label");
+      if (label) label.textContent = "카톡 ID 복사됨 · " + id;
+      showToast("카카오톡 ID " + id + "를 복사했어요. 카카오톡 친구 검색에서 찾아 메시지를 보내 주세요.");
+    }}
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+      navigator.clipboard.writeText(id).then(done, function(){{ fallbackCopy(); done(); }});
+    }} else {{ fallbackCopy(); done(); }}
+  }}
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy-kakao]"), function(btn){{
+    btn.addEventListener("click", onCopy);
+  }});
+}})();
+</script>
+"""
+
+
 def page_head(title: str, description: str, keywords: str, canonical: str,
               extra_ld: dict | list | None = None, robots: str = "index,follow",
               base: str = "../", rss_link: bool = False, extra_head: str = "") -> str:
@@ -1811,7 +1873,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
 <link rel="stylesheet" href="{base}seo.css?v={ASSET_VERSION}" />
 <script src="{base}track.js?v={ASSET_VERSION}" defer></script>
 {extra_head}{ld}</head>
-<body>
+<body class="sx-page">
 <a class="skip-link" href="#main">본문으로 바로가기</a>
 
 <header class="site-header">
@@ -1831,6 +1893,7 @@ def page_head(title: str, description: str, keywords: str, canonical: str,
       <a href="{base}index.html#process">진행 절차</a>
     </nav>
     <div class="header-actions">
+      {kakao_btn_html("btn btn-ghost btn-kakao")}
       <a class="btn btn-navy" href="{PHONE_TEL}">{PHONE}</a>
     </div>
   </div>
@@ -1844,35 +1907,26 @@ def mobile_consult_bar(code: str | None = None, base: str = "../", inline_reques
     2026-12-20 — 대표님 지시: 카톡 문의보다 전화 문의가 더 중요. 왼쪽/메인은
     '📞 전화 상담'(넓은 비율 · 네이비 메인 컬러), 오른쪽 서브는 '💬 카톡 상담'(ID 복사).
     compare.html(inline_request)만 예외로 오른쪽에 '📋 내역서 요청'을 둡니다.
+    2026-12-21 — 카톡 버튼 문구·스크립트를 페이지 공통 [data-copy-kakao] 처리로 통일했습니다.
     데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
     """
+    kakao_btn = (f'<button class="mcta-btn" type="button" data-copy-kakao="{KAKAO}" '
+                 f'title="{KAKAO_TITLE}" aria-label="카카오톡 상담 ID {KAKAO} 복사">'
+                 f'<span class="mcta-label">💬 {KAKAO_LABEL}</span></button>')
+    third = ""
+    bar_cls = "mcta"
     if inline_request:
-        second = ('<button class="mcta-btn" type="button" data-req="match">'
-                  '<span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span></button>')
-    else:
-        second = ('<button class="mcta-btn" type="button" data-mcta-kakao="hyunyul89">'
-                  '<span>💬 카톡 상담</span></button>')
+        bar_cls = "mcta mcta--three"
+        third = ('<button class="mcta-btn" type="button" data-req="match">'
+                 '<span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span></button>')
     return f"""
-<div class="mcta" aria-label="빠른 상담">
+<div class="{bar_cls}" aria-label="빠른 상담">
   <a class="mcta-btn is-solid" href="{PHONE_TEL}" aria-label="전화 상담 {PHONE}">
     <span>📞 전화 상담</span>
   </a>
-  {second}
+  {kakao_btn}
+  {third}
 </div>
-<script>
-(function(){{
-  var b = document.querySelector('.mcta [data-mcta-kakao]');
-  if (!b) return;
-  b.addEventListener('click', function(){{
-    var id = b.getAttribute('data-mcta-kakao');
-    var label = b.querySelector('span');
-    function done(){{ label.textContent = '카톡 ID 복사됨 · ' + id; }}
-    if (navigator.clipboard && navigator.clipboard.writeText) {{
-      navigator.clipboard.writeText(id).then(done, done);
-    }} else {{ done(); }}
-  }});
-}})();
-</script>
 """
 
 
@@ -1883,6 +1937,10 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../", inl
     region_chips = "".join(
         f'<a href="{base}regions/{esc(slug)}.html">{esc(name)} {n}곳</a>'
         for name, slug, n in REGION_LINKS
+    )
+    guide_chips = "".join(
+        f"<a href=\"{base}guides/{esc(G['slug'])}.html\">{esc(G['nav'])}</a>"
+        for G in GUIDE_ARTICLES
     )
     return f"""
 <footer class="site-footer">
@@ -1912,12 +1970,17 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../", inl
     <div class="sx-foot-brands sx-foot-regions">
       <span>지역별</span>{region_chips}
     </div>
+    <div class="sx-foot-brands sx-foot-guides">
+      <span>가이드</span><a href="{base}guides/index.html">가이드 전체</a>{guide_chips}
+    </div>
 {channel_links()}
-    <p>에이피파트너 · {MANAGER} · {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}</p>
+    <p>에이피파트너 · {MANAGER} · 평일·주말 09:00~21:00 상담 · 전화 {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}</p>
     <p>등록된 점포 정보는 {MANAGER}이 현장 실사를 마친 뒤 점주 제시 자료를 기준으로 정리한 값이며, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다. 지점명과 상세 위치, 항목별 지출은 점주 보호를 위해 공개하지 않고 상담 시 안내합니다.</p>
     <p>© 2026 AP PARTNERS. All rights reserved.</p>
   </div>
 </footer>
+<div class="toast" id="apToast" role="status" aria-live="polite"></div>
+{kakao_copy_script()}
 {mobile_consult_bar(code, base, inline_request)}</body>
 </html>
 """
@@ -1950,8 +2013,9 @@ def contact_card(title: str, code: str | None) -> str:
         <div class="sx-card-actions">
           {detail_link}
           <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          {kakao_btn_html()}
         </div>
-        <p class="sx-card-hours">평일·주말 <b>09:00~21:00</b> 상담 가능<br />부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>
+        {response_guide_html()}
         <dl class="sx-card-facts">
           <div><dt>담당</dt><dd>{MANAGER}</dd></div>
           <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
@@ -3301,8 +3365,9 @@ def build_guide_page(B: dict, store_links: list, guide_links: list, as_of: str =
         <div class="sx-lock-actions">
           <a class="btn btn-gold btn-lg" href="{BASE_URL}/#concierge">우선 알림 · 조건 상담 신청</a>
           <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
         </div>
-        <p class="sx-note">카카오톡 <b>{KAKAO}</b>로 문의하셔도 됩니다. 사이트에서 남긴 조건은 담당자에게 바로 접수되며, 점포별 상세 지출과 위치는 상담에서 안내합니다.</p>
+        <p class="sx-note">카카오톡 <b>{KAKAO}</b>로 문의하셔도 됩니다. {RESPONSE_HOURS_HTML} · {RESPONSE_REPLY_TEXT} 사이트에서 남긴 조건은 담당자에게 바로 접수되며, 점포별 상세 지출과 위치는 상담에서 안내합니다.</p>
       </div>
 
       <h2>{esc(brand)} 인수 전 실사 체크포인트</h2>
@@ -3345,7 +3410,9 @@ def build_guide_page(B: dict, store_links: list, guide_links: list, as_of: str =
         <div class="sx-card-actions">
           <a class="btn btn-gold" href="{BASE_URL}/#concierge">조건 상담 신청</a>
           <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 {PHONE}</a>
+          {kakao_btn_html()}
         </div>
+        {response_guide_html()}
         <dl class="sx-card-facts">
           <div><dt>담당</dt><dd>{MANAGER}</dd></div>
           <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
@@ -4877,6 +4944,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
         <div class="cmp-cta-actions">
           <button type="button" class="btn btn-gold btn-lg" id="cmpCtaBtn" data-req="match">내 조건 매물 3곳 내역서 받기</button>
           <a class="btn btn-outline-navy btn-lg" href="tel:010-2885-5553">전화 상담 010-2885-5553</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
         </div>
         <p class="cmp-cta-foot">내역서와 상담 모두 무료 · 남긴 번호는 상담 목적으로만 사용합니다</p>
       </div>
@@ -4895,6 +4963,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
       <div class="cmp-more-req">이 4곳 중에 끌리는 매장이 없으신가요? <button type="button" data-req="match">내 예산·목표 수익에 맞는 매물 3곳 더 받아보기</button></div>
       <div class="cmp-foot">
         <a class="btn btn-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+        {kakao_btn_html()}
         <a class="btn btn-outline-navy" href="brands/index.html">브랜드별 보기</a>
         <a class="btn btn-outline-navy" href="stores/index.html">전체 점포 색인</a>
         <a class="btn btn-outline-navy" href="regions/index.html">지역별 보기</a>
@@ -4942,6 +5011,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
       <div class="cmp-foot">
         <a class="btn btn-navy" href="index.html#listings">점포 둘러보기</a>
         <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 {PHONE}</a>
+        {kakao_btn_html()}
       </div>
     </div>
   </section>
@@ -4973,8 +5043,9 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
         <div class="cmp-req-actions">
           <button type="submit" class="btn btn-gold btn-lg" id="cmpReqSubmit">무료로 내역서 받기</button>
           <a class="btn btn-outline-navy" href="tel:010-2885-5553">전화로 바로 상담</a>
+          {kakao_btn_html()}
         </div>
-        <p class="cmp-req-foot">내역서와 상담은 모두 무료입니다. 접수하면 김현율 팀장이 영업일 기준 1일 안에(평일·주말 09:00~21:00) 연락드립니다. 카톡 <b>hyunyul89</b>로 문의하셔도 됩니다.</p>
+        <p class="cmp-req-foot">내역서와 상담은 모두 무료입니다. {RESPONSE_HOURS_HTML} · {RESPONSE_REPLY_TEXT} 접수하시면 김현율 팀장이 영업일 기준 1일 안에 연락드립니다.</p>
       </form>
     </div>
     <div class="cmp-req-done" id="cmpReqDone" hidden></div>
@@ -5278,8 +5349,9 @@ def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str
           <a class="btn btn-gold btn-lg" href="compare.html">신규 vs 양도 회수 기간 계산기</a>
           <a class="btn btn-outline-navy btn-lg" href="index.html#concierge">내 조건으로 내역서 요청</a>
           <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
         </div>
-        <p class="cmp-cta-foot">내역서와 상담 모두 무료 · 남긴 번호는 상담 목적으로만 사용합니다</p>
+        <p class="cmp-cta-foot">내역서와 상담 모두 무료 · {RESPONSE_HOURS_HTML} · 남긴 번호는 상담 목적으로만 사용합니다</p>
       </div>
     </div>
   </section>
@@ -5322,7 +5394,7 @@ def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str
 
 
 # ---------------------------------------------------------------- 정보성 양도양수 가이드 (guides/)
-# 2026-12-21 신규 — 허위 매물 없이 검색 유입을 넓히는 정보성 가이드 4편 + 허브.
+# 2026-12-21 신규 — 허위 매물 없이 검색 유입을 넓히는 정보성 가이드 6편 + 허브(처음 4편 + 같은 날 체크리스트·익명 실거래 사례 2편 추가).
 #   · Q&A 구조 + 확인 기준일(as_of)을 본문과 구조화 데이터(Article·FAQPage)에 함께 적습니다.
 #   · 수치는 공개 실사 매장(data/listings.json) 데이터로만 계산합니다(추정·보정 없음).
 #   · 공개 표기 기준(권리금만, 면적·층수·동 이름·상세 위치 없음)을 그대로 따릅니다.
@@ -5351,6 +5423,18 @@ GUIDE_ARTICLES = [
         "nav": "서울 양도양수 시세 가이드",
         "tag": "지역 시세",
         "card": "서울 공개 실사 매장의 구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간을 정리했습니다.",
+    },
+    {
+        "slug": "acquisition-checklist-guide",
+        "nav": "인수 전 체크리스트·교차 검증",
+        "tag": "체크리스트·검증",
+        "card": "부가세 신고서·POS·카드·배달 정산을 같은 기간으로 맞춰 매출을 대조하고, 본사 승인·점포 계약 승계·계약금 반환 조건까지 순서대로 확인합니다.",
+    },
+    {
+        "slug": "verified-cases-guide",
+        "nav": "익명 실거래 사례",
+        "tag": "실거래 사례",
+        "card": "지점명·상세 위치는 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 성사 사례입니다.",
     },
 ]
 GUIDE_BASE_TITLE = "프랜차이즈 양도양수 가이드"
@@ -5413,6 +5497,10 @@ def guide_asof_line(as_of: str) -> str:
 
 def guide_related_html() -> str:
     links = [
+        ("acquisition-checklist-guide.html", "인수 전 체크리스트·교차 검증"),
+        ("verified-cases-guide.html", "익명 실거래 사례"),
+        ("transfer-process-guide.html", "양도양수 절차 가이드"),
+        ("payback-guide.html", "권리금 회수 기간 계산법"),
         ("../market-report.html", "2026 카페 양도양수 시세 리포트"),
         ("../compare.html", "신규 창업 vs 양도양수 계산기"),
         ("../brands/index.html", "브랜드별 보기"),
@@ -5433,8 +5521,9 @@ def guide_side_card(title: str) -> str:
         <div class="sx-card-actions">
           <a class="btn btn-gold" href="../index.html#listings">점포 둘러보기</a>
           <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          {kakao_btn_html()}
         </div>
-        <p class="sx-card-hours">평일·주말 <b>09:00~21:00</b> 상담 가능<br />부재 시 문자·카톡 남겨 주시면 바로 연락드립니다.</p>
+        {response_guide_html()}
         <dl class="sx-card-facts">
           <div><dt>담당</dt><dd>{MANAGER}</dd></div>
           <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
@@ -5452,7 +5541,7 @@ def guide_shell_head(slug: str, title: str, description: str, keywords: str,
 
 
 def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
-    """양도양수 가이드 허브 — 4편 안내 + 질문·답변."""
+    """양도양수 가이드 허브 — 6편 안내 + 질문·답변."""
     st = brand_stats(listings)
     cafe = [L for L in listings if L.get("category") in ("카페", "디저트")]
     cs = brand_stats(cafe)
@@ -5461,18 +5550,20 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     sst = brand_stats(seoul)
     scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
     scst = brand_stats(scafe)
+    n_guides = len(GUIDE_ARTICLES)
 
     slug = "index"
     canonical = guide_canonical(slug)
-    title = f"{GUIDE_BASE_TITLE} — 절차·회수 기간·무권리·서울 시세 | 에이피파트너"
+    title = f"{GUIDE_BASE_TITLE} — 절차·회수 기간·체크리스트·실거래 사례 | 에이피파트너"
     description = (
         f"프랜차이즈 양도양수·창업을 준비할 때 필요한 절차, 권리금 회수 기간 계산법, 무권리 매장, "
-        f"서울 시세를 실사 매장 {total}곳 데이터와 함께 질문·답변으로 정리했습니다. {as_of} 기준."
+        f"서울 시세, 인수 전 체크리스트·매출 교차 검증, 익명 실거래 사례를 실사 매장 {total}곳 데이터와 함께 "
+        f"질문·답변으로 정리했습니다. {as_of} 기준."
     )
     keywords = ",".join([
         "양도양수 가이드", "프랜차이즈 양도양수", "양도양수 절차", "권리금 회수 기간",
         "권리금 계산법", "무권리 매장", "서울 양도양수 시세", "서울 카페 양도양수",
-        "프랜차이즈 창업 가이드", "양도양수 계약",
+        "인수 전 체크리스트", "매출 교차 검증", "익명 실거래 사례", "프랜차이즈 창업 가이드", "양도양수 계약",
     ])
     faqs = [
         ("양도양수와 신규 창업은 무엇이 다른가요?",
@@ -5497,6 +5588,14 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
          f"에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳의 권리금·월 매출·예상 순수익을 "
          f"{as_of} 기준으로 다시 확인해 정리했습니다. 매출과 수익은 점주 제시 자료를 기준으로 했고, "
          "지점명·상세 위치·항목별 지출은 점주 보호를 위해 공개하지 않고 상담에서 안내합니다."),
+        ("인수 전 체크리스트와 익명 실거래 사례도 볼 수 있나요?",
+         "네. 인수 전 체크리스트·교차 검증 가이드에서 부가세 신고서·POS·카드·배달 정산을 같은 기간으로 맞춰 "
+         "매출을 대조하는 순서와 본사 승인 거절 시 계약금 안전장치를 정리했습니다. "
+         "익명 실거래 사례 가이드에서는 지점명·상세 위치를 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 "
+         "정리한 성사 사례를 볼 수 있습니다."),
+        ("상담만 받아도 비용이 드나요?",
+         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다. "
+         "진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 확인하실 수 있습니다."),
     ]
 
     cards = []
@@ -5505,6 +5604,8 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "payback-guide": f"전체 {total}곳 회수 기간 {payback_label(st['prem_med'], st['profit_med'])}",
         "no-premium-guide": f"무권리 {len(nop)}곳 ({as_of} 기준)",
         "seoul-transfer-guide": f"서울 {len(seoul)}곳 · 권리금 중앙값 {fmt_manwon(sst['prem_med'])}",
+        "acquisition-checklist-guide": "교차 검증 5단계 · 체크리스트 8항목 · 수수료 안내",
+        "verified-cases-guide": "익명 성사 사례 3건 · 브랜드·권역별",
     }
     for G in GUIDE_ARTICLES:
         cards.append(
@@ -5520,9 +5621,10 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
 
     qa_html = guide_quick_answer([
         f"에이피파트너 양도양수 가이드는 공개 실사 매장 <b>{total}곳</b> 데이터({esc(as_of)} 기준)로 정리했습니다.",
-        "양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울 시세 4개 주제를 질문·답변으로 구성했습니다.",
+        f"양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울 시세, 인수 전 체크리스트·교차 검증, 익명 실거래 사례 {n_guides}개 주제를 질문·답변으로 구성했습니다.",
         f"전체 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
         f"<b>월 약 {esc(fmt_manwon(st['profit_med']))}</b>입니다.",
+        "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
     ])
     faq_html = hub_faq_html(faqs)
 
@@ -5533,13 +5635,13 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE</p>
-      <h1>프랜차이즈 양도양수 가이드<br /><em>절차 · 회수 기간 · 무권리 · 지역 시세</em></h1>
-      <p class="sx-lead">처음 매장 인수를 준비하는 분을 위해 양도양수 절차와 권리금 회수 기간 계산법, 무권리 매장, 서울 시세를
-        질문과 답으로 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total}곳 데이터에서만 계산했습니다.</p>
+      <h1>프랜차이즈 양도양수 가이드<br /><em>절차 · 회수 기간 · 체크리스트 · 실거래 사례</em></h1>
+      <p class="sx-lead">처음 매장 인수를 준비하는 분을 위해 양도양수 절차와 권리금 회수 기간 계산법, 무권리 매장, 서울 시세,
+        인수 전 체크리스트·매출 교차 검증, 익명 실거래 사례를 질문과 답으로 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total}곳 데이터에서만 계산했습니다.</p>
       {qa_html}
       {trust_strip_html(total, as_of)}
       <div class="sx-tags">
-        <span>가이드 4편</span>
+        <span>가이드 {n_guides}편</span>
         <span>Q&amp;A 구성</span>
         <span>확인 기준일 {esc(as_of)}</span>
         <span>공개 실사 매장 {total}곳</span>
@@ -5554,7 +5656,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
-      <h2>양도양수 가이드 4편</h2>
+      <h2>양도양수 가이드 {n_guides}편</h2>
       {cards_html}
       {guide_asof_line(as_of)}
       <h2>자주 묻는 질문</h2>
@@ -6228,6 +6330,323 @@ def build_seoul_transfer_guide(listings: list, groups: dict, rgs: list, brand_li
       <p class="sx-more"><a href="../regions/seoul.html">서울 지역 허브 보기 →</a> · <a href="../areas/index.html">지역+브랜드 점포 보기 →</a></p>
     </div>
     {guide_side_card('서울 양도양수 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_acquisition_checklist_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """인수 전 체크리스트·매출·임대차 교차 검증 절차 가이드(2026-12-21 신설)."""
+    slug = "acquisition-checklist-guide"
+    title = "프랜차이즈 인수 전 체크리스트 — 매출·임대차 교차 검증 절차 | 에이피파트너"
+    description = (
+        "부가세 신고서·POS·카드·배달 정산을 같은 기간으로 맞춰 매출을 교차 검증하고, 본사 승인 거절 시 계약금 안전장치·"
+        f"점포 계약(임대차) 승계·수수료 안내까지 단계별로 확인하는 인수 전 체크리스트입니다. 본사 양도 게시판·타사 매물 검증 안내 포함. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "인수 전 체크리스트", "프랜차이즈 인수 체크리스트", "양도양수 체크리스트", "매출 교차 검증",
+        "부가세 신고서 매출 대조", "POS 카드 정산 대조", "배달 정산서 확인", "본사 승인 거절 계약금",
+        "임대차 승계", "점포 계약 승계", "양도양수 수수료", "본사 양도 게시판",
+    ])
+    faqs = [
+        ("프랜차이즈 인수 전 체크리스트는 무엇부터 확인하나요?",
+         "매출 자료부터 확인합니다. 최근 12개월 부가세 신고서, POS 결제 내역, 카드사 정산 내역, 배달앱 정산서를 "
+         "같은 기간으로 맞춰 교차 검증하고, 그다음 본사 가맹 승계 조건과 점포 계약 승계, 시설·집기, 직원, 미납금 순으로 확인합니다."),
+        ("매출은 어떻게 교차 검증하나요?",
+         "부가세 신고서의 과세·면세 매출과 POS 결제 내역을 월별로 맞추고, 카드사 정산 입금액과 배달앱 정산서를 같은 달 기준으로 대조합니다. "
+         "신고서·POS·정산서 사이에 차이가 나는 달은 취소·환불, 배달 수수료, 현금 매출처럼 이유를 하나씩 확인합니다."),
+        ("본사 가맹 승인이 거절되면 계약금은 어떻게 되나요?",
+         "계약 전에 본사 가맹 승인이 거절되면 계약금을 반환한다는 조건과 반환 기한을 계약서·가계약서에 적어 두는 것이 안전장치입니다. "
+         "승인 결과가 나오기 전에는 큰 금액을 보내지 않고, 본사 승계 심사·교육 일정과 점포 계약 승계 동의를 확인한 뒤 잔금 지급 일정을 정합니다."),
+        ("본사 양도 게시판이나 타사에서 본 매물도 검증해 주나요?",
+         "네. 메가커피 등 본사 양도 게시판이나 타사에서 보신 매물도 실매출·점포 조건을 함께 교차 검증해 드립니다. "
+         "게시 글의 매출·권리금·점포 조건을 그대로 받아들이지 말고, 같은 순서로 자료를 확인하는 것이 안전합니다. "
+         "게시 번호나 캡처를 카톡으로 보내 주시면 어떤 자료를 확인해야 하는지부터 정리해 드립니다."),
+        ("상담만 받아도 수수료가 드나요?",
+         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다. "
+         "진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 확인하실 수 있습니다."),
+        ("점포 계약 승계(임대차 승계)는 어떻게 확인하나요?",
+         "점포 계약서의 잔여 기간, 점포 사용료·관리비 조건, 재계약 때 바뀌는 조건과 건물주(점포주)의 승계 동의를 서면으로 확인합니다. "
+         "권리금 지급 전에 승계 동의 여부와 시설·집기 목록을 같은 계약서에 담는 것이 안전합니다."),
+        ("매출이 안 맞으면 어떻게 해야 하나요?",
+         "자료끼리 차이가 나는 달의 이유가 설명되지 않으면 그 매물은 진행하지 않는 것이 안전합니다. "
+         "계약 전에 확인한 자료에 날짜를 남겨 두고, 차이에 대한 설명을 서면으로 받아 두세요."),
+    ]
+    qa_html = guide_quick_answer([
+        "인수 전에는 <b>부가세 신고서·POS·카드·배달 정산</b>을 같은 기간으로 맞춰 매출을 교차 검증합니다.",
+        "본사 가맹 승인이 거절될 때를 대비해 <b>계약금 반환 조건</b>을 계약서에 먼저 적습니다.",
+        "<b>상담만으로 비용이 발생하지 않으며</b>, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
+    ])
+    steps_rows = [
+        ("1 · 매출 대조", "부가세 신고서 · POS 결제 내역", "최근 12개월 신고 매출, 일별 결제·취소·환불", "같은 기간 월별 차이, 현금·배달 매출 누락"),
+        ("2 · 카드·배달 정산", "카드사 정산 내역 · 배달앱 정산서", "승인액·입금액·수수료·광고비 차감 내역", "승인액과 입금액이 다른 달, 취소·환불 반영 시점"),
+        ("3 · 비용·순수익 재계산", "인건비 · 재료비 · 점포 사용료 · 관리비 · 공과금 · 로열티", "최근 3개월 고지서·급여 자료·발주서", "점주 본인 인건비 포함 여부, 빠진 비용"),
+        ("4 · 본사 가맹 승계", "승계 가능 여부 · 심사 · 교육 · 재계약", "가맹계약서·가맹사업 정보공개서·승계 안내문", "양도 수수료·교육비·리모델링 요구, 승인 거절 시 계약금 반환"),
+        ("5 · 점포 계약 승계 · 계약", "잔여 기간 · 승계 동의 · 시설 · 집기", "점포 계약서·건물주 승계 동의서·시설·집기 목록", "승계 동의 시점, 잔금 지급 순서"),
+    ]
+    steps_html = "".join(
+        f'<tr><th scope="row">{esc(a)}</th><td data-label="확인할 것">{esc(b)}</td>'
+        f'<td data-label="받아 볼 자료">{esc(c)}</td><td data-label="확인 포인트">{esc(d)}</td></tr>'
+        for a, b, c, d in steps_rows
+    )
+    steps_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-case-table">'
+        f'<caption>매출·점포 계약 교차 검증 5단계 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">단계</th><th scope="col">확인할 것</th>'
+        '<th scope="col">받아 볼 자료</th><th scope="col">확인 포인트</th></tr></thead>'
+        f"<tbody>{steps_html}</tbody></table></div>"
+    )
+    checklist_rows = [
+        ("매출 3중 대조", "부가세 신고서·POS 결제 내역·카드사 정산 내역·배달앱 정산서를 같은 기간으로 맞춰 같은 달끼리 비교합니다."),
+        ("순수익 재계산", "인건비, 재료비, 점포 사용료·관리비·공과금, 본사 로열티·가맹비가 빠짐없이 들어갔는지 확인합니다."),
+        ("본사 승계 조건", "가맹 승계 가능 여부, 심사·교육 일정, 양도 수수료·교육비, 재계약·리모델링 요구를 본사 기준으로 확인합니다."),
+        ("승인 거절 안전장치", "계약금 반환 조건과 반환 기한을 계약서에 적고, 승인 결과가 나오기 전에는 큰 금액을 보내지 않습니다."),
+        ("점포 계약 승계", "잔여 계약 기간, 점포 사용료·관리비 조건, 건물주(점포주)의 승계 동의를 서면으로 확인합니다."),
+        ("시설·집기", "시설·집기 목록과 현재 상태, 노후 장비의 교체 시점과 비용 부담을 확인합니다."),
+        ("직원·운영", "직원 근무 기간·급여·승계 여부, 최근 인건비, 4대보험·퇴직금을 확인합니다."),
+        ("미납금·채무", "세금·공과금·관리비·본사 미납금·물품 대금이 남아 있는지 확인합니다."),
+    ]
+    checklist_html = "".join(f"<li><b>{esc(h)}</b><span>{esc(b)}</span></li>" for h, b in checklist_rows)
+    safety_rows = [
+        ("계약금 반환 조건 서면 명시", "'본사 가맹 승인이 거절되면 계약금을 반환한다'는 조건과 반환 기한을 계약서·가계약서에 적습니다."),
+        ("승인 전 큰 금액 지급 보류", "본사 승계 심사 결과가 나오기 전에는 계약금 규모를 작게 두고, 잔금은 승인 확인 뒤에 지급합니다."),
+        ("점포 계약 승계 동의 확인", "건물주(점포주)의 점포 계약 승계 동의가 확인되지 않으면 계약금을 돌려받는 조건도 함께 적습니다."),
+        ("추가 비용 서면 확인", "본사 양도 수수료·교육비·리모델링 요구처럼 승인 뒤 새로 드는 비용을 미리 서면으로 받아 둡니다."),
+        ("모든 대화 기록", "문자·카톡·이메일로 조건을 주고받고 날짜를 남깁니다. 말로 한 약속은 나중에 남지 않습니다."),
+    ]
+    safety_html = "".join(f"<li><b>{esc(h)}</b><span>{esc(b)}</span></li>" for h, b in safety_rows)
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "인수 전 체크리스트·교차 검증")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("인수 전 체크리스트·교차 검증", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CHECKLIST</p>
+      <h1>프랜차이즈 인수 전 체크리스트<br /><em>매출·임대차 교차 검증 절차</em></h1>
+      <p class="sx-lead">점주가 적어 준 매출 요약만 보고 계약하면 놓치는 부분이 생깁니다. 부가세 신고서·POS 결제 내역·카드사 정산 내역·
+        배달앱 정산서를 같은 기간으로 맞춰 직접 대조하는 순서와, 본사 승인 거절에 대비한 계약금 안전장치까지 한 번에 정리했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>교차 검증 5단계</span>
+        <span>체크리스트 8항목</span>
+        <span>승인 거절 안전장치</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>교차 검증</span><b class="gold">5단계</b></div>
+        <div class="sx-fact"><span>체크리스트</span><b>8항목</b></div>
+        <div class="sx-fact"><span>공개 실사 매장</span><b>{total}곳</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>매출·임대차 교차 검증 5단계</h2>
+      <p class="sx-para">매출은 한 가지 자료만 보지 않고 서로 다른 자료를 같은 기간으로 맞춰 비교합니다. 순서대로 확인하면 어느 달의 숫자가 왜 다른지 설명할 수 있고, 설명이 안 되는 매물은 계약 전에 걸러낼 수 있습니다.</p>
+      {guide_asof_line(as_of)}
+      {steps_table}
+
+      <h2>인수 전 체크리스트 8가지</h2>
+      <ol class="sx-risk">{checklist_html}</ol>
+
+      <h2>본사 승인 거절 시 안전장치</h2>
+      <p class="sx-para">본사 가맹 승인은 본사가 결정하는 사항이라 결과를 미리 단정할 수 없습니다. 승인이 거절됐을 때 계약금이 묶이지 않도록 계약 전에 아래 다섯 가지를 서면으로 남겨 두세요.</p>
+      <ol class="sx-risk">{safety_html}</ol>
+
+      <div class="sx-lock">
+        <p class="sx-lock-badge">본사 게시판 · 타사 매물 검증</p>
+        <h3>본사 양도 게시판·타사에서 본 매물도 함께 교차 검증합니다</h3>
+        <p>메가커피 등 본사 양도 게시판이나 타사에서 보신 매물도 실매출·점포 조건을 함께 교차 검증해 드립니다. 게시 글에 적힌 월매출·권리금·점포 조건을 그대로 받아들이지 말고, 위 순서대로 부가세 신고서·POS·카드·배달 정산·본사 승계 조건을 확인해 보세요. 게시 번호나 캡처를 카톡으로 보내 주시면 어떤 자료를 먼저 확인해야 하는지부터 정리해 드립니다.</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-gold btn-lg" href="{PHONE_TEL}">📞 전화 상담 {PHONE}</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
+        </div>
+        {response_guide_html("sx-card-hours")}
+      </div>
+
+      <h2>상담·수수료 안내</h2>
+      <ul class="sx-basis">
+        <li><b>상담 비용</b><span>상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.</span></li>
+        <li><b>안내 시점</b><span>진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 안내드립니다. 확인하지 않은 비용을 나중에 더하는 방식은 쓰지 않습니다.</span></li>
+        <li><b>함께 확인할 것</b><span>본사 승계에 따라 드는 비용과 시설·집기 보완비처럼 계약 전에 정해야 할 항목을 같은 자리에서 정리해 드립니다.</span></li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+    </div>
+    {guide_side_card('인수 전 체크리스트 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_verified_cases_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """익명 실거래 사례 가이드(2026-12-21 신설) — 지점명·상세 위치 없이 브랜드·권역·구간·검증 포인트만."""
+    slug = "verified-cases-guide"
+    title = "익명 실거래 사례 — 브랜드·권역·비용 구간으로 보는 양도양수 성사 매장 | 에이피파트너"
+    description = (
+        "지점명·상세 위치를 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 실거래 사례입니다. "
+        f"서울 강동구 역세권 메가커피 1억 5,500만 원대 성사 사례 포함, {as_of} 기준."
+    )
+    keywords = ",".join([
+        "익명 실거래 사례", "프랜차이즈 양도양수 사례", "메가커피 양도양수 사례", "카페 양도양수 성사",
+        "우지커피 양도양수", "양도양수 계약 사례", "서울 카페 양도 사례", "양도양수 성사 사례",
+    ])
+    cases = [
+        {
+            "no": "사례 1",
+            "brand": "메가커피",
+            "area": "서울 강동구 역세권",
+            "premium": "1억 5,500만 원대",
+            "sales": "월 3,000만 원대",
+            "profit": "월 약 950만 원 · 약 17개월",
+            "points": "배달 비중 5% 미만인 홀 중심 매장 · 시설 등급 A · 역세권 유동 수요 · 부가세 신고서와 POS·카드 정산 대조 우선",
+        },
+        {
+            "no": "사례 2",
+            "brand": "메가커피",
+            "area": "서울 종로구 대학가 상권",
+            "premium": "2억 원대 (2억 2,000만 원)",
+            "sales": "월 3,000만 원대",
+            "profit": "월 약 1,240만 원 · 약 18개월",
+            "points": "학기·방학 인건비 차이(학기 월 520만 원 → 방학 140~220만 원) · 주말 1인 운영 · 배달 비중 13%",
+        },
+        {
+            "no": "사례 3",
+            "brand": "우지커피",
+            "area": "서울 서초구 주거 상권",
+            "premium": "2억 원대 (2억 2,500만 원)",
+            "sales": "월 5,000만 원대",
+            "profit": "월 약 1,320만 원 · 약 17개월",
+            "points": "단지 안 2면 코너 상가 · 배달 비중 31.7%와 배달 수수료 부담 · 다수 인력 운영 구조 → 배달 정산서와 실제 근무표 확인",
+        },
+    ]
+    case_rows = "".join(
+        f'<tr><th scope="row">{esc(c["no"])}</th>'
+        f'<td data-label="브랜드·권역">{esc(c["brand"])} · {esc(c["area"])}</td>'
+        f'<td data-label="권리금 구간">{esc(c["premium"])}</td>'
+        f'<td data-label="월매출 구간">{esc(c["sales"])}</td>'
+        f'<td data-label="예상 월 순수익·회수">{esc(c["profit"])}</td>'
+        f'<td data-label="검증 포인트">{esc(c["points"])}</td></tr>'
+        for c in cases
+    )
+    case_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-case-table">'
+        f'<caption>익명 성사 사례 3건 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">사례</th><th scope="col">브랜드 · 권역</th><th scope="col">권리금 구간</th>'
+        '<th scope="col">월매출 구간</th><th scope="col">예상 월 순수익 · 회수 기간</th><th scope="col">검증 포인트</th></tr></thead>'
+        f"<tbody>{case_rows}</tbody></table></div>"
+        '<p class="sx-note">사례 1의 협의 전 제시 금액은 1억 9,000만 원이며, 협의 후 1억 5,500만 원대에 성사됐습니다. '
+        '사례 2·3은 거래 완료 당시 공개된 권리금 기준의 구간입니다. 예상 월 순수익은 점주 제시 자료 기준이고, '
+        '회수 기간은 권리금 ÷ 예상 월 순수익을 올림해 계산했습니다. 금액은 모두 권리금 기준이며 본사 승계 비용·교육비·'
+        '시설 보완비는 포함하지 않았습니다.</p>'
+    )
+    faqs = [
+        ("익명 실거래 사례의 금액은 어떤 기준인가요?",
+         "금액은 권리금 기준입니다. 본사 승계 비용·교육비·시설 보완비는 권리금에 포함되지 않습니다. "
+         "공개 목록의 제시 금액과 실제 협의 금액은 다를 수 있습니다."),
+        ("서울 강동구 역세권 메가커피는 얼마에 성사됐나요?",
+         "협의 전 제시 금액은 1억 9,000만 원이었고, 협의 후 1억 5,500만 원대에 성사됐습니다. "
+         "월매출은 월 3,000만 원대, 예상 월 순수익은 월 약 950만 원으로 회수 기간은 약 17개월입니다."),
+        ("왜 지점명과 상세 위치를 공개하지 않나요?",
+         "점주 보호를 위해 공개 화면에는 브랜드와 시·구·상권 수준의 권역만 씁니다. "
+         "지점명, 상세 주소, 점주 연락처는 공개하지 않고 상담에서 안내합니다."),
+        ("실거래 사례는 몇 건인가요?",
+         f"{as_of} 기준 성사·거래 완료가 확인된 매장 3곳을 브랜드·권역·구간으로만 정리했습니다. "
+         "거래 완료 매장은 금액과 조건을 범위로만 싣고, 새 사례는 확인되는 대로 추가합니다."),
+        ("본사 양도 게시판이나 타사에서 본 매물도 검증해 주나요?",
+         "네. 메가커피 등 본사 양도 게시판이나 타사에서 보신 매물도 실매출·점포 조건을 함께 교차 검증해 드립니다. "
+         "게시 번호나 캡처를 카톡으로 보내 주시면 어떤 자료를 확인해야 하는지부터 정리해 드립니다."),
+        ("사례 금액만 보고 인수하면 되나요?",
+         "아니요. 사례는 참고 범위입니다. 같은 브랜드·권역이라도 매출 자료와 비용, 본사 승계 조건, 점포 계약 조건을 "
+         "부가세 신고서·POS·카드·배달 정산으로 직접 교차 검증해야 합니다. 매출 교차 검증 순서는 인수 전 체크리스트 가이드에서 볼 수 있습니다."),
+    ]
+    qa_html = guide_quick_answer([
+        "지점명·상세 위치는 공개하지 않고 <b>브랜드·권역·권리금 구간·월매출 구간·검증 포인트</b>만 정리했습니다.",
+        "서울 강동구 역세권 메가커피는 <b>권리금 1억 5,500만 원대</b>(협의 전 제시 1억 9,000만 원)에 성사됐습니다.",
+        f"{esc(as_of)} 기준 성사·거래 완료가 확인된 매장 <b>3곳</b>을 정리했습니다. 금액은 권리금 기준입니다.",
+    ])
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "익명 실거래 사례")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("익명 실거래 사례", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CASES</p>
+      <h1>익명 실거래 사례<br /><em>브랜드·권역·비용 구간으로 보는 성사 매장</em></h1>
+      <p class="sx-lead">점주 보호를 위해 지점명과 상세 위치는 공개하지 않습니다. 대신 브랜드·권역·권리금 구간·월매출 구간·검증 포인트를
+        같은 형식으로 정리해, 실제 성사된 매장이 어떤 조건과 숫자로 움직였는지 비교해 볼 수 있게 했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>익명 사례 3건</span>
+        <span>지점명·상세 위치 비공개</span>
+        <span>권리금 기준</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>성사 사례</span><b class="gold">3건</b></div>
+        <div class="sx-fact"><span>가장 짧은 회수 기간</span><b>약 17개월</b></div>
+        <div class="sx-fact"><span>지역</span><b>서울 3개 구</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>익명 성사 사례 3건</h2>
+      {guide_asof_line(as_of)}
+      {case_table}
+
+      <h2>사례에서 공통으로 확인한 것</h2>
+      <ul class="sx-list">
+        <li><b>매출 자료 대조</b> — 매출은 점주 요약이 아니라 부가세 신고서·POS 결제 내역·카드사 정산 내역·배달앱 정산서를 같은 기간으로 맞춰 확인합니다.</li>
+        <li><b>비용 누락 확인</b> — 인건비(점주 본인 몫 포함 여부), 재료비, 점포 사용료·관리비·공과금, 배달 수수료, 본사 로열티·가맹비가 빠짐없이 들어갔는지 봅니다.</li>
+        <li><b>본사 승계 조건</b> — 가맹 승계 가능 여부, 양도 수수료·교육비, 재계약 시점과 리모델링 요구를 본사 기준으로 확인합니다.</li>
+        <li><b>계약금 안전장치</b> — 본사 가맹 승인이 거절되면 계약금을 반환한다는 조건과 반환 기한을 계약서에 적습니다.</li>
+      </ul>
+
+      <h2>사례를 볼 때 주의할 점</h2>
+      <ul class="sx-list">
+        <li><b>같은 결과를 약속하지 않습니다</b> — 상권·시설·인력 운영이 매장마다 달라 같은 브랜드·권역에서도 수익은 달라집니다.</li>
+        <li><b>금액은 권리금 기준</b> — 본사 승계 비용·교육비·시설 보완비는 권리금에 포함되지 않습니다.</li>
+        <li><b>점주 제시 자료 기준</b> — 예상 월 순수익은 점주 제시 자료를 기준으로 정리한 값이고, 실제 수익은 달라질 수 있습니다.</li>
+        <li><b>비공개 원칙</b> — 지점명·상세 주소·점주 연락처는 공개하지 않고 상담에서 안내합니다.</li>
+      </ul>
+
+      <div class="sx-lock">
+        <p class="sx-lock-badge">타사·본사 게시판 매물 검증</p>
+        <h3>본사 양도 게시판·타사에서 본 매물도 같은 기준으로 검증합니다</h3>
+        <p>메가커피 등 본사 양도 게시판이나 타사에서 보신 매물도 실매출·점포 조건을 함께 교차 검증해 드립니다. 게시 번호나 캡처를 카톡으로 보내 주시면 어떤 자료를 먼저 확인해야 하는지부터 정리해 드립니다.</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-gold btn-lg" href="{PHONE_TEL}">📞 전화 상담 {PHONE}</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
+        </div>
+        {response_guide_html("sx-card-hours")}
+      </div>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+    </div>
+    {guide_side_card('익명 실거래 사례 상담')}
   </div>
 </main>
 """
@@ -7132,8 +7551,10 @@ def area_contact_card(label: str, brand: str, code: str) -> str:
         <div class="sx-card-actions">
           <a class="btn btn-gold" href="../?id={esc(code)}">내역서 요청 · No. {esc(code)}</a>
           <a class="btn btn-outline-navy" href="../index.html#concierge">내 조건으로 매장 찾기</a>
+          <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          {kakao_btn_html()}
         </div>
-        <p class="sx-card-hours">카카오톡 <b>{KAKAO}</b>로 문의하셔도 됩니다. 평일·주말 <b>09:00~21:00</b> 상담 가능<br />확인하는 대로 바로 연락드립니다.</p>
+        {response_guide_html()}
         <dl class="sx-card-facts">
           <div><dt>담당</dt><dd>{MANAGER}</dd></div>
           <div><dt>카카오톡</dt><dd>{KAKAO}</dd></div>
@@ -7844,7 +8265,21 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         (f"{BASE_URL}/compare.html", "프랜차이즈 창업비용 비교 계산기 — 신규 창업 vs 양도양수 회수 기간 | 에이피파트너",
          "브랜드·예산·목표 월 순수익을 고르면 신규 창업과 양도양수의 창업비용·회수 기간을 나란히 비교합니다.",
          "비교 계산기"),
+        (f"{BASE_URL}/guides/index.html", "프랜차이즈 양도양수 가이드 — 절차·회수 기간·체크리스트·실거래 사례 | 에이피파트너",
+         "양도양수 절차, 권리금 회수 기간 계산법, 무권리, 서울 시세, 인수 전 체크리스트·교차 검증, 익명 실거래 사례를 질문·답변으로 정리했습니다.",
+         "양도양수 가이드"),
     ]
+    for G in GUIDE_ARTICLES:
+        guide_desc = {
+            "transfer-process-guide": "조건 상담부터 후보 압축, 현장 실사, 본사 가맹 승계, 계약까지 순서와 단계별 확인서류를 정리했습니다.",
+            "payback-guide": "권리금 ÷ 예상 월 순수익으로 회수 기간을 구하는 방법과 공개 실사 매장 기준 회수 기간을 정리했습니다.",
+            "no-premium-guide": "권리금 0원 무권리 매장의 뜻과 무권리여도 확인해야 할 비용·시설·승계 항목을 정리했습니다.",
+            "seoul-transfer-guide": "서울 공개 실사 매장의 구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간을 정리했습니다.",
+            "acquisition-checklist-guide": "부가세 신고서·POS·카드·배달 정산 교차 검증 5단계와 인수 전 체크리스트, 본사 승인 거절 시 계약금 안전장치, 상담·수수료 안내를 정리했습니다.",
+            "verified-cases-guide": "지점명·상세 위치 없이 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 성사 사례 3건입니다.",
+        }.get(G["slug"], G["card"])
+        index_rows.append((f"{BASE_URL}/guides/{G['slug']}.html", f"{G['nav']} | 에이피파트너",
+                           guide_desc, "양도양수 가이드"))
     for rank, (url, title, desc, cat) in enumerate(index_rows):
         entries.append((page_date(url), 4000 + rank, rss_item_xml(
             title, url, desc, rss_pubdate(page_date(url)), cat)))
@@ -8221,9 +8656,9 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
     ]
 
     out += [
-        f"## 정보성 양도양수 가이드 4편 ({updated_at} 기준)",
+        f"## 정보성 양도양수 가이드 {len(GUIDE_ARTICLES)}편 ({updated_at} 기준)",
         "",
-        "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
+        "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
         "모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.",
         "",
         f"- [양도양수 가이드 허브]({BASE_URL}/guides/index.html)",
@@ -8231,6 +8666,8 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [권리금 회수 기간 계산법]({BASE_URL}/guides/payback-guide.html) — 권리금 ÷ 예상 월 순수익, 업종·브랜드별 회수 기간",
         f"- [무권리 매장 가이드]({BASE_URL}/guides/no-premium-guide.html) — 권리금 0원 매장의 뜻과 확인할 것",
         f"- [서울 양도양수 시세 가이드]({BASE_URL}/guides/seoul-transfer-guide.html) — 서울 구별·브랜드별 권리금 중앙값과 회수 기간",
+        f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html) — 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 계약금 안전장치, 수수료 안내",
+        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html) — 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
         "",
     ]
 
@@ -8239,7 +8676,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 {len(GUIDE_ARTICLES)}편",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -8425,7 +8862,9 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [홈]({BASE_URL}/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [2026 카페 양도양수 시세 리포트]({BASE_URL}/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편 (질문·답변, {updated_at} 기준)",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 {len(GUIDE_ARTICLES)}편 (질문·답변, {updated_at} 기준)",
+        f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내",
+        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -8557,7 +8996,7 @@ def main() -> int:
     # 2026 카페 양도양수 시세 리포트 — 공개 실사 매물 + 공정위 정보공개서 집계(사이트 루트).
     outputs[MARKET_REPORT_FILE] = build_market_report_page(
         groups, rgs, today, updated_at or today, len(listings))
-    # 정보성 양도양수 가이드 — 허브 + 4편(2026-12-21 신설). 허위 매물 없이 Q&A·확인 기준일로 구성.
+    # 정보성 양도양수 가이드 — 허브 + 6편(2026-12-21 신설 · 같은 날 체크리스트·익명 실거래 사례 2편 추가). 허위 매물 없이 Q&A·확인 기준일로 구성.
     outputs[GUIDES_DIR / "index.html"] = build_guides_index(
         listings, groups, brand_links, today, len(listings))
     outputs[GUIDES_DIR / "transfer-process-guide.html"] = build_transfer_process_guide(
@@ -8568,6 +9007,10 @@ def main() -> int:
         listings, groups, brand_links, today, len(listings))
     outputs[GUIDES_DIR / "seoul-transfer-guide.html"] = build_seoul_transfer_guide(
         listings, groups, rgs, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "acquisition-checklist-guide.html"] = build_acquisition_checklist_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "verified-cases-guide.html"] = build_verified_cases_guide(
+        listings, groups, brand_links, today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(

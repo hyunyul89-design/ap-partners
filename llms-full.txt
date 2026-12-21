@@ -160,21 +160,23 @@
 
 '기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 브랜드 평균입니다. 점포 임차 조건과 권리금은 신규 창업 비용에 들어 있지 않습니다.
 
-## 정보성 양도양수 가이드 4편 (2026-12-21 기준)
+## 정보성 양도양수 가이드 6편 (2026-12-21 기준)
 
-허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. 모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.
+허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. 모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.
 
 - [양도양수 가이드 허브](https://apchangup.com/guides/index.html)
 - [프랜차이즈 양도양수 절차 가이드](https://apchangup.com/guides/transfer-process-guide.html) — 진행 5단계·확인서류·계약 전 체크리스트
 - [권리금 회수 기간 계산법](https://apchangup.com/guides/payback-guide.html) — 권리금 ÷ 예상 월 순수익, 업종·브랜드별 회수 기간
 - [무권리 매장 가이드](https://apchangup.com/guides/no-premium-guide.html) — 권리금 0원 매장의 뜻과 확인할 것
 - [서울 양도양수 시세 가이드](https://apchangup.com/guides/seoul-transfer-guide.html) — 서울 구별·브랜드별 권리금 중앙값과 회수 기간
+- [인수 전 체크리스트·교차 검증](https://apchangup.com/guides/acquisition-checklist-guide.html) — 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 계약금 안전장치, 수수료 안내
+- [익명 실거래 사례](https://apchangup.com/guides/verified-cases-guide.html) — 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건
 
 ## 사이트 지도
 
 - [홈](https://apchangup.com/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수
 - [신규 창업 vs 양도양수 비교 계산기](https://apchangup.com/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천
-- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세 4편
+- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 6편
 - [지역별 보기](https://apchangup.com/regions/index.html): 시·도 15곳 · 구·시 허브 80곳 색인
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 37개 색인
 - [지역+브랜드 점포](https://apchangup.com/areas/index.html): 95개 조합 색인

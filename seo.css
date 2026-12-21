@@ -455,6 +455,29 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   .sx-photo figcaption { font-size: 10.5px; bottom: 9px; }
 }
 
+/* 인수 전 체크리스트·익명 실거래 사례 표 — 긴 설명이 줄바꿈되고, 좁은 화면에서는 항목 줄로 펼칩니다. */
+.sx-case-table { min-width: 640px; }
+.sx-case-table th, .sx-case-table td { white-space: normal; }
+.sx-case-table tbody th { color: var(--navy); }
+.sx-case-table td { font-weight: 500; color: var(--ink-2); }
+.sx-case-table tbody td:last-child { min-width: 180px; }
+.sx-lock .sx-card-hours { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+@media (max-width: 760px) {
+  .sx-case-table { min-width: 0; }
+  .sx-case-table caption { display: block; width: auto; white-space: normal; }
+  .sx-case-table thead { display: none; }
+  .sx-case-table, .sx-case-table tbody { display: block; }
+  .sx-case-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+  .sx-case-table tr th, .sx-case-table tr td { display: flex; justify-content: space-between; gap: 12px;
+    border: 0; padding: 3px 0; font-size: 12.5px; white-space: normal; text-align: right; }
+  .sx-case-table tbody th { display: block; padding-bottom: 7px; margin-bottom: 5px;
+    border-bottom: 1px dashed var(--line-soft); font-size: 13.5px; font-weight: 700; text-align: left; }
+  .sx-case-table tbody td::before { content: attr(data-label); color: var(--muted); font-weight: 500;
+    flex: none; text-align: left; }
+  .sx-case-table tbody td:last-child { flex-direction: column; align-items: flex-start; text-align: left; gap: 3px; }
+  .sx-case-table tbody td:last-child::before { margin-bottom: 1px; }
+}
+
 /* 지역 허브 표 — 금액이 줄 중간에서 끊기지 않게 한 줄로 두고, 좁으면 표 안에서 넘깁니다. */
 .sx-hub-table th, .sx-hub-table td { white-space: nowrap; }
 @media (min-width: 761px) {
@@ -519,6 +542,10 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
    카톡 서브 1줄 슬림 바(max-width 768px). 바에 가리지 않게 body 아래 여백을 함께 늘립니다.
    ========================================================================== */
 .mcta { display: none; }
+/* 정적 SEO 페이지 머리글 — 매장 양도·관리자 버튼이 없어 PC 폭에서도 보조 카톡 버튼을 펼칩니다(전화 버튼은 맨 뒤·강조). */
+@media (min-width: 1081px) {
+  body.sx-page .header-actions .btn-kakao { display: inline-flex; }
+}
 @media (max-width: 768px) {
   .mcta {
     display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px;
@@ -529,6 +556,8 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
     backdrop-filter: blur(8px);
     box-shadow: 0 -10px 24px -18px rgba(15, 23, 42, .45);
   }
+  .mcta.mcta--three { grid-template-columns: 1.25fr 1fr 1.05fr; gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .mcta.mcta--three .mcta-btn { font-size: 12.5px; padding: 0 4px; gap: 3px; }
   .mcta-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     height: 42px; border-radius: 8px; font-family: inherit;
