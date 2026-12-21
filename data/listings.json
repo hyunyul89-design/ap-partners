@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-20",
- "version": "3.17-guard-clean-338",
+ "updated_at": "2026-12-21",
+ "version": "3.18-closed-335",
  "notice": "공개 화면에는 권리금·매출·순수익·매장 규모 구분만 싣습니다. 점포 조건과 세부 내역은 내역서 요청 후 안내합니다.",
  "listings": [
   {
@@ -487,7 +487,7 @@
   {
    "id": "ap-010",
    "code": "AP-010",
-   "status": "live",
+   "status": "closed",
    "region": "서울",
    "district": "강동구",
    "area": "서울 강동구 역세권 상권",
@@ -536,7 +536,7 @@
     "홀",
     "키오스크"
    ],
-   "visible": true,
+   "visible": false,
    "shorts_url": "https://www.youtube.com/shorts/omeKAmP3ohk",
    "size_band": "소형",
    "store_size": "소형 매장",

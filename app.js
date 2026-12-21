@@ -142,7 +142,7 @@
     {
       "id": "ap-001",
       "code": "AP-001",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "종로구",
       "area": "서울 종로구 대학가 상권",
@@ -184,7 +184,7 @@
         "테이크아웃",
         "주말"
       ],
-      "visible": true,
+      "visible": false,
       "size_band": "소형",
       "store_size": "소형 매장(테이크아웃형)",
       "premium_manwon": 22000
@@ -343,7 +343,7 @@
     {
       "id": "ap-005",
       "code": "AP-005",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "서초구",
       "area": "서울 서초구 주거상권",
@@ -388,7 +388,7 @@
         "배달",
         "서초"
       ],
-      "visible": true,
+      "visible": false,
       "size_band": "소형",
       "store_size": "소형 매장",
       "premium_manwon": 22500
@@ -623,7 +623,7 @@
     {
       "id": "ap-010",
       "code": "AP-010",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "강동구",
       "area": "서울 강동구 역세권 상권",
@@ -672,7 +672,7 @@
         "홀",
         "키오스크"
       ],
-      "visible": true,
+      "visible": false,
       "shorts_url": "https://www.youtube.com/shorts/omeKAmP3ohk",
       "size_band": "소형",
       "store_size": "소형 매장",
