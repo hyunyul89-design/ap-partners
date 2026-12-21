@@ -2466,7 +2466,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
         <div class="sx-fact"><span>월 평균 매출 (50만 원 단위 올림)</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
         <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit['label'])}</b></div>
         <div class="sx-fact"><span>매장 규모</span><b>{esc(public_spec(L))}</b></div>
-        <div class="sx-fact"><span>회수 기간 (권리금 기준)</span><b>{esc(L.get('payback_override') or payback_label(premium_of(L), profit['avg_manwon']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (권리금 기준)</span><b>{esc(payback_label(premium_of(L), profit['avg_manwon']))}</b></div>
         <div class="sx-fact"><span>임대 조건</span><b>상담 안내</b></div>
       </div>
       {f'<a class="sx-shorts" href="{esc(shorts)}" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기 <span>YouTube</span></a>' if shorts else ''}
