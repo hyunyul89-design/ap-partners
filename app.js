@@ -52,7 +52,14 @@
     '곤트란쉐리에': 'gontran-cherrier',
     '굽네치킨': 'goobne',
     '푸라닭': 'puradak',
-    '노랑통닭': 'norang-tongdak'
+    '노랑통닭': 'norang-tongdak',
+    /* 표기만 다른 같은 브랜드 별칭 — 서버(catalog-sync)에 다른 표기로 들어온 매물도 같은 사진을 씁니다. */
+    '이디야': 'ediya-coffee',
+    '베스킨라빈스': 'baskin-robbins',
+    '맘스터치앤피자': 'momstouch',
+    'BHC(비어존)': 'bhc',
+    '본죽&비빔밥': 'bonjuk',
+    '본죽&비빔밥cafe': 'bonjuk'
   };
   function brandPhotoSrc(brand) {
     var slug = BRAND_PHOTOS[brand];
