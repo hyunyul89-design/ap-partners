@@ -12,9 +12,9 @@
 
   /* 브랜드 본사 공식 매장 참고 사진 — assets/brands/{slug}.jpg
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
-     36개 브랜드 모두 사진이 있고, 목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
+     목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122102';
+  var BRAND_PHOTO_VER = '2026122103';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -53,7 +53,24 @@
     '굽네치킨': 'goobne',
     '푸라닭': 'puradak',
     '노랑통닭': 'norang-tongdak',
+    /* 2026-12-21 팀원(상현 님) 신규 등록 브랜드 15종 — 스터디카페·독서실 계열은 기존 study-cafe.jpg(업종 참고 이미지)를 씁니다. */
+    '텐퍼센트커피': 'tenpercent',
+    '우아한필라테스': 'wooahan-pilates',
+    '욤카페': 'yom-cafe',
+    '대동집': 'daedongjip',
+    '팔로우에듀': 'study-cafe',
+    '족발야시장&무청감자탕': 'jokbal-yasijang',
+    '신전떡볶이': 'sinjeon',
+    '카페16온스': 'cafe16oz',
+    '비에이블스터디카페': 'study-cafe',
+    '스터디앤카페': 'study-cafe',
+    '기본스터디카페': 'study-cafe',
+    '지공스터디카페': 'study-cafe',
+    '노벨스터디카페': 'study-cafe',
+    '르하임스터디카페': 'study-cafe',
+    '플랜에이독서실&스터디카페': 'study-cafe',
     /* 표기만 다른 같은 브랜드 별칭 — 서버(catalog-sync)에 다른 표기로 들어온 매물도 같은 사진을 씁니다. */
+    '텐퍼센트': 'tenpercent',
     '이디야': 'ediya-coffee',
     '베스킨라빈스': 'baskin-robbins',
     '맘스터치앤피자': 'momstouch',
@@ -2244,10 +2261,83 @@
     return label + ' (' + adminListingUrl(L) + ')';
   }
 
+  /* 2026-12-21 — 팀원(catalog-sync)에 표기만 다르게 들어온 브랜드·지역·상권 문구를
+     공개 listings.json 기준으로 맞춥니다. catalog-sync가 목록 위에 덮여도 표기가
+     갈리지 않게 normalize 안에서 처리합니다. */
+  var BRAND_ALIAS = {
+    '이디야': '이디야커피',
+    '베스킨라빈스': '배스킨라빈스',
+    '본죽&비빔밥': '본죽',
+    '본죽&비빔밥cafe': '본죽',
+    'BHC(비어존)': 'BHC치킨',
+    '맘스터치앤피자': '맘스터치',
+    '텐퍼센트': '텐퍼센트커피'
+  };
+  var BRAND_CATEGORY_FIX = {
+    '본죽': '한식',
+    '맘스터치': '패스트푸드',
+    '신전떡볶이': '분식',
+    '우아한필라테스': '판매·서비스',
+    '비에이블스터디카페': '판매·서비스',
+    '스터디앤카페': '판매·서비스',
+    '기본스터디카페': '판매·서비스',
+    '지공스터디카페': '판매·서비스',
+    '노벨스터디카페': '판매·서비스',
+    '르하임스터디카페': '판매·서비스',
+    '플랜에이독서실&스터디카페': '판매·서비스'
+  };
+  function normalizeAreaNote(text) {
+    var t = String(text || '').trim();
+    if (!t) return '상담 시 상권 설명';
+    var parts = t.split(' · ');
+    var kept = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p) continue;
+      var norm = p.replace(/^영업\s*/, '');
+      var dup = false;
+      for (var j = 0; j < kept.length; j++) {
+        if (kept[j] === p || kept[j].replace(/^영업\s*/, '') === norm) { dup = true; break; }
+      }
+      if (!dup) kept.push(p);
+    }
+    t = kept.join(' · ');
+    t = t.replace(/24신가/g, '24시간');
+    if (/^영업\s*메모(참고)?$/.test(t) || /^메모(참고)?$/.test(t)) return '상담 시 상권 설명';
+    t = t.replace(/주말\s*메모/g, '주말 영업시간 상담 시 안내');
+    t = t.replace(/\/\s*주말\s*(\d{1,2})\s*시\s*오픈/g, ' · 주말 $1:00 오픈');
+    t = t.replace(/\/\s*(주말\s*\d{1,2}:\d{2})\s*$/g, ' · $1 마감');
+    t = t.replace(/\/\s*(주말\s*영업시간[^·]*)/g, ' · $1');
+    t = t.replace(/(\d{2}:\d{2})\s*[-~]\s*(\d{2}:\d{2})/g, '$1~$2');
+    return t;
+  }
+  function normalizeListingPlace(L) {
+    var r = String(L.region || '').trim();
+    var d = String(L.district || '').trim();
+    if (r === '기타' && d.indexOf(' ') !== -1) {
+      var parts = d.split(/\s+/);
+      r = parts.shift();
+      d = parts.join(' ');
+    }
+    if (d === '당진군') d = '당진시';
+    L.region = r;
+    L.district = d;
+    var a = String(L.area || '').trim();
+    if (!a || a === r + ' ' + d) a = (r && d) ? (r + ' ' + d + ' 상권') : a;
+    L.area = a;
+    L.area_note = normalizeAreaNote(L.area_note);
+    var b = String(L.brand || '').trim();
+    if (BRAND_ALIAS[b]) b = BRAND_ALIAS[b];
+    L.brand = b;
+    if (BRAND_CATEGORY_FIX[b]) L.category = BRAND_CATEGORY_FIX[b];
+    if (L.brand_note === 'CSV 일괄 등록') L.brand_note = '';
+  }
+
   function normalize(list) {
     return (list || []).map(function (L, i) {
       L.keywords = L.keywords || [];
       L.points = L.points || [];
+      normalizeListingPlace(L);
       L.code = codeOf(L, i + 1);
       L.profit = normalizeProfit(L);
       L.expenses = (L.expenses || []).map(function (ex) { return normalizeExpense(L, ex); });

@@ -91,7 +91,7 @@ PAGE_UPDATED = "2026-12-21"
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
-ASSET_VERSION = "2026122105"  # 2026-12-21 — 브랜드 대표 사진 누락 4곳(굽네치킨·푸라닭·곤트란쉐리에·노랑통닭) 추가 · 맘스터치·매머드커피·동일 브랜드 별칭 매핑 보완 · 굽네치킨 사진 점포 전화·지점명 흔적 정리
+ASSET_VERSION = "2026122106"  # 2026-12-21 — 팀원(상현 님) 114건(AP-3001~AP-3115) 공개 편입·정적 SEO 생성 · 신규 브랜드 15종 대표 사진/매핑 추가 · 브랜드 표기 통일 · BRAND_PHOTO_VER 2026122103
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -200,6 +200,22 @@ BRAND_SLUGS = {
     "노랑통닭": "norang-tongdak",
     "맘스터치": "momstouch",
     "쿠우쿠우": "qooqoo",
+    # 2026-12-21 팀원(상현 님) 신규 브랜드 15종
+    "텐퍼센트커피": "tenpercent",
+    "우아한필라테스": "wooahan-pilates",
+    "욤카페": "yom-cafe",
+    "대동집": "daedongjip",
+    "팔로우에듀": "followedu",
+    "족발야시장&무청감자탕": "jokbal-yasijang",
+    "신전떡볶이": "sinjeon",
+    "카페16온스": "cafe16oz",
+    "비에이블스터디카페": "vieable-study-cafe",
+    "스터디앤카페": "study-n-cafe",
+    "기본스터디카페": "gibon-study-cafe",
+    "지공스터디카페": "jigong-study-cafe",
+    "노벨스터디카페": "nobel-study-cafe",
+    "르하임스터디카페": "lehaim-study-cafe",
+    "플랜에이독서실&스터디카페": "plan-a-study-cafe",
 }
 
 # ---------------------------------------------------------------- 브랜드 가이드
@@ -1499,27 +1515,55 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122102"
+BRAND_PHOTO_VER = "2026122103"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
-REFERENCE_ONLY_BRANDS = {"무인 스터디카페"}
+REFERENCE_ONLY_BRANDS = {
+    "무인 스터디카페",
+    # 2026-12-21 — 기존 study-cafe.jpg(업종 참고 이미지)를 같이 쓰는 스터디카페·독서실
+    "팔로우에듀", "비에이블스터디카페", "스터디앤카페", "기본스터디카페",
+    "지공스터디카페", "노벨스터디카페", "르하임스터디카페", "플랜에이독서실&스터디카페",
+    # 공식 사진이 없어 AI 업종 참고 이미지로 만든 브랜드
+    "욤카페", "우아한필라테스",
+}
+# 브랜드 본사 제공이 아니라 언론 보도 사진을 쓴 브랜드(캡션에 언론 보도 사진임을 밝힙니다).
+PRESS_PHOTO_BRANDS = {"신전떡볶이"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
+PHOTO_CAPTION_PRESS = "언론 보도 매장 사진 · 해당 점포 사진이 아닙니다"
+# 사진 파일만 기존 파일(study-cafe.jpg)을 같이 쓰는 브랜드 — 페이지 슬러그는 따로 씁니다.
+BRAND_PHOTO_ALIASES = {
+    "팔로우에듀": "study-cafe",
+    "비에이블스터디카페": "study-cafe",
+    "스터디앤카페": "study-cafe",
+    "기본스터디카페": "study-cafe",
+    "지공스터디카페": "study-cafe",
+    "노벨스터디카페": "study-cafe",
+    "르하임스터디카페": "study-cafe",
+    "플랜에이독서실&스터디카페": "study-cafe",
+}
 
 
 def photo_caption(brand: str) -> str:
     if brand in OWN_SHOT_BRANDS:
         return PHOTO_CAPTION_OWN
+    if brand in PRESS_PHOTO_BRANDS:
+        return PHOTO_CAPTION_PRESS
     if brand in REFERENCE_ONLY_BRANDS:
         return PHOTO_CAPTION_REF
     return PHOTO_CAPTION_HQ
 
 
+def brand_photo_slug(brand: str) -> str:
+    """브랜드 사진 파일 슬러그 — 스터디카페 계열은 기존 study-cafe.jpg 를 같이 씁니다."""
+    return BRAND_PHOTO_ALIASES.get(brand, slug_for(brand))
+
+
 def brand_photo(brand: str, prefix: str = "../") -> str:
     """브랜드 공식 매장 참고 사진 경로(없으면 빈 문자열)."""
-    slug = slug_for(brand)
+    slug = brand_photo_slug(brand)
     if (BRAND_PHOTO_DIR / f"{slug}.jpg").exists():
         return f"{prefix}assets/brands/{slug}.jpg?v={BRAND_PHOTO_VER}"
     return ""

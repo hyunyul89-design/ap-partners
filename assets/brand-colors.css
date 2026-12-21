@@ -275,3 +275,123 @@
   --bc-line: rgba(255,255,255,.30);
   --bc-wash: rgba(255,255,255,.09);
 }
+[data-brand="텐퍼센트커피"] {
+  --bc: #2B2B2B;
+  --bc2: #111111;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="우아한필라테스"] {
+  --bc: #F2C230;
+  --bc2: #D49B12;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="욤카페"] {
+  --bc: #3A78C2;
+  --bc2: #1E4D8C;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="대동집"] {
+  --bc: #B5382C;
+  --bc2: #7C1F18;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="팔로우에듀"] {
+  --bc: #3D6FA3;
+  --bc2: #23456E;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="족발야시장&무청감자탕"] {
+  --bc: #C92B33;
+  --bc2: #8C141B;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="신전떡볶이"] {
+  --bc: #E8455A;
+  --bc2: #B72C3E;
+  --bc-ink: #1A1302;
+  --bc-ink-2: rgba(26,19,2,.68);
+  --bc-line: rgba(26,19,2,.30);
+  --bc-wash: rgba(26,19,2,.09);
+}
+[data-brand="카페16온스"] {
+  --bc: #1F50A3;
+  --bc2: #12326B;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="비에이블스터디카페"] {
+  --bc: #355C7D;
+  --bc2: #1F3A52;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="스터디앤카페"] {
+  --bc: #4A6FA5;
+  --bc2: #2E4A73;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="기본스터디카페"] {
+  --bc: #2F5D62;
+  --bc2: #1B3A3D;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="지공스터디카페"] {
+  --bc: #3B4A6B;
+  --bc2: #1F2A40;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="노벨스터디카페"] {
+  --bc: #5B4B8A;
+  --bc2: #352A57;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="르하임스터디카페"] {
+  --bc: #6B4E3D;
+  --bc2: #413024;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
+[data-brand="플랜에이독서실&스터디카페"] {
+  --bc: #2C6E49;
+  --bc2: #17402A;
+  --bc-ink: #FFFFFF;
+  --bc-ink-2: rgba(255,255,255,.68);
+  --bc-line: rgba(255,255,255,.30);
+  --bc-wash: rgba(255,255,255,.09);
+}
