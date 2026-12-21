@@ -2921,6 +2921,12 @@
   }
 
   /* ---------------- listings ---------------- */
+  /* 검색어가 다른 표기여도 통일된 브랜드명으로 찾게 합니다(베스킨라빈스→배스킨라빈스 등). */
+  var BRAND_SEARCH_ALIAS = {
+    '배스킨라빈스': '베스킨라빈스',
+    'BHC치킨': '비어존',
+    '텐퍼센트커피': '텐퍼센트'
+  };
   function searchBlob(L) {
     var code = codeOf(L);
     var digits = code.replace(/[^0-9]/g, '');
@@ -2928,7 +2934,7 @@
     return [
       code, code.toLowerCase(), 'ap-' + digits, 'ap' + digits, 'ap' + bare,
       'no.' + digits, 'no' + bare, digits,
-      L.area, L.area_note, L.category, L.brand, L.brand_note, storeSizeLabel(L),
+      L.area, L.area_note, L.category, L.brand, L.brand_note, BRAND_SEARCH_ALIAS[L.brand] || '', storeSizeLabel(L),
       (L.keywords || []).join(' '), L.district
     ].join(' ').toLowerCase();
   }
