@@ -39,7 +39,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-21"
+PAGE_UPDATED = "2026-12-22"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -5438,7 +5438,8 @@ def build_market_report_page(groups: dict, rgs: list, as_of: str, data_date: str
 
 
 # ---------------------------------------------------------------- 정보성 양도양수 가이드 (guides/)
-# 2026-12-21 신규 — 허위 매물 없이 검색 유입을 넓히는 정보성 가이드 6편 + 허브(처음 4편 + 같은 날 체크리스트·익명 실거래 사례 2편 추가).
+# 2026-12-21 신규 — 허위 매물 없이 검색 유입을 넓히는 정보성 가이드 6편 + 허브.
+# 2026-12-22 추가 — 경기 시세·카페 vs 치킨·주점 업종 비교·계약·본사승인·특약 체크포인트 3편 추가(총 9편).
 #   · Q&A 구조 + 확인 기준일(as_of)을 본문과 구조화 데이터(Article·FAQPage)에 함께 적습니다.
 #   · 수치는 공개 실사 매장(data/listings.json) 데이터로만 계산합니다(추정·보정 없음).
 #   · 공개 표기 기준(권리금만, 면적·층수·동 이름·상세 위치 없음)을 그대로 따릅니다.
@@ -5479,6 +5480,24 @@ GUIDE_ARTICLES = [
         "nav": "익명 실거래 사례",
         "tag": "실거래 사례",
         "card": "지점명·상세 위치는 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 성사 사례입니다.",
+    },
+    {
+        "slug": "gyeonggi-transfer-guide",
+        "nav": "경기도 양도양수 시세 가이드",
+        "tag": "지역 시세",
+        "card": "경기 공개 실사 매장의 시·군별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간, 서울·인천 비교를 정리했습니다.",
+    },
+    {
+        "slug": "cafe-vs-chicken-guide",
+        "nav": "카페 vs 치킨·주점 업종 비교",
+        "tag": "업종 비교",
+        "card": "카페·디저트와 치킨·주점의 양도양수 권리금·예상 순수익·회수 기간을 비교하고, 공정위 정보공개서의 신규 창업비용도 함께 놓았습니다.",
+    },
+    {
+        "slug": "contract-caution-guide",
+        "nav": "계약·본사승인·특약 체크포인트",
+        "tag": "계약·특약",
+        "card": "양도양수 계약서에 꼭 넣어야 할 특약 10가지와 본사 가맹 승인 절차 5단계, 계약금·잔금 지급 시점을 정리했습니다.",
     },
 ]
 GUIDE_BASE_TITLE = "프랜차이즈 양도양수 가이드"
@@ -5542,6 +5561,9 @@ def guide_asof_line(as_of: str) -> str:
 def guide_related_html() -> str:
     links = [
         ("acquisition-checklist-guide.html", "인수 전 체크리스트·교차 검증"),
+        ("contract-caution-guide.html", "계약·본사승인·특약 체크포인트"),
+        ("gyeonggi-transfer-guide.html", "경기도 양도양수 시세 가이드"),
+        ("cafe-vs-chicken-guide.html", "카페 vs 치킨·주점 업종 비교"),
         ("verified-cases-guide.html", "익명 실거래 사례"),
         ("transfer-process-guide.html", "양도양수 절차 가이드"),
         ("payback-guide.html", "권리금 회수 기간 계산법"),
@@ -5585,7 +5607,7 @@ def guide_shell_head(slug: str, title: str, description: str, keywords: str,
 
 
 def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
-    """양도양수 가이드 허브 — 6편 안내 + 질문·답변."""
+    """양도양수 가이드 허브 — 9편 안내 + 질문·답변."""
     st = brand_stats(listings)
     cafe = [L for L in listings if L.get("category") in ("카페", "디저트")]
     cs = brand_stats(cafe)
@@ -5595,19 +5617,25 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
     scst = brand_stats(scafe)
     n_guides = len(GUIDE_ARTICLES)
+    gg = [L for L in listings if L["region"] == "경기"]
+    gst = hub_stats(gg)
+    cafe_all = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    chicken_all = [L for L in listings if L.get("category") == "치킨"]
+    pub_all = [L for L in listings if L.get("category") == "주점"]
 
     slug = "index"
     canonical = guide_canonical(slug)
-    title = f"{GUIDE_BASE_TITLE} — 절차·회수 기간·체크리스트·실거래 사례 | 에이피파트너"
+    title = f"{GUIDE_BASE_TITLE} — 절차·회수 기간·시세·업종 비교·계약 특약 | 에이피파트너"
     description = (
         f"프랜차이즈 양도양수·창업을 준비할 때 필요한 절차, 권리금 회수 기간 계산법, 무권리 매장, "
-        f"서울 시세, 인수 전 체크리스트·매출 교차 검증, 익명 실거래 사례를 실사 매장 {total}곳 데이터와 함께 "
-        f"질문·답변으로 정리했습니다. {as_of} 기준."
+        f"서울·경기 시세, 카페·치킨·주점 업종 비교, 인수 전 체크리스트·매출 교차 검증, 계약·본사승인·특약 체크포인트, "
+        f"익명 실거래 사례를 실사 매장 {total}곳 데이터와 함께 질문·답변으로 정리했습니다. {as_of} 기준."
     )
     keywords = ",".join([
         "양도양수 가이드", "프랜차이즈 양도양수", "양도양수 절차", "권리금 회수 기간",
         "권리금 계산법", "무권리 매장", "서울 양도양수 시세", "서울 카페 양도양수",
         "인수 전 체크리스트", "매출 교차 검증", "익명 실거래 사례", "프랜차이즈 창업 가이드", "양도양수 계약",
+        "경기도 양도양수 시세", "카페 치킨 창업비용 비교", "양도양수 특약", "본사 가맹 승인",
     ])
     faqs = [
         ("양도양수와 신규 창업은 무엇이 다른가요?",
@@ -5637,6 +5665,14 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
          "매출을 대조하는 순서와 본사 승인 거절 시 계약금 안전장치를 정리했습니다. "
          "익명 실거래 사례 가이드에서는 지점명·상세 위치를 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 "
          "정리한 성사 사례를 볼 수 있습니다."),
+        ("경기도 양도양수 시세와 카페·치킨 업종 비교도 있나요?",
+         f"네. 경기 양도양수 시세 가이드에서 경기 공개 실사 매장 {len(gg)}곳의 시·군별·브랜드별 권리금 중앙값"
+         f"({fmt_manwon(gst['prem_med'])})과 회수 기간을, 카페 vs 치킨·주점 비교 가이드에서 업종별 권리금·회수 기간과 "
+         "공정위 정보공개서 기준 신규 창업비용을 정리했습니다."),
+        ("양도양수 계약서에 꼭 넣어야 할 특약은 무엇인가요?",
+         "본사 가맹 승인 거절 시 계약금 반환, 계약금·잔금 지급 시점, 점포 계약 승계 불가 시 해제·반환, 시설·집기 명세서, "
+         "미납금 정산 기준일, 직원 승계 범위, 위약금·해제 조건입니다. 계약·본사승인·특약 체크포인트 가이드에서 "
+         "특약 10항목과 본사 승인 5단계를 정리했습니다."),
         ("상담만 받아도 비용이 드나요?",
          "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다. "
          "진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 확인하실 수 있습니다."),
@@ -5650,6 +5686,9 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "seoul-transfer-guide": f"서울 {len(seoul)}곳 · 권리금 중앙값 {fmt_manwon(sst['prem_med'])}",
         "acquisition-checklist-guide": "교차 검증 5단계 · 체크리스트 8항목 · 수수료 안내",
         "verified-cases-guide": "익명 성사 사례 3건 · 브랜드·권역별",
+        "gyeonggi-transfer-guide": f"경기 {len(gg)}곳 · 권리금 중앙값 {fmt_manwon(gst['prem_med'])}",
+        "cafe-vs-chicken-guide": f"카페·디저트 {len(cafe_all)}곳 vs 치킨 {len(chicken_all)}곳 vs 주점 {len(pub_all)}곳",
+        "contract-caution-guide": "특약 10항목 · 본사 승인 5단계",
     }
     for G in GUIDE_ARTICLES:
         cards.append(
@@ -5665,7 +5704,8 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
 
     qa_html = guide_quick_answer([
         f"에이피파트너 양도양수 가이드는 공개 실사 매장 <b>{total}곳</b> 데이터({esc(as_of)} 기준)로 정리했습니다.",
-        f"양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울 시세, 인수 전 체크리스트·교차 검증, 익명 실거래 사례 {n_guides}개 주제를 질문·답변으로 구성했습니다.",
+        f"양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울·경기 시세, 카페·치킨·주점 업종 비교, "
+        f"인수 전 체크리스트·교차 검증, 계약·본사승인·특약 체크포인트, 익명 실거래 사례 {n_guides}개 주제를 질문·답변으로 구성했습니다.",
         f"전체 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
         f"<b>월 약 {esc(fmt_manwon(st['profit_med']))}</b>입니다.",
         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
@@ -5679,9 +5719,9 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE</p>
-      <h1>프랜차이즈 양도양수 가이드<br /><em>절차 · 회수 기간 · 체크리스트 · 실거래 사례</em></h1>
-      <p class="sx-lead">처음 매장 인수를 준비하는 분을 위해 양도양수 절차와 권리금 회수 기간 계산법, 무권리 매장, 서울 시세,
-        인수 전 체크리스트·매출 교차 검증, 익명 실거래 사례를 질문과 답으로 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total}곳 데이터에서만 계산했습니다.</p>
+      <h1>프랜차이즈 양도양수 가이드<br /><em>절차 · 회수 기간 · 시세 · 업종 비교 · 계약 특약</em></h1>
+      <p class="sx-lead">처음 매장 인수를 준비하는 분을 위해 양도양수 절차와 권리금 회수 기간 계산법, 무권리 매장, 서울·경기 시세,
+        카페·치킨·주점 업종 비교, 인수 전 체크리스트·매출 교차 검증, 계약·본사승인·특약 체크포인트, 익명 실거래 사례를 질문과 답으로 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total}곳 데이터에서만 계산했습니다.</p>
       {qa_html}
       {trust_strip_html(total, as_of)}
       <div class="sx-tags">
@@ -6691,6 +6731,695 @@ def build_verified_cases_guide(listings: list, groups: dict, brand_links: list, 
       {guide_related_html()}
     </div>
     {guide_side_card('익명 실거래 사례 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_gyeonggi_transfer_guide(listings: list, groups: dict, rgs: list, brand_links: list, as_of: str, total: int) -> str:
+    """경기 양도양수 시세 가이드(Q&A) — 시·군별·브랜드별·수도권 비교 (2026-12-22 신설)."""
+    slug = "gyeonggi-transfer-guide"
+    gg = [L for L in listings if L["region"] == "경기"]
+    gst = hub_stats(gg)
+    gcafe = [L for L in gg if L.get("category") in ("카페", "디저트")]
+    gcst = brand_stats(gcafe)
+    gg_months = payback_label(gst["prem_med"], gst["profit_med"])
+    gcafe_months = payback_label(gcst["prem_med"], gcst["profit_med"])
+
+    # 시·군별 통계 — 지역 허브(gwangju-gyeonggi 등)와 같은 시·군 단위로 묶습니다.
+    ug: dict[str, list] = {}
+    for L in gg:
+        ug.setdefault(region_unit(L), []).append(L)
+    unit_rows = sorted(ug.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    big = [(u, hub_stats(v)) for u, v in unit_rows if len(v) >= 5]
+    cheap_u = min(big, key=lambda kv: kv[1]["prem_med"]) if big else None
+    high_u = max(big, key=lambda kv: kv[1]["prem_med"]) if big else None
+    top_u_name, top_u_items = unit_rows[0]
+
+    # 브랜드별 통계 (매장 수 많은 순 10개)
+    bg: dict[str, list] = {}
+    for L in gg:
+        bg.setdefault(L.get("brand", ""), []).append(L)
+    top_b = sorted(bg.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:10]
+    top_brand_name, top_brand_items = top_b[0]
+    top_bst = brand_stats(top_brand_items)
+
+    title = "경기도 양도양수 시세 가이드 2026 — 시·군별 권리금·회수 기간 | 에이피파트너"
+    description = (
+        f"경기 공개 실사 매장 {gst['n']}곳의 권리금 중앙값은 {fmt_manwon(gst['prem_med'])}, 예상 월 순수익 중앙값은 "
+        f"월 약 {fmt_manwon(gst['profit_med'])}으로 회수 기간은 {gg_months}입니다. 경기 카페·디저트 매장 {gcst['n']}곳은 "
+        f"권리금 중앙값 {fmt_manwon(gcst['prem_med'])}입니다. 시·군별·브랜드별 시세와 서울·인천 비교를 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "경기도 양도양수", "경기 양도양수 시세", "경기 카페 양도양수", "경기 프랜차이즈 양도양수",
+        "수원 카페 양도양수", "성남 카페 양도양수", "김포 메가커피 양도양수", "경기 권리금",
+        "경기 양도양수 시세 2026", "경기 창업비용", "경기 카페 창업", "경기도 양도양수 매물",
+    ])
+
+    if cheap_u and high_u:
+        district_answer = (f"권리금 중앙값이 가장 낮은 시·군은 {cheap_u[0]} {fmt_manwon(cheap_u[1]['prem_med'])}"
+                           f"({cheap_u[1]['n']}곳), 가장 높은 곳은 {high_u[0]} {fmt_manwon(high_u[1]['prem_med'])}"
+                           f"({high_u[1]['n']}곳)입니다")
+    else:
+        district_answer = "시·군별 비교를 준비하고 있습니다"
+
+    faqs = [
+        ("경기도 양도양수 권리금은 얼마인가요?",
+         f"{as_of} 기준 경기 공개 실사 매장 {gst['n']}곳의 권리금 중앙값은 {fmt_manwon(gst['prem_med'])}, "
+         f"범위는 {prem_range(gst)}입니다. 예상 월 순수익 중앙값은 월 약 {fmt_manwon(gst['profit_med'])}으로 "
+         f"회수 기간은 {gg_months}입니다. "
+         + ("경기 공개 매장에는 무권리(0원) 매장이 없습니다." if gst["no_premium_n"] == 0
+            else f"무권리 매장은 {gst['no_premium_n']}곳입니다.")),
+        ("경기 카페·디저트 매장 시세는 얼마인가요?",
+         f"경기 카페·디저트 매장 {gcst['n']}곳의 권리금 중앙값은 {fmt_manwon(gcst['prem_med'])}, 범위는 {prem_range(gcst)}입니다. "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(gcst['profit_med'])}으로 회수 기간은 {gcafe_months}이고, "
+         f"무권리 매장은 {gcst['no_premium_n']}곳입니다."),
+        ("경기에서 매장이 많은 시·군은 어디인가요?",
+         f"경기 공개 매장 {gst['n']}곳 가운데 {top_u_name}이 {len(top_u_items)}곳으로 가장 많고, "
+         + ", ".join(f"{u} {len(v)}곳" for u, v in unit_rows[1:5]) + " 순입니다. "
+         "시·군 이름을 누르면 그 지역의 점포를 모은 지역 허브로 이동합니다."),
+        ("경기에서 권리금이 가장 낮은 시·군과 높은 시·군은 어디인가요?",
+         f"공개 매장이 5곳 이상인 시·군 기준으로 {district_answer}. "
+         "매장이 1~2곳뿐인 시·군은 그 매장 한두 곳의 값이라 다른 지역과 비교하기 어렵습니다."),
+        ("경기에서 매장이 가장 많은 브랜드는 어디인가요?",
+         f"경기에서는 {top_brand_name}이 {top_bst['n']}곳으로 가장 많고, 권리금 중앙값은 {fmt_manwon(top_bst['prem_med'])}, "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(top_bst['profit_med'])}으로 회수 기간은 "
+         f"{payback_label(top_bst['prem_med'], top_bst['profit_med'])}입니다. 그다음은 "
+         + ", ".join(f"{b} {len(v)}곳" for b, v in top_b[1:5]) + " 순입니다."),
+        ("서울·경기·인천 시세는 어떻게 다른가요?",
+         ", ".join(
+             f"{reg} 권리금 중앙값 {fmt_manwon(hub_stats([L for L in listings if L['region'] == reg])['prem_med'])}"
+             f"({hub_stats([L for L in listings if L['region'] == reg])['n']}곳)"
+             for reg in ("서울", "경기", "인천")
+         ) + f"입니다 ({as_of} 기준). 같은 수도권이라도 시·군마다 매장 구성과 상권이 달라 금액만으로 우열을 가리기 어렵고, "
+         "상권과 매출 자료를 함께 확인하는 것이 안전합니다."),
+        ("경기 매물은 어떤 순서로 보면 좋나요?",
+         "희망 시·군과 브랜드를 먼저 정한 뒤 시·군별 시세 표에서 권리금 중앙값과 회수 기간을 비교하고, "
+         "매장 카드에서 월 매출·예상 순수익을 확인합니다. 마음에 드는 후보가 있으면 조건 상담을 남겨 "
+         "상세 지출과 위치를 확인합니다."),
+    ]
+    qa_html = guide_quick_answer([
+        f"경기 공개 실사 매장은 <b>{gst['n']}곳</b>이며, 권리금 중앙값은 <b>{esc(fmt_manwon(gst['prem_med']))}</b>, "
+        f"범위는 <b>{esc(prem_range(gst))}</b>입니다 ({esc(as_of)} 기준).",
+        f"경기 카페·디저트 매장 {gcst['n']}곳만 보면 권리금 중앙값 <b>{esc(fmt_manwon(gcst['prem_med']))}</b>, "
+        f"예상 월 순수익 중앙값 <b>월 약 {esc(fmt_manwon(gcst['profit_med']))}</b>으로 회수 기간은 "
+        f"<b>{esc(gcafe_months)}</b>입니다.",
+        f"공개 매장이 5곳 이상인 시·군 가운데 {esc(district_answer)}.",
+    ])
+
+    u_rows = []
+    for u, items in unit_rows:
+        ust = hub_stats(items)
+        uslug = district_hub_slug("경기", u)
+        u_rows.append(
+            f'<tr><th scope="row"><a href="../regions/{esc(uslug)}.html">{esc(u)}</a></th>'
+            f'<td data-label="공개 매장">{ust["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(ust["prem_med"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(ust))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(ust["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(ust["prem_med"], ust["profit_med"]))}</td></tr>'
+        )
+    u_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>경기 시·군별 양도양수 시세 · {esc(as_of)} 기준 · 금액은 권리금 기준</caption>'
+        '<thead><tr><th scope="col">시·군</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(u_rows)}</tbody></table></div>"
+        '<p class="sx-note">매장이 1~2곳인 시·군은 그 매장의 값이라 다른 지역과 비교하기 어렵습니다. '
+        '무권리(0원) 매장은 중앙값에 0원으로 포함되고, 범위는 권리금이 있는 매장의 최솟값~최댓값입니다.</p>'
+    )
+
+    b_rows = []
+    for b, items in top_b:
+        bst = brand_stats(items)
+        b_rows.append(
+            f'<tr><th scope="row"><a href="../brands/{esc(slug_for(b))}.html">{esc(b)}</a></th>'
+            f'<td data-label="공개 매장">{bst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(bst["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(bst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(bst["prem_med"], bst["profit_med"]))}</td></tr>'
+        )
+    b_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>경기 브랜드별 양도양수 시세 · {esc(as_of)} 기준 · 공개 매장이 많은 10개 브랜드</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(b_rows)}</tbody></table></div>"
+    )
+
+    reg_rows = []
+    for reg in ("서울", "경기", "인천"):
+        items = [L for L in listings if L["region"] == reg]
+        if not items:
+            continue
+        rst = hub_stats(items)
+        reg_rows.append(
+            f'<tr><th scope="row"><a href="../regions/{esc(REGION_SLUG.get(reg, ""))}.html">{esc(reg)}</a></th>'
+            f'<td data-label="공개 매장">{rst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(rst["prem_med"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(rst))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(rst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(rst["prem_med"], rst["profit_med"]))}</td></tr>'
+        )
+    reg_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>수도권 시·도 비교 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">지역</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(reg_rows)}</tbody></table></div>"
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "경기도 양도양수 시세 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("경기도 양도양수 시세 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · GYEONGGI</p>
+      <h1>경기도 양도양수 시세 가이드<br /><em>{esc(as_of)} 기준 · 경기 공개 실사 매장 {gst['n']}곳</em></h1>
+      <p class="sx-lead">경기도에서 프랜차이즈 매장을 인수하려는 분을 위해 시·군별·브랜드별 권리금 중앙값과 예상 순수익,
+        회수 기간을 정리했습니다. 에이피파트너가 현장 실사를 마치고 공개한 경기 실사 매장 {gst['n']}곳 데이터만으로 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>경기 {gst['n']}곳</span>
+        <span>시·군별 시세</span>
+        <span>브랜드별 시세</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>경기 공개 매장</span><b class="gold">{gst['n']}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(gst['prem_med']))}</b></div>
+        <div class="sx-fact"><span>예상 순수익 중앙값</span><b>월 약 {esc(fmt_manwon(gst['profit_med']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (중앙값 기준)</span><b>{esc(gg_months)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>경기 시·군별 양도양수 시세</h2>
+      {u_table}
+
+      <h2>경기 브랜드별 양도양수 시세</h2>
+      {b_table}
+
+      <h2>서울·경기·인천 비교</h2>
+      {reg_table}
+      {guide_asof_line(as_of)}
+
+      <h2>경기 매장을 볼 때 확인할 것</h2>
+      <ul class="sx-list">
+        <li><b>시·군 중앙값은 참고값</b> — 같은 시·군이라도 신도시·구도심·산업단지 등 상권에 따라 권리금과 예상 순수익이 달라집니다.</li>
+        <li><b>매출 자료 대조</b> — 포스 결제 내역과 카드사 정산 내역을 같은 기간으로 맞춰 직접 대조합니다.</li>
+        <li><b>권리금에 포함되지 않는 비용</b> — 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.</li>
+        <li><b>지역 허브 함께 보기</b> — 시·군 이름을 누르면 그 지역의 점포와 시세를 모은 지역 허브로 이동합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../regions/gyeonggi.html">경기 지역 허브 보기 →</a> · <a href="../areas/index.html">지역+브랜드 점포 보기 →</a></p>
+    </div>
+    {guide_side_card('경기 양도양수 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+GUIDE_CATEGORY_ROWS = [
+    ("카페·디저트", ("카페", "디저트")),
+    ("치킨", ("치킨",)),
+    ("주점", ("주점",)),
+    ("패스트푸드", ("패스트푸드",)),
+    ("베이커리", ("베이커리",)),
+    ("한식", ("한식",)),
+    ("음식점", ("음식점",)),
+    ("판매·서비스", ("판매·서비스",)),
+]
+
+# 공정위 정보공개서 확인 브랜드(카페 vs 치킨 vs 주점 비교용) — (FTC_DATA 키, 공개 매장 브랜드명, 업종)
+GUIDE_FTC_BRANDS = [
+    ("메가커피", "메가커피", "카페·디저트"),
+    ("컴포즈커피", "컴포즈커피", "카페·디저트"),
+    ("투썸플레이스", "투썸플레이스", "카페·디저트"),
+    ("이디야커피", "이디야커피", "카페·디저트"),
+    ("빽다방", "빽다방", "카페·디저트"),
+    ("더벤티", "더벤티", "카페·디저트"),
+    ("할리스커피", "할리스커피", "카페·디저트"),
+    ("공차", "공차", "카페·디저트"),
+    ("백억커피", "백억커피", "카페·디저트"),
+    ("우지커피", "우지커피", "카페·디저트"),
+    ("텐퍼센트커피", "텐퍼센트커피", "카페·디저트"),
+    ("바나프레소", "바나프레소", "카페·디저트"),
+    ("교촌치킨", "교촌치킨", "치킨"),
+    ("BHC치킨", "BHC치킨", "치킨"),
+    ("BBQ치킨", "BBQ치킨", "치킨"),
+    ("맘스터치&피자", "맘스터치", "치킨"),
+    ("역전할머니맥주", "역전할머니맥주", "주점"),
+]
+
+
+def build_cafe_vs_chicken_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """카페 vs 치킨·주점 — 업종별 양도양수 시세·신규 창업비용·회수 기간 비교 가이드(2026-12-22 신설)."""
+    slug = "cafe-vs-chicken-guide"
+    cat_stats: dict[str, dict] = {}
+    cat_items: dict[str, list] = {}
+    for name, cats in GUIDE_CATEGORY_ROWS:
+        items = [L for L in listings if L.get("category") in cats]
+        cat_items[name] = items
+        cat_stats[name] = brand_stats(items)
+    cafe_st = cat_stats["카페·디저트"]
+    chk_st = cat_stats["치킨"]
+    pub_st = cat_stats["주점"]
+    cafe_m = payback_label(cafe_st["prem_med"], cafe_st["profit_med"])
+    chk_m = payback_label(chk_st["prem_med"], chk_st["profit_med"])
+    pub_m = payback_label(pub_st["prem_med"], pub_st["profit_med"])
+
+    def within12(items: list) -> int:
+        return sum(1 for L in items
+                   if L["profit"]["avg_manwon"] > 0
+                   and premium_of(L) / L["profit"]["avg_manwon"] <= 12)
+
+    cafe_12 = within12(cat_items["카페·디저트"])
+    chk_12 = within12(cat_items["치킨"])
+    pub_12 = within12(cat_items["주점"])
+
+    # 공정위 정보공개서 창업비용 합계 — 업종별 확인 브랜드
+    ftc_cost: dict[str, list] = {}
+    for key, _lb, cat in GUIDE_FTC_BRANDS:
+        d = FTC_DATA.get(key)
+        if d and d[7]:
+            ftc_cost.setdefault(cat, []).append(d[7])
+    cafe_ftc_med = median_int(ftc_cost.get("카페·디저트", []))
+    chk_ftc_med = median_int(ftc_cost.get("치킨", []))
+    pub_ftc_med = median_int(ftc_cost.get("주점", []))
+    cafe_ftc_range = range_label(min(ftc_cost["카페·디저트"]), max(ftc_cost["카페·디저트"])) if ftc_cost.get("카페·디저트") else "–"
+    chk_ftc_range = range_label(min(ftc_cost["치킨"]), max(ftc_cost["치킨"])) if ftc_cost.get("치킨") else "–"
+
+    def pct(n: int, d: int) -> str:
+        return f"{round(n / d * 100)}%" if d else "–"
+
+    title = "카페 vs 치킨·주점 창업비용·회수 기간 비교 2026 | 에이피파트너"
+    description = (
+        f"공개 실사 매장 {total}곳으로 카페·디저트 {cafe_st['n']}곳, 치킨 {chk_st['n']}곳, 주점 {pub_st['n']}곳의 권리금·"
+        f"예상 순수익·회수 기간을 비교했습니다. 카페·디저트 권리금 중앙값 {fmt_manwon(cafe_st['prem_med'])}, "
+        f"치킨 {fmt_manwon(chk_st['prem_med'])}, 주점 {fmt_manwon(pub_st['prem_med'])}. 공정위 정보공개서 기준 "
+        f"신규 창업비용 합계와 브랜드별 시세를 함께 정리했습니다. {as_of} 기준."
+    )
+    keywords = ",".join([
+        "카페 vs 치킨", "카페 치킨 창업비용 비교", "업종별 창업비용", "치킨 창업비용",
+        "카페 창업비용", "주점 창업비용", "프랜차이즈 업종 비교", "회수 기간 비교",
+        "카페 양도양수 시세", "치킨 양도양수", "주점 양도양수", "프랜차이즈 창업비용 2026",
+    ])
+    faqs = [
+        ("카페와 치킨 창업비용은 얼마나 차이 나나요?",
+         f"공정거래위원회 정보공개서에 적힌 창업비용 합계는 카페·디저트 확인 브랜드 {len(ftc_cost.get('카페·디저트', []))}곳의 "
+         f"중앙값이 {fmt_thousand(cafe_ftc_med)}({cafe_ftc_range}), 치킨 확인 브랜드 {len(ftc_cost.get('치킨', []))}곳의 "
+         f"중앙값이 {fmt_thousand(chk_ftc_med)}({chk_ftc_range})입니다. 양도양수로 보면 카페·디저트 {cafe_st['n']}곳의 "
+         f"권리금 중앙값은 {fmt_manwon(cafe_st['prem_med'])}, 치킨 {chk_st['n']}곳은 {fmt_manwon(chk_st['prem_med'])}입니다. "
+         "신규 창업비용과 권리금은 담는 항목이 달라 그대로 빼서 비교하기 어렵습니다."),
+        ("치킨 양도양수 회수 기간이 카페보다 짧나요?",
+         f"{as_of} 기준 치킨 {chk_st['n']}곳은 권리금 중앙값 {fmt_manwon(chk_st['prem_med'])} ÷ 예상 월 순수익 중앙값 "
+         f"월 약 {fmt_manwon(chk_st['profit_med'])}으로 회수 기간이 {chk_m}입니다. 카페·디저트 {cafe_st['n']}곳은 "
+         f"{fmt_manwon(cafe_st['prem_med'])} ÷ 월 약 {fmt_manwon(cafe_st['profit_med'])}으로 {cafe_m}입니다. "
+         "다만 중앙값끼리 나눈 값이라 매장마다 다르고, 예상 순수익은 점주 제시 자료 기준이므로 매출·비용 자료를 직접 대조해야 합니다."),
+        ("카페·디저트 회수 기간과 무권리 매장은 얼마나 되나요?",
+         f"카페·디저트 매장 {cafe_st['n']}곳 가운데 권리금 ÷ 예상 월 순수익이 12개월 이하인 매장은 "
+         f"{cafe_12}곳({pct(cafe_12, cafe_st['n'])})이고, 무권리 매장은 {cafe_st['no_premium_n']}곳입니다. "
+         f"권리금 중앙값은 {fmt_manwon(cafe_st['prem_med'])}, 예상 월 순수익 중앙값은 월 약 {fmt_manwon(cafe_st['profit_med'])}입니다."),
+        ("주점(호프·맥주) 양도양수 시세는 얼마인가요?",
+         f"주점 매장 {pub_st['n']}곳의 권리금 중앙값은 {fmt_manwon(pub_st['prem_med'])}, 범위는 {prem_range(pub_st)}입니다. "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(pub_st['profit_med'])}으로 회수 기간은 {pub_m}입니다. "
+         f"권리금 ÷ 예상 월 순수익이 12개월 이하인 매장은 {pub_12}곳({pct(pub_12, pub_st['n'])})입니다. "
+         f"신규 창업비용 합계는 공정위 정보공개서에서 확인한 주점 브랜드 {len(ftc_cost.get('주점', []))}곳 기준 "
+         f"{fmt_thousand(pub_ftc_med)}입니다."),
+        ("공개 실사 매장에서 가장 많은 업종은 무엇인가요?",
+         f"{as_of} 기준 공개 실사 매장 {total}곳 가운데 카페·디저트가 {cafe_st['n']}곳({pct(cafe_st['n'], total)})으로 가장 많고, "
+         f"치킨 {chk_st['n']}곳({pct(chk_st['n'], total)}), 패스트푸드 {cat_stats['패스트푸드']['n']}곳"
+         f"({pct(cat_stats['패스트푸드']['n'], total)}), 베이커리 {cat_stats['베이커리']['n']}곳, 주점 {pub_st['n']}곳"
+         f"({pct(pub_st['n'], total)}) 순입니다."),
+        ("신규 창업 비용과 양도양수 권리금은 어떻게 비교하나요?",
+         "신규 창업은 공정거래위원회 정보공개서에 적힌 가맹금·교육비·인테리어 등 창업비용 합계를 내고 매출이 0에서 시작합니다. "
+         "양도양수는 권리금을 내고 기존 매출과 시설·영업 기반을 넘겨받습니다. 두 금액은 담는 항목이 달라, "
+         "신규 창업비용에는 점포 임차 조건과 권리금이 들어 있지 않고 양도양수 권리금에는 본사 가맹비·로열티가 들어 있지 않습니다. "
+         "신규 창업은 안정화 기간 3~6개월이 더 걸립니다."),
+        ("업종을 고를 때 무엇을 먼저 봐야 하나요?",
+         "희망 예산과 점주 근무 방식(직영·점주 미상주), 상권과 배달 비중을 먼저 정한 뒤 같은 기준으로 업종별 권리금 중앙값과 "
+         "회수 기간을 비교하는 것이 좋습니다. 업종 평균만 보고 정하기보다 실제 매장의 월 매출·예상 순수익과 "
+         "권리금에 포함되지 않는 비용을 함께 확인하세요."),
+    ]
+    qa_html = guide_quick_answer([
+        f"공개 실사 매장 <b>{total}곳</b> 중 카페·디저트 <b>{cafe_st['n']}곳</b> · 치킨 <b>{chk_st['n']}곳</b> · "
+        f"주점 <b>{pub_st['n']}곳</b>입니다 ({esc(as_of)} 기준).",
+        f"권리금 중앙값은 카페·디저트 <b>{esc(fmt_manwon(cafe_st['prem_med']))}</b> · 치킨 <b>{esc(fmt_manwon(chk_st['prem_med']))}</b> · "
+        f"주점 <b>{esc(fmt_manwon(pub_st['prem_med']))}</b>이고, 회수 기간은 <b>{esc(cafe_m)} · {esc(chk_m)} · {esc(pub_m)}</b>입니다.",
+        f"공정위 정보공개서 기준 창업비용 합계 중앙값은 카페·디저트 브랜드 {len(ftc_cost.get('카페·디저트', []))}곳 "
+        f"<b>{esc(fmt_thousand(cafe_ftc_med))}</b>, 치킨 브랜드 {len(ftc_cost.get('치킨', []))}곳 <b>{esc(fmt_thousand(chk_ftc_med))}</b>입니다.",
+    ])
+
+    # 1) 업종별 양도양수 시세 표 (공개 실사 매장)
+    cat_rows = []
+    for name, _cats in GUIDE_CATEGORY_ROWS:
+        cst = cat_stats[name]
+        cat_rows.append(
+            f'<tr><th scope="row">{esc(name)}</th>'
+            f'<td data-label="공개 매장">{cst["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(cst["prem_med"]))}</td>'
+            f'<td data-label="권리금 범위">{esc(prem_range(cst))}</td>'
+            f'<td data-label="월 매출 중앙값">{esc(fmt_manwon(cst["sales_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(cst["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(payback_label(cst["prem_med"], cst["profit_med"]))}</td></tr>'
+        )
+    cat_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>업종별 양도양수 시세 · {esc(as_of)} 기준 · 공개 실사 매장 · 금액은 권리금 기준</caption>'
+        '<thead><tr><th scope="col">업종</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">권리금 범위</th><th scope="col">월 매출 중앙값</th><th scope="col">예상 순수익 중앙값</th>'
+        '<th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(cat_rows)}</tbody></table></div>"
+        '<p class="sx-note">회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값으로 계산한 값입니다. '
+        '무권리(0원) 매장은 중앙값에 0원으로 포함되고, 범위는 권리금이 있는 매장의 최솟값~최댓값입니다.</p>'
+    )
+
+    # 2) 카페·디저트 vs 치킨 vs 주점 한눈 비교
+    def cmp_row(label: str, a: str, b: str, c: str) -> str:
+        return (f'<tr><th scope="row">{esc(label)}</th><td data-label="카페·디저트">{a}</td>'
+                f'<td data-label="치킨">{b}</td><td data-label="주점">{c}</td></tr>')
+    cmp_rows = [
+        cmp_row("공개 매장", f"{cafe_st['n']}곳", f"{chk_st['n']}곳", f"{pub_st['n']}곳"),
+        cmp_row("권리금 중앙값", esc(fmt_manwon(cafe_st["prem_med"])), esc(fmt_manwon(chk_st["prem_med"])),
+                esc(fmt_manwon(pub_st["prem_med"]))),
+        cmp_row("권리금 범위", esc(prem_range(cafe_st)), esc(prem_range(chk_st)), esc(prem_range(pub_st))),
+        cmp_row("월 매출 중앙값", esc(fmt_manwon(cafe_st["sales_med"])), esc(fmt_manwon(chk_st["sales_med"])),
+                esc(fmt_manwon(pub_st["sales_med"]))),
+        cmp_row("예상 순수익 중앙값", f"월 약 {esc(fmt_manwon(cafe_st['profit_med']))}",
+                f"월 약 {esc(fmt_manwon(chk_st['profit_med']))}", f"월 약 {esc(fmt_manwon(pub_st['profit_med']))}"),
+        cmp_row("회수 기간 (중앙값 기준)", esc(cafe_m), esc(chk_m), esc(pub_m)),
+        cmp_row("회수 12개월 이하 매장", f"{cafe_12}곳 ({pct(cafe_12, cafe_st['n'])})",
+                f"{chk_12}곳 ({pct(chk_12, chk_st['n'])})", f"{pub_12}곳 ({pct(pub_12, pub_st['n'])})"),
+        cmp_row("무권리 매장", f"{cafe_st['no_premium_n']}곳", f"{chk_st['no_premium_n']}곳", f"{pub_st['no_premium_n']}곳"),
+    ]
+    cmp_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>카페·디저트 vs 치킨 vs 주점 한눈 비교 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">항목</th><th scope="col">카페·디저트</th><th scope="col">치킨</th>'
+        '<th scope="col">주점</th></tr></thead>'
+        f"<tbody>{''.join(cmp_rows)}</tbody></table></div>"
+    )
+
+    # 3) 브랜드별 신규 창업비용(공정위 정보공개서) vs 양도양수 시세
+    ftc_rows = []
+    for key, lb, cat in GUIDE_FTC_BRANDS:
+        d = FTC_DATA.get(key)
+        if not d:
+            continue
+        items = groups.get(lb, [])
+        if items:
+            bst = brand_stats(items)
+            prem_cell = esc(fmt_manwon(bst["prem_med"]))
+            profit_cell = f"월 약 {esc(fmt_manwon(bst['profit_med']))}"
+            pb_cell = esc(payback_label(bst["prem_med"], bst["profit_med"]))
+            n_cell = f"{bst['n']}곳"
+        else:
+            prem_cell = profit_cell = pb_cell = "–"
+            n_cell = "0곳"
+        _regdate, year, _stores, _nnew, _nend, _nterm, _sales, cost, fee, interior, _note = d
+        ftc_rows.append(
+            f'<tr><th scope="row">{esc(key)}</th><td data-label="업종">{esc(cat)}</td>'
+            f'<td data-label="신규 창업비용 합계">{esc(fmt_thousand(cost))}</td>'
+            f'<td data-label="가맹금">{esc(fmt_thousand(fee))}</td>'
+            f'<td data-label="공개 매장">{n_cell}</td>'
+            f'<td data-label="권리금 중앙값">{prem_cell}</td>'
+            f'<td data-label="예상 순수익 중앙값">{profit_cell}</td>'
+            f'<td data-label="회수 기간">{pb_cell}</td></tr>'
+        )
+    ftc_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>브랜드별 신규 창업비용(공정위 정보공개서) vs 양도양수 시세 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">업종</th><th scope="col">신규 창업비용 합계</th>'
+        '<th scope="col">가맹금</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(ftc_rows)}</tbody></table></div>"
+        '<p class="sx-note">신규 창업비용 합계는 공정거래위원회 가맹사업정보제공시스템(franchise.ftc.go.kr) 정보공개서에서 확인한 '
+        f'가맹금·교육비·기타 비용(인테리어 등)의 합계입니다({esc(FTC_CHECKED)} 확인, 실적연도 브랜드별 상이). '
+        "점포 임차 조건과 권리금은 이 합계에 들어 있지 않으며, 평균 매출은 가맹점 한 곳의 연평균 매출로 점포별 실제 매출과 다를 수 있습니다. "
+        "양도양수 권리금은 에이피파트너 공개 실사 매장의 권리금 중앙값입니다. 계약 전에는 가맹본부 정보공개서 원본을 직접 확인하세요.</p>"
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "카페 vs 치킨·주점 업종 비교 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("카페 vs 치킨·주점 비교", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CATEGORY</p>
+      <h1>카페 vs 치킨·주점<br /><em>업종별 창업비용·회수 기간 비교 · {esc(as_of)} 기준</em></h1>
+      <p class="sx-lead">매장을 인수할 때 업종에 따라 권리금과 회수 기간이 어떻게 다른지, 공개 실사 매장 {total}곳 데이터와
+        공정거래위원회 정보공개서의 신규 창업비용을 함께 놓고 비교했습니다. 카페·디저트 {cafe_st['n']}곳,
+        치킨 {chk_st['n']}곳, 주점 {pub_st['n']}곳을 같은 기준으로 정리했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>카페·디저트 {cafe_st['n']}곳</span>
+        <span>치킨 {chk_st['n']}곳</span>
+        <span>주점 {pub_st['n']}곳</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>카페·디저트</span><b class="gold">{cafe_st['n']}곳</b></div>
+        <div class="sx-fact"><span>치킨</span><b>{chk_st['n']}곳</b></div>
+        <div class="sx-fact"><span>주점</span><b>{pub_st['n']}곳</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>카페·디저트 vs 치킨 vs 주점 한눈 비교</h2>
+      {cmp_table}
+
+      <h2>업종별 양도양수 시세</h2>
+      {cat_table}
+
+      <h2>브랜드별 신규 창업비용 vs 양도양수 시세</h2>
+      {ftc_table}
+      {guide_asof_line(as_of)}
+
+      <h2>업종별로 무엇을 더 볼까</h2>
+      <ul class="sx-list">
+        <li><b>카페·디저트</b> — 매장 수가 가장 많은 업종입니다. 테이크아웃 비중, 배달 비중, 점주 근무 시간과 인력 구조를 매장 카드에서 함께 확인합니다.</li>
+        <li><b>치킨</b> — 저녁·주말 매출과 배달 의존도, 조리 인력과 주방 설비 상태를 확인합니다. 배달 비중이 높으면 수수료·광고비를 빼고 순수익을 다시 계산합니다.</li>
+        <li><b>주점</b> — 저녁·심야 영업 시간대와 인력 운영, 영업 허가·연령 확인 조건, 임차 계약 조건을 함께 봅니다.</li>
+        <li><b>공통</b> — 회수 기간은 권리금 ÷ 예상 월 순수익으로 계산합니다. 예상 순수익은 점주 제시 자료 기준이므로 포스·카드·배달 정산 자료를 직접 대조해야 합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../brands/index.html">브랜드별 보기 →</a> · <a href="../market-report.html">2026 카페 양도양수 시세 리포트 →</a></p>
+    </div>
+    {guide_side_card('업종별 양도양수 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_contract_caution_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """양도양수 계약·본사 승인·특약 체크포인트 가이드(2026-12-22 신설)."""
+    slug = "contract-caution-guide"
+    st = brand_stats(listings)
+    overall_m = payback_label(st["prem_med"], st["profit_med"])
+
+    title = "양도양수 계약 체크포인트 — 본사 승인·특약·계약금 안전장치 | 에이피파트너"
+    description = (
+        "양도양수 계약서에 꼭 넣어야 할 특약 10가지와 본사 가맹 승인 절차 5단계, 계약금·잔금 지급 시점, "
+        f"시설·집기 명세·미납금·직원 승계까지 계약 전후 확인 포인트를 정리했습니다. {as_of} 기준 · 공개 실사 매장 {total}곳."
+    )
+    keywords = ",".join([
+        "양도양수 계약", "양도양수 특약", "본사 승인", "가맹 승계 승인", "양도양수 계약금",
+        "양도양수 계약서", "양도양수 체크포인트", "계약금 반환 특약", "양도양수 위약금",
+        "본사 양도 승인", "프랜차이즈 계약", "양도양수 잔금",
+    ])
+    faqs = [
+        ("양도양수 계약서에 꼭 넣어야 할 특약은 무엇인가요?",
+         "본사 가맹 승인이 거절되면 계약금을 반환한다는 조건, 계약금·잔금 지급 시점, 점포 계약 승계가 안 될 때의 해제·반환 조건, "
+         "시설·집기 명세서, 미납금 정산 기준일, 직원 승계 범위, 위약금·해제 조건을 특약으로 적어 두는 것이 안전합니다."),
+        ("본사 가맹 승인은 어떤 순서로 진행되나요?",
+         "양도 가능 여부와 재계약 잔여 기간 확인 → 인수 자격·서류 준비와 본사 심사 → 본사 교육 이수 → 승인 조건과 "
+         "양도 수수료·교육비·시설 보완비 확정 → 승인 확인 후 잔금·계약·인수 순서로 진행됩니다. 브랜드마다 일정과 서류가 다릅니다."),
+        ("본사 승인이 거절되면 계약금은 어떻게 되나요?",
+         "'본사 가맹 승인이 거절되면 계약금을 반환한다'는 조건과 반환 기한을 계약서에 적어 두는 것이 안전장치입니다. "
+         "승인 결과가 나오기 전에는 큰 금액을 보내지 않고, 승인이 확인된 뒤 잔금을 지급하는 일정을 권합니다."),
+        ("양도 수수료·교육비·시설 보완비는 누가 부담하나요?",
+         "본사 기준과 쌍방 협의로 정하는 사항이라 브랜드마다 다릅니다. 계약서에 부담 주체와 금액 한도를 적고, "
+         "본사가 안내한 양도 수수료·교육비·리모델링 요구를 서면으로 받아 두어야 나중에 분쟁이 생기지 않습니다."),
+        ("계약금은 언제 얼마나 보내야 하나요?",
+         "본사 승인 전에는 계약금 규모를 작게 두고, 승인 확인 뒤 잔금을 지급하는 것이 안전합니다. "
+         "지급 시점과 금액은 계약서에 적고, 승인 거절·점포 계약 승계 불가 시 반환 조건과 기한을 함께 남겨 두세요."),
+        ("인수 후 기존 직원과 거래처는 어떻게 되나요?",
+         "직원 승계 여부는 별첨 명단으로 정하고, 인도일 이전 급여·4대보험·퇴직금·연차 정산을 누가 부담하는지 계약서에 적습니다. "
+         "거래처·물품 대금·본사 미납금도 정산 기준일을 정해 그 이후 책임 주체를 명확히 합니다."),
+        ("상담만 받아도 비용이 드나요?",
+         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다. "
+         "진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 확인하실 수 있습니다."),
+    ]
+    qa_html = guide_quick_answer([
+        f"계약서에 넣을 <b>특약 10가지</b>와 본사 가맹 승인 <b>5단계</b>를 정리했습니다 ({esc(as_of)} 기준).",
+        "가장 먼저 적을 것은 <b>본사 승인 거절 시 계약금 반환</b>과 <b>잔금 지급 시점</b>입니다.",
+        f"공개 실사 매장 <b>{total}곳</b>의 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, "
+        f"예상 월 순수익 중앙값은 <b>월 약 {esc(fmt_manwon(st['profit_med']))}</b>으로 회수 기간은 <b>{esc(overall_m)}</b>입니다.",
+        "<b>상담만으로 비용이 발생하지 않으며</b>, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
+    ])
+
+    specials = [
+        ("본사 가맹 승인 거절 시 계약금 반환",
+         "양도인의 가맹본부 양도 승인이 거절되면 계약금 전액을 반환한다는 문장과 반환 기한을 계약서에 적습니다."),
+        ("계약금·잔금 지급 시점",
+         "승인 결과가 나오기 전에는 계약금 규모를 작게 두고, 잔금은 본사 승인 통지를 확인한 뒤 지급 일정을 정합니다."),
+        ("점포 계약 승계 불가 시 해제·반환",
+         "건물주(점포주)의 점포 계약 승계 동의가 확인되지 않으면 계약을 해제하고 계약금을 돌려받는다는 조건을 넣습니다."),
+        ("양도 수수료·교육비·시설 보완비 부담 주체",
+         "본사 양도 수수료·교육비·리모델링·시설 보완비처럼 승인 뒤 새로 드는 비용의 부담 주체와 금액 한도를 적습니다."),
+        ("시설·집기 명세서 첨부",
+         "시설·집기 목록·수량·상태와 알려진 결함을 별첨 명세서로 붙이고, 인도일 상태를 기준으로 한다고 적습니다."),
+        ("미납금·채무 정산 기준일",
+         "세금·공과금·관리비·본사 미납금·물품 대금이 남아 있는지 확인하고, 기준일 이전과 이후 책임 주체를 나눕니다."),
+        ("직원 승계 범위와 정산",
+         "기존 직원의 승계 여부를 별첨 명단으로 정하고, 인도일 이전 급여·4대보험·퇴직금·연차 정산 주체를 명시합니다."),
+        ("영업일·인도일·명도 조건",
+         "잔금 지급일과 인도일, 열쇠·포스 권한·배달앱·홈페이지 계정 이전 시점을 날짜와 함께 적습니다."),
+        ("매출·조건 허위 고지 시 해제·손해배상",
+         "제공한 매출·권리금·미납금 자료가 사실과 다를 때 계약을 해제하고 계약금을 반환받을 수 있다는 조항을 둡니다."),
+        ("위약금·해제 조건과 통지 방법",
+         "쌍방 위약금, 해제 사유, 서면 통지 방법과 기한을 정해 두어 분쟁 때 기준이 되게 합니다."),
+    ]
+    specials_html = "".join(f"<li><b>{esc(h)}</b><span>{esc(b)}</span></li>" for h, b in specials)
+
+    approval_rows = [
+        ("1 · 양도 가능 여부", "가맹계약서상 양도·승계 조항, 재계약 잔여 기간, 양도 제한 여부",
+         "가맹계약서 · 가맹사업 정보공개서", "양도 금지·승인 요건, 재계약 시점"),
+        ("2 · 인수 자격·서류", "인수 자격 요건, 사업자등록·신분증 등본 등 준비 서류",
+         "본사 양도 안내문 · 지원서", "심사 기준, 서류 제출 기한"),
+        ("3 · 본사 심사·교육", "심사 일정, 본사 교육 이수·시험, 매장 실사 여부",
+         "본사 심사·교육 안내", "교육 일정과 비용, 재교육 여부"),
+        ("4 · 승인 조건·비용 확정", "양도 수수료, 교육비, 리모델링·시설 보완 요구, 승인 유효기간",
+         "본사 승인 통지서 · 비용 안내", "부담 주체와 금액 한도 서면 확인"),
+        ("5 · 승인 후 계약·인수", "잔금 지급, 본사 승계 통지, 시설·집기 점검, 인도",
+         "양도양수 계약서 · 인도 확인서", "잔금·인도 순서, 열쇠·계정 이전"),
+    ]
+    approval_html = "".join(
+        f'<tr><th scope="row">{esc(a)}</th><td data-label="확인할 것">{esc(b)}</td>'
+        f'<td data-label="받아 볼 자료">{esc(c)}</td><td data-label="확인 포인트">{esc(d)}</td></tr>'
+        for a, b, c, d in approval_rows
+    )
+    approval_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-case-table">'
+        f'<caption>본사 가맹 승인 절차 5단계 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">단계</th><th scope="col">확인할 것</th>'
+        '<th scope="col">받아 볼 자료</th><th scope="col">확인 포인트</th></tr></thead>'
+        f"<tbody>{approval_html}</tbody></table></div>"
+    )
+
+    clauses = [
+        "본 계약은 양도인이 가맹본부의 양도 승인을 받는 것을 조건으로 하며, 승인이 거절된 경우 양도인은 계약금 전액을 인수자에게 반환한다.",
+        "잔금은 인수자가 가맹본부의 승인 통지를 확인한 날부터 ○일 이내에 지급한다.",
+        "양도인은 별첨 시설·집기 명세서에 적힌 상태로 매장을 인도하며, 인도 전에 발생한 하자·미납금은 양도인이 부담한다.",
+        "기존 직원의 승계 여부는 별첨 명단으로 정하고, 인도일 이전 급여·4대보험·퇴직금 정산은 양도인이 완료한다.",
+        "매출·비용·미납금에 관한 허위 고지가 확인된 경우 인수자는 계약을 해제할 수 있고, 양도인은 계약금을 반환한다.",
+    ]
+    clauses_html = "".join(f"<li>{esc(c)}</li>" for c in clauses)
+
+    after_steps = [
+        ("잔금 지급", "본사 승인 통지를 확인한 뒤 약속한 계좌로 잔금을 보내고 송금 내역을 남깁니다."),
+        ("본사 승계·명의 정리", "본사에 승계 완료를 통지하고 가맹 점주 명의·포스·단체 채널 권한을 넘겨받습니다."),
+        ("시설·집기 점검", "명세서와 실제 상태를 대조하고 사진·날짜를 남긴 뒤 인도 확인서에 서명합니다."),
+        ("인도·영업 개시", "열쇠·비밀번호·배달앱·홈페이지 계정을 이전하고 영업 개시일을 정합니다."),
+    ]
+    after_html = "".join(
+        f'<tr><th scope="row">{esc(a)}</th><td data-label="할 일">{esc(b)}</td></tr>' for a, b in after_steps
+    )
+    after_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>계약 이후 일정 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">단계</th><th scope="col">할 일</th></tr></thead>'
+        f"<tbody>{after_html}</tbody></table></div>"
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "양도양수 계약·본사승인·특약 체크포인트")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("계약·본사승인·특약 체크포인트", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CONTRACT</p>
+      <h1>양도양수 계약 체크포인트<br /><em>본사 승인 · 특약 · 계약금 안전장치</em></h1>
+      <p class="sx-lead">매장 인수는 계약서에 무엇을 적어 두느냐에 따라 안전함이 달라집니다. 본사 가맹 승인 절차와
+        계약서에 꼭 넣어야 할 특약 10가지, 계약금·잔금 지급 시점, 계약 뒤 인수 일정을 순서대로 정리했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>특약 10항목</span>
+        <span>본사 승인 5단계</span>
+        <span>계약금 안전장치</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>계약 특약</span><b class="gold">10항목</b></div>
+        <div class="sx-fact"><span>본사 승인</span><b>5단계</b></div>
+        <div class="sx-fact"><span>공개 실사 매장</span><b>{total}곳</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>양도양수 계약서 특약 체크포인트 10</h2>
+      <p class="sx-para">계약서 본문은 정형 문구라도, 이 매장에만 해당하는 조건은 특약으로 적어야 나중에 다툼이 생기지 않습니다.
+        특히 본사 승인과 점포 계약 승계는 본사·건물주가 결정하는 일이라 계약 전에 결과를 단정할 수 없습니다.</p>
+      {guide_asof_line(as_of)}
+      <ol class="sx-risk">{specials_html}</ol>
+
+      <h2>본사 가맹 승인 절차 5단계</h2>
+      {approval_table}
+
+      <h2>특약 문장 예시</h2>
+      <p class="sx-para">아래 문장은 참고용입니다. 실제 문구는 쌍방 합의와 본사 기준에 맞춰 확정하고, 본사 승인 조건·비용 안내는 서면으로 받아 두세요.</p>
+      <ul class="sx-basis">{clauses_html}</ul>
+
+      <h2>계약 이후 일정</h2>
+      {after_table}
+
+      <h2>계약 전에 다시 확인할 것</h2>
+      <ul class="sx-list">
+        <li><b>금액은 권리금 기준</b> — 본사 승계 비용·교육비·시설 보완비는 권리금에 포함되지 않습니다.</li>
+        <li><b>예상 순수익은 점주 제시 자료 기준</b> — 실제 수익은 인력 운영과 배달 비중에 따라 달라질 수 있습니다.</li>
+        <li><b>비공개 원칙</b> — 점포 이름·상세 주소·점주 연락처는 공개하지 않고 상담에서 안내합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="acquisition-checklist-guide.html">인수 전 체크리스트·교차 검증 보기 →</a> · <a href="transfer-process-guide.html">양도양수 절차 가이드 보기 →</a></p>
+    </div>
+    {guide_side_card('계약·본사 승인 상담')}
   </div>
 </main>
 """
@@ -8702,7 +9431,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
     out += [
         f"## 정보성 양도양수 가이드 {len(GUIDE_ARTICLES)}편 ({updated_at} 기준)",
         "",
-        "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
+        "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울·경기 시세·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·본사승인·특약·익명 실거래 사례를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
         "모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.",
         "",
         f"- [양도양수 가이드 허브]({BASE_URL}/guides/index.html)",
@@ -8712,6 +9441,9 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [서울 양도양수 시세 가이드]({BASE_URL}/guides/seoul-transfer-guide.html) — 서울 구별·브랜드별 권리금 중앙값과 회수 기간",
         f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html) — 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 계약금 안전장치, 수수료 안내",
         f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html) — 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
+        f"- [경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html) — 경기 시·군별·브랜드별 권리금 중앙값과 회수 기간, 서울·인천 비교",
+        f"- [카페 vs 치킨·주점 업종 비교]({BASE_URL}/guides/cafe-vs-chicken-guide.html) — 업종별 양도양수 권리금·예상 순수익·회수 기간과 공정위 정보공개서 신규 창업비용",
+        f"- [계약·본사승인·특약 체크포인트]({BASE_URL}/guides/contract-caution-guide.html) — 계약서 특약 10항목·본사 가맹 승인 5단계·계약금 안전장치",
         "",
     ]
 
@@ -8720,7 +9452,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 {len(GUIDE_ARTICLES)}편",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기 시세·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례 {len(GUIDE_ARTICLES)}편",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -8906,9 +9638,12 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [홈]({BASE_URL}/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [2026 카페 양도양수 시세 리포트]({BASE_URL}/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울 시세·인수 전 체크리스트·익명 실거래 사례 {len(GUIDE_ARTICLES)}편 (질문·답변, {updated_at} 기준)",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기 시세·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례 {len(GUIDE_ARTICLES)}편 (질문·답변, {updated_at} 기준)",
         f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내",
         f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
+        f"- [경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html): 경기 시·군별·브랜드별 권리금 중앙값·회수 기간",
+        f"- [카페 vs 치킨·주점 업종 비교]({BASE_URL}/guides/cafe-vs-chicken-guide.html): 업종별 창업비용·회수 기간·공정위 정보공개서 신규 창업비용",
+        f"- [계약·본사승인·특약 체크포인트]({BASE_URL}/guides/contract-caution-guide.html): 특약 10항목·본사 가맹 승인 5단계·계약금 안전장치",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -9040,7 +9775,7 @@ def main() -> int:
     # 2026 카페 양도양수 시세 리포트 — 공개 실사 매물 + 공정위 정보공개서 집계(사이트 루트).
     outputs[MARKET_REPORT_FILE] = build_market_report_page(
         groups, rgs, today, updated_at or today, len(listings))
-    # 정보성 양도양수 가이드 — 허브 + 6편(2026-12-21 신설 · 같은 날 체크리스트·익명 실거래 사례 2편 추가). 허위 매물 없이 Q&A·확인 기준일로 구성.
+    # 정보성 양도양수 가이드 — 허브 + 9편(12-21 신설 6편 + 12-22 경기 시세·카페 vs 치킨·주점·계약·특약 3편). 허위 매물 없이 Q&A·확인 기준일로 구성.
     outputs[GUIDES_DIR / "index.html"] = build_guides_index(
         listings, groups, brand_links, today, len(listings))
     outputs[GUIDES_DIR / "transfer-process-guide.html"] = build_transfer_process_guide(
@@ -9054,6 +9789,12 @@ def main() -> int:
     outputs[GUIDES_DIR / "acquisition-checklist-guide.html"] = build_acquisition_checklist_guide(
         listings, groups, brand_links, today, len(listings))
     outputs[GUIDES_DIR / "verified-cases-guide.html"] = build_verified_cases_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "gyeonggi-transfer-guide.html"] = build_gyeonggi_transfer_guide(
+        listings, groups, rgs, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "cafe-vs-chicken-guide.html"] = build_cafe_vs_chicken_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "contract-caution-guide.html"] = build_contract_caution_guide(
         listings, groups, brand_links, today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
