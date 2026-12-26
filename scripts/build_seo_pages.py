@@ -9521,6 +9521,7 @@ def build_franchise_faq_guide(listings: list, groups: dict, brand_links: list, a
       <div class="ffaq-list" id="ffaqList">{cards_html}</div>
       <p class="ffaq-empty" id="ffaqEmpty" hidden>검색 결과가 없습니다. 다른 검색어나 분류를 골라 보세요.</p>
       {guide_asof_line(as_of)}
+      <p class="sx-note">공개 매장이 적은 브랜드·업종은 중앙값이 개별 매장 조건에 따라 크게 달라질 수 있습니다. 예상 월 순수익은 점주 제시 자료 기준이며, 본사 로열티·가맹비·교육비는 반영되지 않았을 수 있습니다. 실제 회수 기간은 인력 운영·배달 비중·점주 근무 형태에 따라 달라집니다.</p>
       <h2>양도양수 가이드</h2>
       <div class="sx-kw">{guide_chips}</div>
       {guide_related_html()}
