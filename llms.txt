@@ -116,7 +116,7 @@
 - [홈](https://apchangup.com/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수
 - [2026 카페 양도양수 시세 리포트](https://apchangup.com/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6
 - [신규 창업 vs 양도양수 비교 계산기](https://apchangup.com/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천
-- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례 14편 (질문·답변, 2026-12-26 기준)
+- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ 15편 (질문·답변, 2026-12-26 기준)
 - [인수 전 체크리스트·교차 검증](https://apchangup.com/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내
 - [익명 실거래 사례](https://apchangup.com/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건
 - [경기도 양도양수 시세 가이드](https://apchangup.com/guides/gyeonggi-transfer-guide.html): 경기 시·군별·브랜드별 권리금 중앙값·회수 기간
@@ -127,6 +127,7 @@
 - [예산별 양도양수 가이드](https://apchangup.com/guides/budget-transfer-guide.html): 예산 구간별 매장 수·권리금·회수 기간
 - [권리금 협상 가이드](https://apchangup.com/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트
 - [업종별 회수 기간 비교](https://apchangup.com/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율
+- [AI 질문형 1문1답 FAQ 사전](https://apchangup.com/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 52개 색인
 - [지역별 보기](https://apchangup.com/regions/index.html): 시·도 15곳 · 구·시 허브 84곳 색인
 - [지역+브랜드 매장](https://apchangup.com/areas/index.html): 151개 조합 색인

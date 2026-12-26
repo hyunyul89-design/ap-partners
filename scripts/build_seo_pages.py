@@ -6059,7 +6059,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     sst = brand_stats(seoul)
     scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
     scst = brand_stats(scafe)
-    n_guides = len(GUIDE_ARTICLES)
+    n_guides = len(GUIDE_ARTICLES) + 1  # 정보성 가이드 + AI 질문형 1문1답 FAQ 사전(2026-12-26)
     gg = [L for L in listings if L["region"] == "경기"]
     gst = hub_stats(gg)
     ic = [L for L in listings if L["region"] == "인천"]
@@ -6074,7 +6074,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     description = (
         f"프랜차이즈 양도양수·창업을 준비할 때 필요한 절차, 권리금 회수 기간 계산법, 무권리 매장, "
         f"서울·경기·인천 시세, 브랜드별 회수 기간, 예산별 양도양수, 카페·치킨·주점 업종 비교, 인수 전 체크리스트·매출 교차 검증, 계약·본사승인·특약 체크포인트, "
-        f"익명 실거래 사례를 실사 매장 {total}곳 데이터와 함께 질문·답변으로 정리했습니다. {as_of} 기준."
+        f"익명 실거래 사례, 창업자 자주 묻는 질문(FAQ) {len(franchise_faq_items(listings, as_of))}문항을 실사 매장 {total}곳 데이터와 함께 질문·답변으로 정리했습니다. {as_of} 기준."
     )
     keywords = ",".join([
         "양도양수 가이드", "프랜차이즈 양도양수", "양도양수 절차", "권리금 회수 기간",
@@ -6082,7 +6082,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "인수 전 체크리스트", "매출 교차 검증", "익명 실거래 사례", "프랜차이즈 창업 가이드", "양도양수 계약",
         "경기도 양도양수 시세", "카페 치킨 창업비용 비교", "양도양수 특약", "본사 가맹 승인",
         "인천 양도양수 시세", "브랜드별 회수 기간", "예산별 양도양수",
-        "권리금 협상", "업종별 회수 기간", "업종별 양도양수 시세",
+        "권리금 협상", "업종별 회수 기간", "업종별 양도양수 시세", "프랜차이즈 FAQ", "창업 자주 묻는 질문",
     ])
     faqs = [
         ("양도양수와 신규 창업은 무엇이 다른가요?",
@@ -6151,8 +6151,9 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "budget-transfer-guide": f"5,000만 원 이하 {sum(1 for L in listings if 0 < premium_of(L) <= 5000)}곳 · 예산 구간 6개",
         "premium-negotiation-guide": "권리금 중앙값·중간 50% 구간 · 회수 기간 구간별 시세 · 협상 체크리스트",
         "category-payback-guide": "8개 업종 권리금·회수 기간 · 12개월 이하 비율",
+        FAQ_SLUG: f"창업자 자주 묻는 질문 30문항 · 예산·브랜드·업종·지역·절차 5개 분류",
     }
-    for G in GUIDE_ARTICLES:
+    for G in list(GUIDE_ARTICLES) + [FAQ_GUIDE_ENTRY]:
         cards.append(
             f'<div class="sx-card"><div class="sx-card-body">'
             f'<p class="sx-card-eyebrow">{esc(G["tag"])}</p>'
@@ -8895,6 +8896,683 @@ def build_category_payback_guide(listings: list, groups: dict, brand_links: list
     return html_out
 
 
+# ---------------------------------------------------------------- AI 질문형 1문1답 FAQ 사전 (2026-12-26)
+# 창업자가 AI·검색에 실제로 묻는 질문 30개에 공개 실사 매장(listings.json 공개값) 실측 숫자로
+# 1문 1답으로 답하는 페이지입니다. 모든 숫자는 listings에서 매번 계산하며, 금액은 권리금 기준입니다.
+# 예상 월 순수익은 점주 제시 자료 기준이고 본사 로열티·가맹비·교육비는 반영되지 않았을 수 있습니다.
+FAQ_SLUG = "franchise-faq"
+FAQ_CATEGORIES = [
+    ("budget", "예산"),
+    ("brand", "브랜드"),
+    ("category", "업종"),
+    ("region", "지역"),
+    ("process", "절차"),
+]
+# 가이드 허브(guides/index.html) 카드 한 장 · 사이트맵에 함께 씁니다.
+FAQ_GUIDE_ENTRY = {
+    "slug": FAQ_SLUG,
+    "nav": "AI 질문형 1문1답 FAQ 사전",
+    "tag": "FAQ 사전",
+    "card": "창업자가 AI·검색에 자주 묻는 질문 30개에 공개 실사 매장의 실측 숫자로 1문 1답 정리했습니다. 예산·브랜드·업종·지역·절차 5개 분류로 찾아볼 수 있습니다.",
+}
+
+FAQ_HEAD_EXTRA = """
+<style>
+/* --- AI 질문형 1문1답 FAQ 사전 (2026-12-26) · guides/franchise-faq.html 전용 --- */
+.ffaq-tools {
+  display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--bg, #F7F8FA);
+}
+.ffaq-search { display: grid; gap: 6px; min-width: 0; }
+.ffaq-search-label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+.ffaq-search input {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 11px 13px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--navy);
+  -webkit-appearance: none; appearance: none;
+}
+.ffaq-search input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200, 164, 93, .18); }
+.ffaq-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ffaq-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2); font: inherit; font-size: 12.5px;
+  font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap;
+}
+.ffaq-chip b { font-weight: 700; font-size: 11px; color: var(--muted); }
+.ffaq-chip.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ffaq-chip.is-active b { color: rgba(255, 255, 255, .78); }
+.ffaq-status { font-size: 12px; color: var(--muted); }
+.ffaq-list { display: grid; gap: 12px; margin-top: 14px; }
+.ffaq-card {
+  min-width: 0; padding: 16px 15px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  box-shadow: 0 10px 24px -22px rgba(15, 30, 54, .35); scroll-margin-top: 92px;
+}
+.ffaq-card[hidden] { display: none; }
+.ffaq-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.ffaq-cat {
+  flex: 0 0 auto; display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  letter-spacing: .02em; line-height: 1.5; color: var(--navy); background: #EEF1F6; white-space: nowrap;
+}
+.ffaq-cat--budget { background: #FBF1DC; color: #8A6413; }
+.ffaq-cat--brand { background: #E8EEF8; color: #1E3E72; }
+.ffaq-cat--category { background: #E6F3EE; color: #1E5E49; }
+.ffaq-cat--region { background: #EFEAFB; color: #4B3591; }
+.ffaq-cat--process { background: #FBEAE6; color: #8B3A24; }
+.ffaq-q { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.48; color: var(--navy); letter-spacing: -0.02em; word-break: keep-all; }
+/* .sx-main h2 공통 스타일(38px 여백·밑줄·19.5px)이 질문 제목에 덮이지 않게 */
+.sx-main h2.ffaq-q { margin: 0; padding-bottom: 0; border-bottom: 0; font-size: 15.5px; line-height: 1.48; letter-spacing: -0.02em; }
+.ffaq-a { margin-top: 10px; font-size: 14px; line-height: 1.72; color: var(--ink); word-break: keep-all; }
+.ffaq-facts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 12px 0 0;
+  border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; background: var(--line-soft);
+}
+.ffaq-facts > div { min-width: 0; padding: 9px 11px; background: #FAFBFD; }
+.ffaq-facts dt { font-size: 10.5px; line-height: 1.4; letter-spacing: .01em; color: var(--muted); }
+.ffaq-facts dd { margin: 3px 0 0; font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--navy); word-break: keep-all; overflow-wrap: anywhere; }
+.ffaq-links { margin-top: 11px; font-size: 12.5px; line-height: 1.7; color: var(--muted); word-break: keep-all; }
+.ffaq-links-label { display: inline-block; margin-right: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--gold-deep); }
+.ffaq-links a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(15, 30, 54, .28); }
+.ffaq-links a:hover { color: var(--gold-deep); }
+.ffaq-sep { color: #C3C9D4; }
+.ffaq-empty { margin-top: 14px; padding: 16px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; color: var(--ink-2); text-align: center; }
+@media (min-width: 760px) {
+  .ffaq-tools { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 14px; }
+  .ffaq-chips { grid-column: 1 / -1; }
+  .ffaq-status { grid-column: 1 / -1; }
+  .ffaq-card { padding: 18px 20px 16px; }
+  .ffaq-q, .sx-main h2.ffaq-q { font-size: 16.5px; }
+  .ffaq-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>
+"""
+
+
+def franchise_faq_items(listings: list, as_of: str) -> list[dict]:
+    """AI 질문형 1문1답 FAQ 30문항 — 숫자는 모두 공개 실사 매장(listings)에서 계산합니다."""
+    total = len(listings)
+    ost = hub_stats(listings)
+    rows: list[dict] = []
+
+    def add(cat: str, q: str, a: str, facts: list, links: list) -> None:
+        rows.append({
+            "id": f"faq-{len(rows) + 1:02d}", "cat": cat, "q": q, "a": a,
+            "facts": [(str(k), str(v)) for k, v in facts],
+            "links": [(str(label), str(href)) for label, href in links],
+        })
+
+    def le12_count(items: list) -> int:
+        return sum(
+            1 for L in items
+            if premium_of(L) > 0 and L["profit"]["avg_manwon"] > 0
+            and math.ceil(premium_of(L) / L["profit"]["avg_manwon"]) <= 12
+        )
+
+    def pct(part: int, whole: int) -> int:
+        return round(part / whole * 100) if whole else 0
+
+    def brand_href(brand: str) -> str:
+        return f"../brands/{slug_for(brand)}.html"
+
+    # ---------- 예산 (5) ----------
+    brows = summary_budget_rows(listings)
+    b_under1 = brows[0]
+    under_1eok = sum(1 for L in listings if 0 < premium_of(L) <= 10000)
+    top1_txt = " · ".join(f"{name} {n}곳" for name, n in b_under1["top_brands"][:3])
+    add(
+        "budget",
+        "1억 원 미만으로 창업할 수 있는 프랜차이즈는 무엇이 있나요?",
+        f"{as_of} 기준 공개 실사 매장 {total}곳 중 권리금 1억 원 미만은 {b_under1['n']}곳({b_under1['share']}%)이고, "
+        f"1억 원 이하까지 넓히면 {under_1eok}곳입니다. 대표 브랜드는 {top1_txt}이며 "
+        f"권리금 중앙값은 {fmt_manwon(b_under1['prem_med'])}, 회수 기간은 {b_under1['payback_med']}입니다.",
+        [("권리금 1억 미만", f"{b_under1['n']}곳 ({b_under1['share']}%)"),
+         ("권리금 중앙값", fmt_manwon(b_under1["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(b_under1['profit_med'])}"),
+         ("회수 기간", f"{b_under1['payback_med']} (평균 {b_under1['payback_avg']})")],
+        [(f"{name} 시세", brand_href(name)) for name, _ in b_under1["top_brands"][:2]]
+        + [("예산별 양도양수 가이드", "budget-transfer-guide.html")],
+    )
+
+    mega_items = [L for L in listings if L.get("brand") == "메가커피"]
+    compo_items = [L for L in listings if L.get("brand") == "컴포즈커피"]
+    mega_all, compo_all = brand_stats(mega_items), brand_stats(compo_items)
+    mega2 = brand_stats([L for L in mega_items if premium_of(L) <= 20000])
+    compo2 = brand_stats([L for L in compo_items if premium_of(L) <= 20000])
+    mega_12 = sum(1 for L in mega_items if 10000 <= premium_of(L) < 20000)
+    compo_12 = sum(1 for L in compo_items if 10000 <= premium_of(L) < 20000)
+    m2pb = payback_label(mega2["prem_med"], mega2["profit_med"])
+    c2pb = payback_label(compo2["prem_med"], compo2["profit_med"])
+    add(
+        "budget",
+        "2억 원 예산으로 메가커피와 컴포즈커피 중 어느 쪽을 볼 수 있나요?",
+        f"둘 다 볼 수 있습니다. 권리금 2억 원 이하 공개 매장은 메가커피 {mega2['n']}곳, 컴포즈커피 {compo2['n']}곳입니다. "
+        f"이 구간 중앙값은 메가커피 권리금 {fmt_manwon(mega2['prem_med'])}·회수 기간 {m2pb}, "
+        f"컴포즈커피 {fmt_manwon(compo2['prem_med'])}·{c2pb}로 컴포즈커피가 선택지가 더 많고 권리금 중앙값은 낮습니다. "
+        f"권리금 1억~2억 구간 매장은 컴포즈커피 {compo_12}곳, 메가커피 {mega_12}곳입니다.",
+        [("메가커피 (2억 이하)", f"{mega2['n']}곳 · 중앙값 {fmt_manwon(mega2['prem_med'])} · {m2pb}"),
+         ("컴포즈커피 (2억 이하)", f"{compo2['n']}곳 · 중앙값 {fmt_manwon(compo2['prem_med'])} · {c2pb}"),
+         ("메가커피 전체", f"{mega_all['n']}곳 · 중앙값 {fmt_manwon(mega_all['prem_med'])}"),
+         ("컴포즈커피 전체", f"{compo_all['n']}곳 · 중앙값 {fmt_manwon(compo_all['prem_med'])}")],
+        [("메가커피 시세", brand_href("메가커피")), ("컴포즈커피 시세", brand_href("컴포즈커피")),
+         ("예산별 양도양수 가이드", "budget-transfer-guide.html"), ("신규 창업 vs 양도양수 계산기", "../compare.html")],
+    )
+
+    cafe_items = [L for L in listings if L.get("category") in ("카페", "디저트")]
+    cafe3 = [L for L in cafe_items if premium_of(L) >= 30000]
+    cafe3_st = hub_stats(cafe3)
+    cafe3_le12 = le12_count(cafe3)
+    cafe3_pb = payback_label(cafe3_st["prem_med"], cafe3_st["profit_med"])
+    add(
+        "budget",
+        "3억 원 이상 대형 카페의 회수 기간은 얼마나 되나요?",
+        f"권리금 3억 원 이상 카페·디저트 매장은 {cafe3_st['n']}곳입니다. 권리금 중앙값은 {fmt_manwon(cafe3_st['prem_med'])}, "
+        f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(cafe3_st['profit_med'])}으로 회수 기간은 {cafe3_pb}이고, "
+        f"회수 12개월 이하 매장은 {cafe3_le12}곳({pct(cafe3_le12, cafe3_st['n'])}%)입니다.",
+        [("3억 원 이상 카페·디저트", f"{cafe3_st['n']}곳"),
+         ("권리금 중앙값", fmt_manwon(cafe3_st["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(cafe3_st['profit_med'])}"),
+         ("회수 기간", f"{cafe3_pb} · 12개월 이하 {pct(cafe3_le12, cafe3_st['n'])}%")],
+        [("예산별 양도양수 가이드", "budget-transfer-guide.html"), ("업종별 회수 기간 비교", "category-payback-guide.html"),
+         ("투썸플레이스 시세", brand_href("투썸플레이스"))],
+    )
+
+    nop = [L for L in listings if premium_of(L) == 0]
+    nop_txt = " · ".join(f"{L['brand']} {L['category']}" for L in nop) if nop else "없음"
+    add(
+        "budget",
+        "무권리 매장(권리금 0원)도 실제로 있나요?",
+        f"있습니다. 공개 실사 매장 {total}곳 중 권리금이 0원으로 명시된 무권리 매장은 {len(nop)}곳({nop_txt})입니다. "
+        "무권리여도 시설·집기 상태, 본사 가맹 승계 비용, 점포 사용료·관리비·공과금은 따로 확인해야 합니다.",
+        [("무권리 매장", f"{len(nop)}곳 / 전체 {total}곳"), ("브랜드·업종", nop_txt),
+         ("권리금", "0원 (무권리)"), ("함께 확인할 것", "시설·집기 상태 · 본사 승계 비용 · 점포 사용료")],
+        [("무권리 매장 가이드", "no-premium-guide.html")]
+        + ([(f"{nop[0]['brand']} 시세", brand_href(nop[0]["brand"]))] if nop else []),
+    )
+
+    under5 = [L for L in listings if 0 < premium_of(L) <= 5000]
+    u5st = hub_stats(under5)
+    u5_top = " · ".join(f"{name} {len(v)}곳" for name, v in list(u5st["brands"].items())[:3])
+    u5_pb = payback_label(u5st["prem_med"], u5st["profit_med"])
+    add(
+        "budget",
+        "권리금 5,000만 원 이하 매장은 몇 곳이고 어떤 브랜드인가요?",
+        f"권리금 5,000만 원 이하 매장은 {u5st['n']}곳(전체의 {pct(u5st['n'], total)}%)이고 무권리 {len(nop)}곳은 따로 셉니다. "
+        f"많은 브랜드는 {u5_top}이며, 권리금 중앙값은 {fmt_manwon(u5st['prem_med'])}, 회수 기간은 {u5_pb}입니다.",
+        [("5,000만 원 이하", f"{u5st['n']}곳 ({pct(u5st['n'], total)}%)"),
+         ("권리금 중앙값", fmt_manwon(u5st["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(u5st['profit_med'])}"),
+         ("회수 기간", u5_pb)],
+        [("예산별 양도양수 가이드", "budget-transfer-guide.html")]
+        + [(f"{name} 시세", brand_href(name)) for name, _ in list(u5st["brands"].items())[:2]],
+    )
+
+    # ---------- 브랜드 (11) ----------
+    BRAND_FAQ = [
+        ("메가커피", "메가커피 양도양수는 권리금이 얼마고 회수 기간은 몇 개월인가요?"),
+        ("컴포즈커피", "컴포즈커피 양도양수 권리금과 회수 기간은 얼마인가요?"),
+        ("투썸플레이스", "투썸플레이스 매장을 양도양수로 인수하려면 권리금은 얼마인가요?"),
+        ("이디야커피", "이디야커피 양도양수 권리금은 얼마고 회수 기간은 짧은가요?"),
+        ("빽다방", "빽다방 양도양수 권리금과 예상 수익은 얼마인가요?"),
+        ("본죽", "본죽 양도양수 권리금과 회수 기간은 얼마인가요?"),
+        ("이삭토스트", "이삭토스트 매장 인수 권리금은 얼마인가요?"),
+        ("BHC치킨", "BHC치킨 양도양수 권리금과 회수 기간은 얼마인가요?"),
+        ("교촌치킨", "교촌치킨 양도양수 권리금은 얼마고 회수 기간은 몇 개월인가요?"),
+        ("파리바게뜨", "파리바게뜨 양도양수 권리금과 회수 기간은 얼마인가요?"),
+        ("배스킨라빈스", "배스킨라빈스 양도양수 권리금은 얼마고 회수 기간은 몇 개월인가요?"),
+    ]
+    for brand, q in BRAND_FAQ:
+        b_items = [L for L in listings if L.get("brand") == brand]
+        bst = brand_stats(b_items)
+        if not bst["n"]:
+            continue
+        ble12 = le12_count(b_items)
+        bpb = payback_label(bst["prem_med"], bst["profit_med"])
+        add(
+            "brand", q,
+            f"{as_of} 기준 공개 실사 {brand} 매장은 {bst['n']}곳입니다. 권리금 중앙값은 {fmt_manwon(bst['prem_med'])}, "
+            f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(bst['profit_med'])}으로 회수 기간은 {bpb}입니다.",
+            [("공개 매장", f"{bst['n']}곳"),
+             ("권리금 중앙값", fmt_manwon(bst["prem_med"])),
+             ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(bst['profit_med'])}"),
+             ("회수 기간", f"{bpb} · 12개월 이하 {pct(ble12, bst['n'])}%")],
+            [(f"{brand} 시세·매장 보기", brand_href(brand)), ("브랜드별 권리금·회수 기간 비교", "brand-payback-guide.html")]
+            + ([("신규 창업 vs 양도양수 계산기", "../compare.html")] if brand in ("메가커피", "컴포즈커피", "투썸플레이스", "파리바게뜨") else []),
+        )
+
+    # ---------- 업종 (3) ----------
+    def cat_stats(cats: tuple) -> tuple:
+        c_items = [L for L in listings if L.get("category") in cats]
+        cst = brand_stats(c_items)
+        return c_items, cst, le12_count(c_items)
+
+    _, cafest, cafe_le12 = cat_stats(("카페", "디저트"))
+    _, chickst, chick_le12 = cat_stats(("치킨",))
+    cafe_pb = payback_label(cafest["prem_med"], cafest["profit_med"])
+    chick_pb = payback_label(chickst["prem_med"], chickst["profit_med"])
+    add(
+        "category",
+        "카페와 치킨 중 회수 기간이 짧은 업종은 어디인가요?",
+        f"공개 실사 매장 기준 카페·디저트 {cafest['n']}곳은 권리금 중앙값 {fmt_manwon(cafest['prem_med'])}·회수 기간 {cafe_pb}, "
+        f"치킨 {chickst['n']}곳은 {fmt_manwon(chickst['prem_med'])}·{chick_pb}입니다. 회수 기간은 치킨이 카페·디저트보다 짧습니다.",
+        [("카페·디저트", f"{cafest['n']}곳 · {fmt_manwon(cafest['prem_med'])} · {cafe_pb}"),
+         ("치킨", f"{chickst['n']}곳 · {fmt_manwon(chickst['prem_med'])} · {chick_pb}"),
+         ("예상 월 순수익 중앙값", f"카페·디저트 월 약 {fmt_manwon(cafest['profit_med'])} · 치킨 월 약 {fmt_manwon(chickst['profit_med'])}"),
+         ("회수 12개월 이하", f"카페·디저트 {pct(cafe_le12, cafest['n'])}% · 치킨 {pct(chick_le12, chickst['n'])}%")],
+        [("카페 vs 치킨·주점 업종 비교", "cafe-vs-chicken-guide.html"), ("업종별 회수 기간 비교", "category-payback-guide.html"),
+         ("BHC치킨 시세", brand_href("BHC치킨"))],
+    )
+
+    cat_rows = []
+    for cname, ccats in GUIDE_CATEGORY_ROWS:
+        ci, cs, cle12 = cat_stats(ccats)
+        if not cs["n"]:
+            continue
+        cat_rows.append({"name": cname, "n": cs["n"], "st": cs, "le12": cle12,
+                         "pb": payback_label(cs["prem_med"], cs["profit_med"]),
+                         "months": math.ceil(cs["prem_med"] / cs["profit_med"]) if cs["prem_med"] > 0 and cs["profit_med"] > 0 else 10**6})
+    by_pb = sorted(cat_rows, key=lambda r: (r["months"], -r["n"]))
+    c_short, c_second, c_long = by_pb[0], by_pb[1], by_pb[-1]
+    c_longs = [r for r in cat_rows if r["months"] == c_long["months"]]
+    c_long_txt = "·".join(r["name"] for r in c_longs)
+    c_long_pb = f"각 {c_long['pb']}" if len(c_longs) > 1 else c_long["pb"]
+    add(
+        "category",
+        "업종별로 회수 기간이 가장 짧은 곳과 긴 곳은 어디인가요?",
+        f"업종별 회수 기간(권리금 중앙값 ÷ 예상 월 순수익 중앙값)은 {c_short['name']}이 {c_short['pb']}로 가장 짧고, "
+        f"이어서 {c_second['name']} {c_second['pb']}입니다. 가장 긴 업종은 {c_long_txt}({c_long_pb})입니다.",
+        [("가장 짧은 업종", f"{c_short['name']} {c_short['n']}곳 · {fmt_manwon(c_short['st']['prem_med'])} · {c_short['pb']}"),
+         ("두 번째", f"{c_second['name']} {c_second['n']}곳 · {fmt_manwon(c_second['st']['prem_med'])} · {c_second['pb']}"),
+         ("가장 긴 업종", f"{c_long_txt} {c_long['pb']}"),
+         ("카페·디저트", f"{cafest['n']}곳 · {fmt_manwon(cafest['prem_med'])} · {cafe_pb}")],
+        [("업종별 회수 기간 비교", "category-payback-guide.html"), ("카페 vs 치킨·주점 업종 비교", "cafe-vs-chicken-guide.html"),
+         ("신규 창업 vs 양도양수 계산기", "../compare.html")],
+    )
+
+    ju_items, just, ju_le12 = cat_stats(("주점",))
+    ju_pb = payback_label(just["prem_med"], just["profit_med"])
+    add(
+        "category",
+        "주점(호프·맥주) 양도양수 시세와 회수 기간은 얼마인가요?",
+        f"공개 실사 주점 매장은 {just['n']}곳으로, 권리금 중앙값 {fmt_manwon(just['prem_med'])}·"
+        f"예상 월 순수익 중앙값 월 약 {fmt_manwon(just['profit_med'])}·회수 기간 {ju_pb}입니다. "
+        f"회수 12개월 이하 매장은 {ju_le12}곳({pct(ju_le12, just['n'])}%)입니다.",
+        [("주점 공개 매장", f"{just['n']}곳"), ("권리금 중앙값", fmt_manwon(just["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(just['profit_med'])}"),
+         ("회수 기간", f"{ju_pb} · 12개월 이하 {pct(ju_le12, just['n'])}%")],
+        [("업종별 회수 기간 비교", "category-payback-guide.html"), ("역전할머니맥주 시세", brand_href("역전할머니맥주")),
+         ("카페 vs 치킨·주점 업종 비교", "cafe-vs-chicken-guide.html")],
+    )
+
+    # ---------- 지역 (4) ----------
+    rrows = {r["label"]: r for r in summary_region_rows(listings)}
+    r_sl, r_gy, r_ic = rrows.get("서울"), rrows.get("경기"), rrows.get("인천")
+    r_bs, r_etc = rrows.get("부산"), rrows.get("기타 광역시·지방")
+    cap_n = sum(r["n"] for r in (r_sl, r_gy, r_ic) if r)
+    add(
+        "region",
+        "양도양수 매물이 가장 많은 지역은 어디인가요?",
+        f"{as_of} 기준 공개 실사 매장 {total}곳은 경기 {r_gy['n']}곳({r_gy['share']}%), 서울 {r_sl['n']}곳({r_sl['share']}%), "
+        f"인천 {r_ic['n']}곳({r_ic['share']}%) 순으로 수도권(서울·경기·인천)에 {cap_n}곳({pct(cap_n, total)}%)이 있습니다. "
+        f"부산은 {r_bs['n']}곳, 기타 광역시·지방은 {r_etc['n']}곳입니다.",
+        [("서울·경기·인천", f"{cap_n}곳 ({pct(cap_n, total)}%)"), ("경기", f"{r_gy['n']}곳 ({r_gy['share']}%)"),
+         ("서울", f"{r_sl['n']}곳 ({r_sl['share']}%)"), ("인천", f"{r_ic['n']}곳 ({r_ic['share']}%)"),
+         ("부산·기타 지방", f"부산 {r_bs['n']}곳 · 기타 {r_etc['n']}곳")],
+        [("지역별 보기", "../regions/index.html"), ("서울 양도양수 시세 가이드", "seoul-transfer-guide.html"),
+         ("경기도 양도양수 시세 가이드", "gyeonggi-transfer-guide.html"), ("인천 양도양수 시세 가이드", "incheon-transfer-guide.html")],
+    )
+
+    s_items = [L for L in listings if L.get("region") == "서울"]
+    sst = hub_stats(s_items)
+    s_cafe = sum(1 for L in s_items if L.get("category") in ("카페", "디저트"))
+    s_top_brands = [(name, len(v)) for name, v in list(sst["brands"].items())[:3]]
+    s_pb = payback_label(sst["prem_med"], sst["profit_med"])
+    add(
+        "region",
+        "서울 양도양수 권리금 중앙값은 얼마인가요?",
+        f"서울 공개 실사 매장은 {sst['n']}곳으로 권리금 중앙값 {fmt_manwon(sst['prem_med'])}, "
+        f"예상 월 순수익 중앙값 월 약 {fmt_manwon(sst['profit_med'])}, 회수 기간 {s_pb}입니다. "
+        f"업종은 카페·디저트가 {s_cafe}곳으로 가장 많고, 브랜드는 "
+        + " · ".join(f"{name} {n}곳" for name, n in s_top_brands) + " 순입니다.",
+        [("서울 공개 매장", f"{sst['n']}곳"), ("권리금 중앙값", fmt_manwon(sst["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(sst['profit_med'])}"), ("회수 기간", s_pb)],
+        [("서울 양도양수 시세 가이드", "seoul-transfer-guide.html"), ("서울 지역 허브", "../regions/seoul.html"),
+         (f"{s_top_brands[0][0]} 시세", brand_href(s_top_brands[0][0]))],
+    )
+
+    g_items = [L for L in listings if L.get("region") == "경기"]
+    i_items = [L for L in listings if L.get("region") == "인천"]
+    gst, ist = hub_stats(g_items), hub_stats(i_items)
+    g_pb, i_pb = payback_label(gst["prem_med"], gst["profit_med"]), payback_label(ist["prem_med"], ist["profit_med"])
+    add(
+        "region",
+        "경기도와 인천 양도양수 시세는 어떻게 다른가요?",
+        f"경기 공개 매장 {gst['n']}곳은 권리금 중앙값 {fmt_manwon(gst['prem_med'])}·회수 기간 {g_pb}, "
+        f"인천 {ist['n']}곳은 {fmt_manwon(ist['prem_med'])}·{i_pb}입니다. 권리금 중앙값은 비슷하지만 "
+        f"예상 월 순수익 중앙값이 경기 월 약 {fmt_manwon(gst['profit_med'])}, 인천 월 약 {fmt_manwon(ist['profit_med'])}으로 다릅니다.",
+        [("경기", f"{gst['n']}곳 · {fmt_manwon(gst['prem_med'])} · {g_pb}"),
+         ("인천", f"{ist['n']}곳 · {fmt_manwon(ist['prem_med'])} · {i_pb}"),
+         ("예상 월 순수익 중앙값", f"경기 월 약 {fmt_manwon(gst['profit_med'])} · 인천 월 약 {fmt_manwon(ist['profit_med'])}"),
+         ("권리금 중앙값 차이", f"{fmt_manwon(abs(gst['prem_med'] - ist['prem_med']))}")],
+        [("경기도 양도양수 시세 가이드", "gyeonggi-transfer-guide.html"), ("인천 양도양수 시세 가이드", "incheon-transfer-guide.html"),
+         ("경기 지역 허브", "../regions/gyeonggi.html"), ("인천 지역 허브", "../regions/incheon.html")],
+    )
+
+    local_items = [L for L in listings if L.get("region") not in ("서울", "경기", "인천")]
+    lst = hub_stats(local_items)
+    local_top = [(name, len(v)) for name, v in list(lst["brands"].items())[:3]]
+    local_pb = payback_label(lst["prem_med"], lst["profit_med"])
+    loc_bs = next((rg for rg in region_hub_groups(listings) if rg["region"] == "부산"), None)
+    loc_dg = next((rg for rg in region_hub_groups(listings) if rg["region"] == "대구"), None)
+    add(
+        "region",
+        "지방(대전·충남·부산 등)에도 양도양수 매물이 있나요?",
+        f"서울·경기·인천을 제외한 지방 공개 매장은 {lst['n']}곳입니다. 많은 브랜드는 "
+        + " · ".join(f"{name} {n}곳" for name, n in local_top)
+        + f" 순이며, 지방 전체 권리금 중앙값은 {fmt_manwon(lst['prem_med'])}·회수 기간 {local_pb}입니다. "
+        f"부산은 {len(loc_bs['items']) if loc_bs else 0}곳, 대구는 {len(loc_dg['items']) if loc_dg else 0}곳으로 아직 적습니다.",
+        [("지방 공개 매장", f"{lst['n']}곳"), ("권리금 중앙값", fmt_manwon(lst["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(lst['profit_med'])}"), ("회수 기간", local_pb)],
+        [("지역별 보기", "../regions/index.html"), ("대전 지역 허브", "../regions/daejeon.html"),
+         ("충남 지역 허브", "../regions/chungnam.html"), ("부산 지역 허브", "../regions/busan.html")],
+    )
+
+    # ---------- 절차 (7) ----------
+    ost_pb = payback_label(ost["prem_med"], ost["profit_med"])
+    add(
+        "process",
+        "양도양수와 신규 창업은 무엇이 다른가요?",
+        "신규 창업은 가맹비·교육비·인테리어·장비 등 공정거래위원회 정보공개서의 창업비용을 내고 매출이 0에서 시작합니다. "
+        f"양도양수는 권리금을 내고 기존 매출과 시설·영업 기반을 넘겨받는 거래로, 공개 실사 매장 {total}곳의 권리금 중앙값은 "
+        f"{fmt_manwon(ost['prem_med'])}, 회수 기간은 {ost_pb}입니다.",
+        [("양도양수 (공개 실사 457곳)", f"권리금 중앙값 {fmt_manwon(ost['prem_med'])} · 회수 기간 {ost_pb}"),
+         ("신규 창업", "정보공개서 창업비용 · 매출 0에서 시작"),
+         ("비교 방법", "같은 예산·같은 기준으로 계산기에서 나란히 비교"),
+         ("금액 기준", "양도양수는 권리금만 공개, 점포 사용료·관리비·공과금은 별도")],
+        [("신규 창업 vs 양도양수 계산기", "../compare.html"), ("양도양수 절차 가이드", "transfer-process-guide.html"),
+         ("2026 카페 양도양수 시세 리포트", "../market-report.html")],
+    )
+
+    add(
+        "process",
+        "양도양수 계약 전에 꼭 확인해야 할 것은 무엇인가요?",
+        "계약 전에는 ① 본사 가맹 승계 가능 여부와 양도 조건, ② POS·카드·배달 정산·부가세 신고서로 대조한 최근 12개월 매출 자료, "
+        "③ 시설·집기 명세와 보수 범위, ④ 미납금·정산 기준일, ⑤ 점포 계약 승계 조건을 확인합니다. "
+        "확인한 내용은 말로 끝내지 말고 계약서·특약서에 적어야 합니다.",
+        [("본사 승인", "가맹 승계 가능 여부 · 양도 조건 · 교육 일정"),
+         ("매출 검증", "POS · 카드·배달 정산 · 부가세 신고서 교차 대조"),
+         ("계약서·특약", "계약금 반환 조건 · 미납금 정산 기준일 · 시설 명세"),
+         ("점포 계약", "승계 가능 여부 · 남은 기간 · 관리비")],
+        [("인수 전 체크리스트·교차 검증", "acquisition-checklist-guide.html"),
+         ("계약·본사승인·특약 체크포인트", "contract-caution-guide.html"), ("양도양수 절차 가이드", "transfer-process-guide.html")],
+    )
+
+    add(
+        "process",
+        "본사 가맹비·교육비·로열티는 예상 월 순수익에서 차감해 계산하나요?",
+        f"아니요. 공개 실사 매장 {total}곳의 예상 월 순수익 중앙값은 월 약 {fmt_manwon(ost['profit_med'])}이지만, 이 값은 점주 제시 자료 기준이고 "
+        "본사 로열티·가맹비·교육비처럼 점주 자료에 없는 비용은 이 값에 반영되지 않았을 수 있습니다. 본사 비용은 권리금에도 포함되지 않으므로 "
+        "가맹 승계 시 가맹비·교육비·양도 수수료·시설 보완비를 별도로 확인해야 합니다.",
+        [("예상 월 순수익", "점주 제시 자료 기준 · 본사 로열티·가맹비·교육비 미반영"),
+         ("권리금에 포함되지 않는 비용", "점포 사용료·관리비·공과금 · 본사 로열티·가맹비"),
+         ("확인할 자료", "가맹사업 정보공개서 · 가맹계약서의 양도·승계 조건"),
+         ("별도로 더할 비용", "가맹비 · 교육비 · 양도 수수료 · 시설 보완비")],
+        [("계약·본사승인·특약 체크포인트", "contract-caution-guide.html"),
+         ("양도양수 절차 가이드", "transfer-process-guide.html"), ("인수 전 체크리스트·교차 검증", "acquisition-checklist-guide.html")],
+    )
+
+    nz_prems = [premium_of(L) for L in listings if premium_of(L) > 0]
+    nz_med = median_int(nz_prems)
+    nz_lo = percentile_int(nz_prems, 0.25)
+    nz_hi = percentile_int(nz_prems, 0.75)
+    long25 = sum(
+        1 for L in listings
+        if premium_of(L) > 0 and L["profit"]["avg_manwon"] > 0
+        and math.ceil(premium_of(L) / L["profit"]["avg_manwon"]) >= 25
+    )
+    add(
+        "process",
+        "권리금은 어떻게 정해지고 얼마까지 협상할 수 있나요?",
+        f"권리금은 같은 브랜드·같은 권역의 공개 시세, 회수 기간, 최근 매출·시설 자료를 근거로 협의합니다. "
+        f"권리금이 있는 공개 매장 {len(nz_prems)}곳의 중앙값은 {fmt_manwon(nz_med)}, 중간 50% 구간은 "
+        f"{fmt_manwon(nz_lo)} ~ {fmt_manwon(nz_hi)}이며, 회수 25개월 이상 매장은 {long25}곳({pct(long25, total)}%)입니다.",
+        [("권리금 있는 매장", f"{len(nz_prems)}곳"), ("중앙값", fmt_manwon(nz_med)),
+         ("중간 50% 구간", f"{fmt_manwon(nz_lo)} ~ {fmt_manwon(nz_hi)}"),
+         ("회수 25개월 이상", f"{long25}곳 ({pct(long25, total)}%)")],
+        [("권리금 협상 가이드", "premium-negotiation-guide.html"), ("계약·본사승인·특약 체크포인트", "contract-caution-guide.html"),
+         ("업종별 회수 기간 비교", "category-payback-guide.html")],
+    )
+
+    add(
+        "process",
+        "점주가 말한 매출은 어떻게 검증하나요? POS·카드·배달 자료는 어떻게 대조하나요?",
+        "POS 매출, 카드·배달 정산 내역, 부가세 신고서를 같은 기간으로 맞춰 서로 대조합니다. "
+        "배달 정산 금액은 수수료가 빠진 금액이라 그대로 더하면 매출이 부풀려질 수 있고, 한 달치가 아니라 최소 최근 12개월의 월별 흐름을 봐야 합니다.",
+        [("대조 자료", "POS 매출 · 카드·배달 정산 · 부가세 신고서"),
+         ("확인 기간", "최소 최근 12개월 월별 흐름"),
+         ("배달 정산", "수수료가 빠진 금액 · 주문 매출과 구분해서 합산"),
+         ("예상 월 순수익", "점주 제시 자료 기준 · 매출과 비용 범위 확인 필요")],
+        [("인수 전 체크리스트·교차 검증", "acquisition-checklist-guide.html"), ("익명 실거래 사례", "verified-cases-guide.html"),
+         ("권리금 회수 기간 계산법", "payback-guide.html")],
+    )
+
+    add(
+        "process",
+        "정확한 매장 위치와 상세 정보는 왜 공개하지 않나요?",
+        f"지점명·상세 위치·항목별 지출은 점주 보호를 위해 공개하지 않습니다. 공개 실사 매장 {total}곳 모두 권리금과 업종·지역(시·구)·매장 규모까지만 싣고, "
+        "점포 사용료·관리비·공과금과 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내합니다.",
+        [("공개", "권리금 · 업종 · 지역(시·구) · 매장 규모 · 예상 월 순수익"),
+         ("비공개", "지점명 · 상세 위치 · 항목별 지출"),
+         ("안내 방법", "내역서 요청(연락처·동의) 후 상세 내역 확인"),
+         ("상담", f"전화 {PHONE} · 카카오톡 {KAKAO}")],
+        [("양도양수 절차 가이드", "transfer-process-guide.html"), ("점포 둘러보기", "../index.html#listings")],
+    )
+
+    ban_auto = [L for L in listings if "반오토" in " ".join(L.get("points", []) + L.get("keywords", []) + [L.get("area_note", "")])]
+    ba_st = hub_stats(ban_auto)
+    ba_cafe = sum(1 for L in ban_auto if L.get("category") == "카페")
+    ba_le12 = le12_count(ban_auto)
+    ba_pb = payback_label(ba_st["prem_med"], ba_st["profit_med"])
+    add(
+        "process",
+        "초보가 반오토 매장과 점주 직접 근무 매장 중 어느 쪽을 골라야 하나요?",
+        f"공개 매장 중 점주가 일부 시간만 참여하는 '반오토'로 소개된 매장은 {ba_st['n']}곳(카페 {ba_cafe}곳)으로, "
+        f"권리금 중앙값 {fmt_manwon(ba_st['prem_med'])}·예상 월 순수익 중앙값 월 약 {fmt_manwon(ba_st['profit_med'])}·"
+        f"회수 기간 {ba_pb}입니다. 점주 직접 근무 매장과 비교할 때는 점주가 서는 시간만큼을 직원 인건비로 바꿔 계산해 "
+        "같은 기준으로 순수익을 비교해야 합니다.",
+        [("반오토 공개 매장", f"{ba_st['n']}곳 (카페 {ba_cafe}곳)"), ("권리금 중앙값", fmt_manwon(ba_st["prem_med"])),
+         ("예상 월 순수익 중앙값", f"월 약 {fmt_manwon(ba_st['profit_med'])}"),
+         ("회수 기간", f"{ba_pb} · 12개월 이하 {ba_le12}곳")],
+        [("권리금 회수 기간 계산법", "payback-guide.html"), ("인수 전 체크리스트·교차 검증", "acquisition-checklist-guide.html"),
+         ("업종별 회수 기간 비교", "category-payback-guide.html")],
+    )
+
+    return rows
+
+
+def franchise_faq_faqs(items: list) -> list:
+    """FAQPage 구조화 데이터용 (질문, 답) 목록 — 첫 줄 정답 + 핵심 수치를 한 문단으로 합칩니다."""
+    out = []
+    for it in items:
+        nums = " · ".join(f"{k}: {v}" for k, v in it["facts"])
+        out.append((it["q"], f"{it['a']} 핵심 수치 — {nums}."))
+    return out
+
+
+def _faq_search_blob(it: dict) -> str:
+    parts = [it["q"], it["a"]] + [f"{k} {v}" for k, v in it["facts"]] + [label for label, _ in it["links"]]
+    return re.sub(r"\s+", " ", " ".join(parts)).strip().lower()
+
+
+def build_franchise_faq_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """AI 질문형 1문1답 FAQ 사전 — 창업자 질문 30문항 + 실측 수치 + FAQPage 구조화 데이터 (2026-12-26 신설)."""
+    slug = FAQ_SLUG
+    items = franchise_faq_items(listings, as_of)
+    cat_label = dict(FAQ_CATEGORIES)
+    cat_counts = {key: sum(1 for it in items if it["cat"] == key) for key, _ in FAQ_CATEGORIES}
+    faqs = franchise_faq_faqs(items)
+    ost = hub_stats(listings)
+    ost_pb = payback_label(ost["prem_med"], ost["profit_med"])
+    brows = summary_budget_rows(listings)
+    b_under1 = brows[0]
+    mega_st = brand_stats([L for L in listings if L.get("brand") == "메가커피"])
+    compo_st = brand_stats([L for L in listings if L.get("brand") == "컴포즈커피"])
+    twosome_st = brand_stats([L for L in listings if L.get("brand") == "투썸플레이스"])
+    ediya_st = brand_stats([L for L in listings if L.get("brand") == "이디야커피"])
+    n_cat = len(FAQ_CATEGORIES)
+
+    title = "프랜차이즈 양도양수 FAQ 30문항 — 1억 미만 창업·메가커피 권리금·회수 기간 실측 답변 | 에이피파트너"
+    description = (
+        f"프랜차이즈 양도양수 창업자가 자주 묻는 질문 {len(items)}개에 공개 실사 매장 {total}곳의 실측값으로 1문 1답 답했습니다. "
+        f"권리금 1억 원 미만 {b_under1['n']}곳, 전체 권리금 중앙값 {fmt_manwon(ost['prem_med'])}·회수 기간 {ost_pb}, "
+        f"메가커피 {fmt_manwon(mega_st['prem_med'])}·{payback_label(mega_st['prem_med'], mega_st['profit_med'])}, "
+        f"컴포즈커피 {fmt_manwon(compo_st['prem_med'])}·{payback_label(compo_st['prem_med'], compo_st['profit_med'])} "
+        f"({as_of} 기준)."
+    )
+    keywords = ", ".join([
+        "프랜차이즈 양도양수 FAQ", "창업 자주 묻는 질문", "권리금 얼마", "1억 창업", "1억 미만 프랜차이즈",
+        "메가커피 권리금", "컴포즈커피 권리금", "투썸플레이스 권리금", "이디야커피 권리금", "빽다방 권리금",
+        "본죽 권리금", "이삭토스트 창업", "BHC치킨 양도양수", "교촌치킨 양도양수", "파리바게뜨 권리금",
+        "배스킨라빈스 권리금", "카페 창업 비용", "치킨 창업", "양도양수 절차", "회수 기간", "예상 월 순수익",
+        "본사 가맹비", "무권리 매장", "반오토 카페", "신규 창업 비교",
+    ])
+
+    qa_html = guide_quick_answer([
+        f"공개 실사 매장 <b>{total}곳</b>의 권리금 중앙값은 <b>{esc(fmt_manwon(ost['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
+        f"<b>월 약 {esc(fmt_manwon(ost['profit_med']))}</b>으로 회수 기간은 <b>{esc(ost_pb)}</b>입니다 ({esc(as_of)} 기준).",
+        f"권리금 <b>1억 원 미만 {b_under1['n']}곳</b> · 1억~2억 {brows[1]['n']}곳 · 2억~3억 {brows[2]['n']}곳 · 3억 이상 {brows[3]['n']}곳이며, "
+        f"회수 기간은 1억 미만 <b>{esc(b_under1['payback_med'])}</b> → 3억 이상 <b>{esc(brows[3]['payback_med'])}</b>입니다.",
+        f"브랜드별 권리금 중앙값은 메가커피 <b>{esc(fmt_manwon(mega_st['prem_med']))}</b>, 컴포즈커피 "
+        f"<b>{esc(fmt_manwon(compo_st['prem_med']))}</b>, 투썸플레이스 <b>{esc(fmt_manwon(twosome_st['prem_med']))}</b>, "
+        f"이디야커피 <b>{esc(fmt_manwon(ediya_st['prem_med']))}</b>입니다.",
+        f"창업자가 자주 묻는 질문 <b>{len(items)}문항</b>을 예산·브랜드·업종·지역·절차 {n_cat}개 분류로 나눠 1문 1답으로 정리했습니다.",
+    ])
+
+    chip_btns = [
+        f'<button type="button" class="ffaq-chip is-active" data-cat="all" aria-pressed="true">전체 <b>{len(items)}</b></button>'
+    ]
+    for key, label in FAQ_CATEGORIES:
+        chip_btns.append(
+            f'<button type="button" class="ffaq-chip" data-cat="{esc(key)}" aria-pressed="false">{esc(label)} <b>{cat_counts[key]}</b></button>'
+        )
+
+    cards = []
+    for it in items:
+        facts_html = "".join(
+            f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in it["facts"]
+        )
+        links_html = '<span class="ffaq-sep"> · </span>'.join(
+            f'<a href="{esc(href)}">{esc(label)}</a>' for label, href in it["links"]
+        )
+        cards.append(
+            f'<article class="ffaq-card" id="{esc(it["id"])}" data-cat="{esc(it["cat"])}" data-search="{esc(_faq_search_blob(it))}">'
+            f'<div class="ffaq-head"><span class="ffaq-cat ffaq-cat--{esc(it["cat"])}">{esc(cat_label[it["cat"]])}</span>'
+            f'<h2 class="ffaq-q">{esc(it["q"])}</h2></div>'
+            f'<p class="ffaq-a">{esc(it["a"])}</p>'
+            f'<dl class="ffaq-facts">{facts_html}</dl>'
+            f'<p class="ffaq-links"><span class="ffaq-links-label">관련</span>{links_html}</p>'
+            f"</article>"
+        )
+    cards_html = "".join(cards)
+
+    guide_chips = guide_nav_chips(None) + (
+        f'<span class="sx-chip" aria-current="page">{esc(FAQ_GUIDE_ENTRY["nav"])}</span>'
+    )
+
+    html_out = page_head(title, description, keywords, guide_canonical(slug),
+                         guide_ld_base(slug, FAQ_GUIDE_ENTRY["nav"], description, as_of, faqs),
+                         rss_link=False, extra_head=FAQ_HEAD_EXTRA)
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), (FAQ_GUIDE_ENTRY["nav"], None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>FAQ · 1문 1답</p>
+      <h1>프랜차이즈 양도양수 FAQ 30문항<br /><em>{esc(as_of)} 기준 · 공개 실사 매장 {total}곳 실측 답변</em></h1>
+      <p class="sx-lead">"1억 원으로 창업하려면 권리금은 얼마까지?", "메가커피 권리금은?", "계약 전에 무엇을 확인하나?"처럼
+        창업자가 AI·검색에 실제로 묻는 질문 {len(items)}개에 공개 실사 매장 {total}곳의 권리금·예상 월 순수익·회수 기간 실측값으로
+        한 문장씩 바로 답했습니다. 검색어나 분류 칩으로 필요한 답만 빠르게 찾아보세요.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>FAQ {len(items)}문항</span>
+        <span>분류 {n_cat}개 · 예산·브랜드·업종·지역·절차</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+        <span>공개 실사 매장 {total}곳</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>FAQ 문항</span><b>{len(items)}문항</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(ost['prem_med']))}</b></div>
+        <div class="sx-fact"><span>회수 기간</span><b>{esc(ost_pb)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>질문 {len(items)}문항 찾아보기</h2>
+      <div class="ffaq-tools">
+        <label class="ffaq-search" for="ffaqQuery">
+          <span class="ffaq-search-label">질문 검색</span>
+          <input id="ffaqQuery" type="search" placeholder="예: 1억, 메가커피, 회수 기간, 계약" autocomplete="off" inputmode="search" />
+        </label>
+        <div class="ffaq-chips" role="group" aria-label="질문 분류">
+          {''.join(chip_btns)}
+        </div>
+        <p class="ffaq-status" id="ffaqStatus" role="status" aria-live="polite">전체 {len(items)}문항</p>
+      </div>
+      <div class="ffaq-list" id="ffaqList">{cards_html}</div>
+      <p class="ffaq-empty" id="ffaqEmpty" hidden>검색 결과가 없습니다. 다른 검색어나 분류를 골라 보세요.</p>
+      {guide_asof_line(as_of)}
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_chips}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../compare.html">신규 창업 vs 양도양수 계산기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a> · <a href="../brands/index.html">브랜드별 보기 →</a></p>
+    </div>
+    {guide_side_card('양도양수 FAQ 상담')}
+  </div>
+</main>
+<script>
+(function () {{
+  var list = document.getElementById('ffaqList');
+  if (!list) return;
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.ffaq-card'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.ffaq-chip'));
+  var input = document.getElementById('ffaqQuery');
+  var status = document.getElementById('ffaqStatus');
+  var empty = document.getElementById('ffaqEmpty');
+  var total = cards.length;
+  var cat = 'all';
+  function norm(s) {{ return String(s || '').toLowerCase().replace(/\\s+/g, ' '); }}
+  function apply() {{
+    var q = input ? norm(input.value).trim() : '';
+    var shown = 0;
+    cards.forEach(function (card) {{
+      var okCat = cat === 'all' || card.getAttribute('data-cat') === cat;
+      var okQ = !q || norm(card.getAttribute('data-search')).indexOf(q) !== -1;
+      var ok = okCat && okQ;
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    }});
+    if (status) status.textContent = (cat === 'all' && !q ? '전체 ' : '') + shown + '문항' + ((q || cat !== 'all') ? ' 표시 (전체 ' + total + ')' : '');
+    if (empty) empty.hidden = shown !== 0;
+  }}
+  chips.forEach(function (btn) {{
+    btn.addEventListener('click', function () {{
+      cat = btn.getAttribute('data-cat') || 'all';
+      chips.forEach(function (x) {{
+        var on = x === btn;
+        x.classList.toggle('is-active', on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }});
+      apply();
+    }});
+  }});
+  if (input) input.addEventListener('input', apply);
+  apply();
+}})();
+</script>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
 def build_brand_index(brand_links: list, groups: dict) -> str:
     guide_links = [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
     sold_out = SOLD_OUT_BRANDS
@@ -10099,6 +10777,7 @@ def sitemap_url_sets(groups: dict, rgs: list, areas: list | None = None) -> dict
             f"{BASE_URL}/regions/index.html", f"{BASE_URL}/guides/index.html"]
     for G in GUIDE_ARTICLES:
         hubs.append(f"{BASE_URL}/guides/{G['slug']}.html")
+    hubs.append(f"{BASE_URL}/guides/{FAQ_SLUG}.html")
     for rg in rgs:
         hubs.append(f"{BASE_URL}/regions/{rg['slug']}.html")
         for du in rg["units"]:
@@ -11144,7 +11823,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
     ]
 
     out += [
-        f"## 정보성 양도양수 가이드 {len(GUIDE_ARTICLES)}편 ({updated_at} 기준)",
+        f"## 정보성 양도양수 가이드 {len(GUIDE_ARTICLES) + 1}편 ({updated_at} 기준)",
         "",
         "허위 매물 없이 양도양수 절차·회수 기간·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·본사승인·특약·익명 실거래 사례를 질문·답변(Q&A)으로 정리한 정보성 페이지입니다. "
         "모든 수치는 공개 실사 매장 데이터에서만 계산했습니다.",
@@ -11164,6 +11843,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [예산별 양도양수 가이드]({BASE_URL}/guides/budget-transfer-guide.html) — 5,000만 원·1억 원·2억 원·3억 원 예산 구간별 매장 수·권리금·회수 기간",
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html) — 권리금 중앙값·중간 50% 구간, 회수 기간 구간별 시세, 브랜드별 범위, 협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html) — 카페·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종 권리금·회수 기간·12개월 이하 비율",
+        f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html) — 창업자 자주 묻는 질문 30문항(예산 5·브랜드 11·업종 3·지역 4·절차 7), 첫 줄 정답 + 실측 수치 + FAQPage 구조화 데이터",
         "",
     ]
 
@@ -11172,7 +11852,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         "",
         f"- [홈]({BASE_URL}/): 점포 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례 {len(GUIDE_ARTICLES)}편",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ {len(GUIDE_ARTICLES) + 1}편",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -11363,7 +12043,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [홈]({BASE_URL}/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수",
         f"- [2026 카페 양도양수 시세 리포트]({BASE_URL}/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6",
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
-        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례 {len(GUIDE_ARTICLES)}편 (질문·답변, {updated_at} 기준)",
+        f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ {len(GUIDE_ARTICLES) + 1}편 (질문·답변, {updated_at} 기준)",
         f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내",
         f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
         f"- [경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html): 경기 시·군별·브랜드별 권리금 중앙값·회수 기간",
@@ -11374,6 +12054,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [예산별 양도양수 가이드]({BASE_URL}/guides/budget-transfer-guide.html): 예산 구간별 매장 수·권리금·회수 기간",
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율",
+        f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -11538,6 +12219,9 @@ def main() -> int:
     outputs[GUIDES_DIR / "premium-negotiation-guide.html"] = build_premium_negotiation_guide(
         listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "category-payback-guide.html"] = build_category_payback_guide(
+        listings, groups, brand_links, page_as_of, len(listings))
+    # AI 질문형 1문1답 FAQ 사전 — 창업자 질문 30문항 + FAQPage 구조화 데이터 (2026-12-26 신설).
+    outputs[GUIDES_DIR / f"{FAQ_SLUG}.html"] = build_franchise_faq_guide(
         listings, groups, brand_links, page_as_of, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
