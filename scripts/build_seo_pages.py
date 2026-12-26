@@ -9398,7 +9398,7 @@ def franchise_faq_faqs(items: list) -> list:
 
 def _faq_search_blob(it: dict) -> str:
     parts = [it["q"], it["a"]] + [f"{k} {v}" for k, v in it["facts"]] + [label for label, _ in it["links"]]
-    return re.sub(r"\s+", " ", " ".join(parts)).strip().lower()
+    return re.sub(r"\s+", " ", " ".join(parts)).strip()  # 대소문자 정규화는 페이지 검색 스크립트(norm)가 합니다 — 날짜 자리표시자(@@AS_OF_DATE@@)가 그대로 치환되도록 원문 유지
 
 
 def build_franchise_faq_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
