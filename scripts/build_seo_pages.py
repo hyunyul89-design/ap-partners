@@ -27,6 +27,7 @@ import argparse
 import copy
 import html
 import json
+import hashlib
 import math
 import re
 import statistics
@@ -9726,7 +9727,15 @@ def sitemap_urls(groups: dict, rgs: list, areas: list | None = None) -> list:
 #      허브(브랜드·지역·지역+브랜드·색인) 페이지는 담고 있는 점포 중 가장 최근 등록일보다 앞서지 않게 합니다.
 #   → sitemap.xml lastmod 과 rss.xml pubDate 가 페이지마다 실제 날짜로 남고, 새로 올린 매물만 '오늘'이 됩니다.
 DATE_LEDGER_FILE = Path(__file__).resolve().parent / "page-dates.json"
+# 2026-12-26 — 페이지를 먼저 이 자리표시자로 만들고, '실질 내용 해시'가 바뀐 페이지만 실행일로,
+#   안 바뀐 페이지는 page-dates.json 원장에 남은 날짜로 바꿔 씁니다. 그래서 PAGE_UPDATED 를
+#   올려도 실제 내용이 그대로인 페이지의 dateModified·기준일·sitemap lastmod 는 움직이지 않습니다.
+AS_OF_PLACEHOLDER = "@@AS_OF_DATE@@"
 AS_OF_PATTERNS = [
+    (re.compile(r"@@AS_OF_DATE@@"), "{{DATE}}"),
+    # 날짜 문자열 자체는 실질 내용이 아니므로 서명에서 가립니다.
+    # (dateModified·기준일·목록 갱신일·'YYYY-MM-DD 기준' 등 어떤 날짜 표현이든 한 형태로)
+    (re.compile(r"\d{4}-\d{2}-\d{2}"), "{{DATE}}"),
     (re.compile(r"(목록 갱신일\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
     (re.compile(r"(기준일\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
     (re.compile(r"(최종 갱신:\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
@@ -9757,24 +9766,39 @@ def content_signature(body: str) -> str:
     return text
 
 
-def load_page_date_ledger() -> dict:
-    """scripts/page-dates.json — 페이지별 마지막 내용 변경일."""
+def _load_date_ledger_doc() -> dict:
     try:
         data = json.loads(DATE_LEDGER_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    pages = data.get("pages") if isinstance(data, dict) else None
+    return data if isinstance(data, dict) else {}
+
+
+def load_page_date_ledger() -> dict:
+    """scripts/page-dates.json — 페이지별 마지막 내용 변경일."""
+    pages = _load_date_ledger_doc().get("pages")
     if not isinstance(pages, dict):
         return {}
     return {str(k): str(v) for k, v in pages.items()}
 
 
-def save_page_date_ledger(pages: dict) -> None:
+def load_page_hash_ledger() -> dict:
+    """scripts/page-dates.json 의 hashes — 페이지별 '날짜를 뺀 실질 내용' 서명(SHA-1)."""
+    hashes = _load_date_ledger_doc().get("hashes")
+    if not isinstance(hashes, dict):
+        return {}
+    return {str(k): str(v) for k, v in hashes.items()}
+
+
+def save_page_date_ledger(pages: dict, hashes: dict | None = None) -> None:
     payload = {
-        "_note": ("페이지별 마지막 내용 변경일(YYYY-MM-DD). build_seo_pages.py 가 자동으로 갱신합니다. "
-                  "직접 고치지 마세요 — sitemap.xml lastmod·rss.xml pubDate 의 근거가 됩니다."),
+        "_note": ("페이지별 마지막 내용 변경일(YYYY-MM-DD)과 날짜를 뺀 내용 해시(SHA-1). "
+                  "build_seo_pages.py 가 자동으로 갱신합니다. "
+                  "직접 고치지 마세요 — sitemap.xml lastmod·rss.xml pubDate·dateModified 의 근거가 됩니다."),
         "pages": {key: pages[key] for key in sorted(pages)},
     }
+    if hashes is not None:
+        payload["hashes"] = {key: hashes[key] for key in sorted(hashes)}
     DATE_LEDGER_FILE.write_text(
         json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -10809,109 +10833,126 @@ def main() -> int:
 
     missing = [b for b in groups if b not in BRAND_SLUGS]
     outputs = {}
+    # 페이지 본문에는 날짜 자리표시자를 넣어 먼저 만들고, 아래 '날짜 결정' 단계에서 페이지별 날짜로
+    # 바꿔 씁니다(실질 내용이 바뀐 페이지만 오늘 날짜).
+    page_as_of = AS_OF_PLACEHOLDER
 
     for brand, items in groups.items():
         outputs[BRANDS_DIR / f"{slug_for(brand)}.html"] = build_brand_page(
-            brand, items, store_links, pairs, today, len(listings),
+            brand, items, store_links, pairs, page_as_of, len(listings),
             area_by_brand.get(brand, []))
     for B in GUIDE_BRANDS:
         outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_guide_page(
-            B, store_links, GUIDE_BRANDS, today, len(listings))
+            B, store_links, GUIDE_BRANDS, page_as_of, len(listings))
     outputs[BRANDS_DIR / "index.html"] = build_brand_index(brand_links, groups)
     for a, b in pairs:
         outputs[BRANDS_DIR / f"{compare_slug(a, b)}.html"] = build_compare_page(
-            a, groups[a], b, groups[b], store_links, today, pairs)
+            a, groups[a], b, groups[b], store_links, page_as_of, pairs)
     outputs[STORES_DIR / "index.html"] = build_store_index(groups, brand_links)
     for items in groups.values():
         for L in items:
             outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_store_page(
-                L, brand_links, items, today)
+                L, brand_links, items, page_as_of)
     # 거래완료 매물 — 정적 페이지를 지우지 않고 '거래완료 안내 + 대체 매물' 페이지로 만듭니다.
     for L in closed_listings:
         outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_closed_store_page(
-            L, closed_reco(listings, L), brand_links, today, len(listings))
+            L, closed_reco(listings, L), brand_links, page_as_of, len(listings))
     # 진행 중인 매장이 0곳이 된 브랜드 — 옛 매물이 남은 빈 페이지 대신 안내 페이지로 다시 쑤니다.
     for B in SOLD_OUT_BRANDS:
         outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_sold_out_brand_page(
-            B, listings, store_links, today, len(listings))
+            B, listings, store_links, page_as_of, len(listings))
 
     # 무료 도구 — 신규 창업 vs 양도양수 비교 계산기(사이트 루트).
-    outputs[COMPARE_FILE] = build_compare_tool_page(listings, groups, today, len(listings), store_links)
+    outputs[COMPARE_FILE] = build_compare_tool_page(listings, groups, page_as_of, len(listings), store_links)
     # 2026 카페 양도양수 시세 리포트 — 공개 실사 매물 + 공정위 정보공개서 집계(사이트 루트).
     outputs[MARKET_REPORT_FILE] = build_market_report_page(
-        groups, rgs, today, updated_at or today, len(listings))
+        groups, rgs, page_as_of, updated_at or today, len(listings))
     # 정보성 양도양수 가이드 — 허브 + 9편(12-21 신설 6편 + 12-22 경기 시세·카페 vs 치킨·주점·계약·특약 3편). 허위 매물 없이 Q&A·확인 기준일로 구성.
     outputs[GUIDES_DIR / "index.html"] = build_guides_index(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "transfer-process-guide.html"] = build_transfer_process_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "payback-guide.html"] = build_payback_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "no-premium-guide.html"] = build_no_premium_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "seoul-transfer-guide.html"] = build_seoul_transfer_guide(
-        listings, groups, rgs, brand_links, today, len(listings))
+        listings, groups, rgs, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "acquisition-checklist-guide.html"] = build_acquisition_checklist_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "verified-cases-guide.html"] = build_verified_cases_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "gyeonggi-transfer-guide.html"] = build_gyeonggi_transfer_guide(
-        listings, groups, rgs, brand_links, today, len(listings))
+        listings, groups, rgs, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "cafe-vs-chicken-guide.html"] = build_cafe_vs_chicken_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "contract-caution-guide.html"] = build_contract_caution_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "incheon-transfer-guide.html"] = build_incheon_transfer_guide(
-        listings, groups, rgs, brand_links, today, len(listings))
+        listings, groups, rgs, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "brand-payback-guide.html"] = build_brand_payback_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "budget-transfer-guide.html"] = build_budget_transfer_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "premium-negotiation-guide.html"] = build_premium_negotiation_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
     outputs[GUIDES_DIR / "category-payback-guide.html"] = build_category_payback_guide(
-        listings, groups, brand_links, today, len(listings))
+        listings, groups, brand_links, page_as_of, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(
-        rgs, brand_links, today, len(listings), areas)
+        rgs, brand_links, page_as_of, len(listings), areas)
     for rg in rgs:
         outputs[REGIONS_DIR / f"{rg['slug']}.html"] = build_region_page(
-            rg, rgs, brand_links, today, len(listings), area_by_region.get(rg["region"], []))
+            rg, rgs, brand_links, page_as_of, len(listings), area_by_region.get(rg["region"], []))
         for du in rg["units"]:
             if du["unit"] == rg["region"]:
                 continue
             outputs[REGIONS_DIR / f"{du['slug']}.html"] = build_district_page(
-                rg, du, rgs, brand_links, today, len(listings),
+                rg, du, rgs, brand_links, page_as_of, len(listings),
                 area_by_unit.get((rg["region"], du["unit"]), []))
 
     # 지역+브랜드 전용 페이지 — 공개 점포 2곳 이상 조합만.
     outputs[AREAS_DIR / "index.html"] = build_area_index(
-        areas, brand_links, rgs, today, len(listings))
+        areas, brand_links, rgs, page_as_of, len(listings))
     for a in areas:
         # 공개 점포 0~1곳인 얇은 지역+브랜드 페이지는 noindex — 색인 품질을 깎지 않게(2026-12-17).
         area_robots = "index,follow" if len(a["items"]) >= AREA_MIN_STORES else "noindex,follow"
         outputs[AREAS_DIR / f"{a['slug']}.html"] = build_area_page(
-            a, areas, rgs, brand_links, today, len(listings), robots=area_robots)
+            a, areas, rgs, brand_links, page_as_of, len(listings), robots=area_robots)
 
-    # sitemap lastmod: 배포된 페이지와 새로 만든 본문을 '전역 토큰을 가린 상태'로 비교해,
+    # sitemap lastmod·dateModified: 페이지 본문을 '날짜 문자열과 전역 토큰을 가린 실질 내용 서명'으로 비교해,
     # 그 페이지의 실제 내용이 달라졌을 때만 실행일로 올리고, 아니면 page-dates.json 원장에 남은 날짜를 유지합니다.
+    # 서명(SHA-1)은 같은 원장(hashes)에 저장해 두어, PAGE_UPDATED 를 올려도 내용이 그대로인 페이지의
+    # dateModified·기준일·sitemap lastmod 가 움직이지 않습니다(2026-12-26).
     existing_lastmods = load_sitemap_lastmods()
     run_date = date.today().isoformat()
     ledger = load_page_date_ledger()
     ledger_before = dict(ledger)
+    page_hashes = load_page_hash_ledger()
+    page_hashes_before = dict(page_hashes)
     lastmod_by_url = {}
+    rel_by_path: dict[Path, str] = {}
+    url_by_rel: dict[str, str] = {}
     page_dirs = {BRANDS_DIR, STORES_DIR, REGIONS_DIR, AREAS_DIR, GUIDES_DIR}
     page_rels = [path.relative_to(SITE_DIR).as_posix() for path in outputs
                  if path.parent in page_dirs]
     added_dates = git_first_added_map(page_rels)
 
-    def page_is_unchanged(path: Path, body: str) -> bool:
+    def page_hash(body: str) -> str:
+        """날짜 문자열을 뺀 실질 본문의 SHA-1 — 이 값이 같으면 내용은 바뀌지 않은 것입니다."""
+        return hashlib.sha1(content_signature(public_wording(body)).encode("utf-8")).hexdigest()
+
+    def page_is_unchanged(path: Path, body: str, sig: str) -> bool:
+        """실질 내용이 그대로인지 — 원장의 내용 해시를 먼저 보고, 해시가 없으면 배포된 파일과 대조."""
+        rel = path.relative_to(SITE_DIR).as_posix()
+        if page_hashes.get(rel) == sig:
+            return True
         if not path.exists():
             return False
         return content_signature(path.read_text(encoding="utf-8")) == content_signature(public_wording(body))
 
-    def resolve_date(rel: str, url: str, unchanged: bool, floor: str = "") -> str:
+    def resolve_date(rel: str, url: str, unchanged: bool, floor: str = "", sig: str = "") -> str:
         if not unchanged:
             value = run_date
         else:
@@ -10921,6 +10962,8 @@ def main() -> int:
             value = max(known) if known else (existing_lastmods.get(url, "") or today)
         if ledger.get(rel) != value:
             ledger[rel] = value
+        if sig and page_hashes.get(rel) != sig:
+            page_hashes[rel] = sig
         return value
 
     # 1) 점포 상세 — 매물 등록·수정일 그대로 (허브 바닥 날짜의 기준이 됩니다)
@@ -10928,34 +10971,48 @@ def main() -> int:
     for path, body in outputs.items():
         if path.parent != STORES_DIR or path.name == "index.html":
             continue
+        rel = path.relative_to(SITE_DIR).as_posix()
         url = f"{BASE_URL}/{path.parent.name}/{path.name}"
-        unchanged = page_is_unchanged(path, body)
-        value = resolve_date(path.relative_to(SITE_DIR).as_posix(), url, unchanged)
+        sig = page_hash(body)
+        unchanged = page_is_unchanged(path, body, sig)
+        value = resolve_date(rel, url, unchanged, sig=sig)
         lastmod_by_url[url] = value
         store_dates[path.stem] = value
+        rel_by_path[path] = rel
+        url_by_rel[rel] = url
 
     # 2) 브랜드·지역·지역+브랜드·색인 — 자기 날짜와 담고 있는 점포의 최신 등록일 중 늦은 쪽
     floors = hub_date_floors(groups, rgs, areas, store_dates)
     for path, body in outputs.items():
         if path.parent not in page_dirs or (path.parent == STORES_DIR and path.name != "index.html"):
             continue
-        url = f"{BASE_URL}/{path.parent.name}/{path.name}"
         rel = path.relative_to(SITE_DIR).as_posix()
-        unchanged = page_is_unchanged(path, body)
-        lastmod_by_url[url] = resolve_date(rel, url, unchanged, floors.get(rel, ""))
+        url = f"{BASE_URL}/{path.parent.name}/{path.name}"
+        sig = page_hash(body)
+        unchanged = page_is_unchanged(path, body, sig)
+        lastmod_by_url[url] = resolve_date(rel, url, unchanged, floors.get(rel, ""), sig)
+        rel_by_path[path] = rel
+        url_by_rel[rel] = url
 
     index_url = f"{BASE_URL}/"
     # 메인 index.html 은 이 생성기가 푸터·점포 목록 블록만 고쳐 쓰므로, 등록 데이터 갱신일을 따릅니다.
     lastmod_by_url[index_url] = max(existing_lastmods.get(index_url, ""), today)
     # 무료 도구(compare.html)와 시세 리포트(market-report.html)도 같은 원장으로 날짜를 관리합니다.
     cmp_url = f"{BASE_URL}/compare.html"
+    cmp_sig = page_hash(outputs[COMPARE_FILE])
     lastmod_by_url[cmp_url] = resolve_date("compare.html", cmp_url,
-                                           page_is_unchanged(COMPARE_FILE, outputs[COMPARE_FILE]))
+                                           page_is_unchanged(COMPARE_FILE, outputs[COMPARE_FILE], cmp_sig),
+                                           sig=cmp_sig)
+    rel_by_path[COMPARE_FILE] = "compare.html"
+    url_by_rel["compare.html"] = cmp_url
     report_url = f"{BASE_URL}{REPORT_PATH}"
+    report_sig = page_hash(outputs[MARKET_REPORT_FILE])
     lastmod_by_url[report_url] = resolve_date(
         "market-report.html", report_url,
-        page_is_unchanged(MARKET_REPORT_FILE, outputs[MARKET_REPORT_FILE]),
-        floors.get("market-report.html", ""))
+        page_is_unchanged(MARKET_REPORT_FILE, outputs[MARKET_REPORT_FILE], report_sig),
+        floors.get("market-report.html", ""), sig=report_sig)
+    rel_by_path[MARKET_REPORT_FILE] = "market-report.html"
+    url_by_rel["market-report.html"] = report_url
 
     data_version = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("version", "")
     outputs[LLMS_FILE] = build_llms_txt(groups, listings, today, rgs, data_version, areas)
@@ -10967,6 +11024,15 @@ def main() -> int:
     # 공개 문구는 권리금 기준으로 통일합니다(보증금·합계 표현 제거).
     for _p in list(outputs):
         outputs[_p] = public_wording(outputs[_p])
+
+    # 자리표시자를 페이지별 날짜로 바꿔 씁니다 — 실질 내용이 바뀐 페이지만 실행일, 나머지는 원장 날짜.
+    for _p in list(outputs):
+        if AS_OF_PLACEHOLDER not in outputs[_p]:
+            continue
+        _rel = rel_by_path.get(_p) or _p.relative_to(SITE_DIR).as_posix()
+        _url = url_by_rel.get(_rel)
+        _value = (lastmod_by_url.get(_url) if _url else "") or today
+        outputs[_p] = outputs[_p].replace(AS_OF_PLACEHOLDER, _value)
 
     problems = scan_legal_terms(outputs)
     if problems:
@@ -10985,8 +11051,8 @@ def main() -> int:
     for path, body in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
-    if ledger != ledger_before:
-        save_page_date_ledger(ledger)
+    if ledger != ledger_before or page_hashes != page_hashes_before:
+        save_page_date_ledger(ledger, page_hashes)
         print(f"scripts/page-dates.json 갱신 — {len(ledger)}페이지")
     if update_index_footer(brand_links):
         print("index.html 푸터 브랜드 링크 갱신")
