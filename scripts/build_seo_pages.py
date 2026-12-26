@@ -3079,6 +3079,408 @@ def compare_card(a: str, items_a: list, b: str, items_b: list) -> str:
         </a>"""
 
 
+# ---------------------------------------------------------------- 브랜드 핵심 요약 · 내역서 요청 CTA (2026-12-26)
+# 브랜드관 상단(히어로 안·첫 화면)에 공개 매물·최저 권리금·회수 기간 요약과 [내역서 요청] 버튼을 먼저 보여 주고,
+# 버튼을 누르면 같은 페이지 안에서 내역서 요청 폼(휴대폰 번호·동의)이 열립니다.
+# 접수는 홈·상세·비교 계산기와 같은 Apps Script 문의 API 로 보내고, 홈의 4항목 손님 DB(apPartnerLead)에도
+# 저장해 접수 직후 상세 잠금이 함께 풀리게 합니다. 브랜드관만 쓰는 CSS 라 이 페이지 머리말에 따로 넣습니다.
+BRAND_LEAD_ENDPOINT = (
+    "https://script.google.com/macros/s/"
+    "AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec"
+)
+
+BRAND_CTA_HEAD_EXTRA = """
+<style>
+/* --- 브랜드 핵심 요약 · 내역서 요청 CTA (2026-12-26) --- */
+.sx-bcta { margin-top: 20px; }
+.sx-bcta-card {
+  display: grid; gap: 14px; padding: 18px 16px 16px; border: 1px solid #E7E1D6; border-radius: 14px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF2 100%);
+  box-shadow: 0 14px 30px -24px rgba(15, 30, 54, .45);
+}
+.sx-bcta-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-deep); }
+.sx-bcta-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sx-bcta-stats > div { min-width: 0; padding: 10px 10px 9px; border-radius: 10px; background: #F7F8FA; }
+.sx-bcta-stats dt { font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+.sx-bcta-stats dd { margin-top: 4px; }
+.sx-bcta-stats b { display: block; font-size: 14.5px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; line-height: 1.3; word-break: keep-all; }
+.sx-bcta-stats em { display: block; margin-top: 2px; font-style: normal; font-size: 10.5px; color: var(--muted); }
+.sx-bcta-actions { display: grid; gap: 8px; }
+.sx-bcta-actions .btn { width: 100%; }
+.sx-bcta-foot { font-size: 11.5px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+@media (min-width: 760px) {
+  .sx-bcta { margin-top: 24px; }
+  .sx-bcta-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 28px; padding: 20px 24px; }
+  .sx-bcta-stats b { font-size: 16px; }
+  .sx-bcta-actions { grid-template-columns: auto auto; }
+  .sx-bcta-actions .btn { width: auto; }
+  .sx-bcta-foot { grid-column: 1 / -1; }
+}
+
+/* --- 브랜드 내역서 요청 레이어 (폰: 아래에서 올라오는 시트 · PC: 가운데 대화상자) --- */
+.sx-breq { position: fixed; inset: 0; z-index: 220; display: flex; align-items: flex-end; justify-content: center; }
+.sx-breq[hidden] { display: none; }
+.sx-breq-backdrop { position: absolute; inset: 0; background: rgba(8, 16, 30, .6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.sx-breq-panel {
+  position: relative; width: 100%; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #fff;
+  box-shadow: 0 -12px 40px rgba(8, 16, 30, .28);
+}
+.sx-breq-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #F1F3F7; color: var(--navy); font-size: 19px; line-height: 1; cursor: pointer; }
+.sx-breq-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--gold-deep); }
+.sx-breq-title { margin-top: 5px; padding-right: 40px; font-size: 20px; font-weight: 800; line-height: 1.36; color: var(--navy); letter-spacing: -.03em; word-break: keep-all; }
+.sx-breq-lead { margin-top: 7px; font-size: 12.5px; line-height: 1.7; color: var(--ink-2); word-break: keep-all; }
+.sx-breq-cond { display: grid; gap: 5px; margin-top: 13px; padding: 11px 12px; border-radius: 10px; background: #F7F8FA; }
+.sx-breq-cond div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; line-height: 1.5; }
+.sx-breq-cond dt { flex: none; color: var(--muted); }
+.sx-breq-cond dd { color: var(--navy); font-weight: 700; text-align: right; word-break: keep-all; }
+.sx-breq-field { margin-top: 15px; }
+.sx-breq-legend { display: flex; align-items: baseline; gap: 7px; margin-bottom: 8px; }
+.sx-breq-legend b { font-size: 13px; font-weight: 700; color: var(--navy); }
+.sx-breq-legend em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
+.sx-breq-input { width: 100%; padding: 13px 14px; border: 1px solid #D8DDE6; border-radius: 10px; font-size: 16px; color: var(--navy); background: #fff; }
+.sx-breq-input.is-invalid { border-color: #C0392B; }
+.sx-breq-consent { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.sx-breq-consent input { margin-top: 3px; flex: none; }
+.sx-breq-consent.is-invalid { color: #C0392B; }
+.sx-breq-error { margin-top: 8px; font-size: 12px; font-weight: 600; color: #C0392B; }
+.sx-breq-actions { display: grid; gap: 8px; margin-top: 16px; }
+.sx-breq-actions .btn { width: 100%; }
+.sx-breq-foot { margin-top: 10px; font-size: 11px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+.sx-breq-done { text-align: center; padding: 6px 0 2px; }
+.sx-breq-done .sx-done-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin-bottom: 10px; border-radius: 50%; background: #EEF6EF; color: #2E7D45; font-size: 22px; font-weight: 700; }
+.sx-breq-done h3 { font-size: 19px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.sx-breq-done p { margin-top: 8px; font-size: 12.5px; line-height: 1.72; color: var(--ink-2); word-break: keep-all; }
+.sx-breq-done .sx-done-no { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #F7F8FA; font-size: 11.5px; font-weight: 700; color: var(--navy); }
+.sx-breq-done .sx-breq-actions { margin-top: 16px; }
+body.sx-breq-open { overflow: hidden; }
+@media (min-width: 560px) {
+  .sx-breq { align-items: center; padding: 20px; }
+  .sx-breq-panel { max-width: 520px; max-height: 88vh; border-radius: 16px; padding: 24px 24px 22px; }
+  .sx-breq-actions { grid-template-columns: 1fr auto; }
+  .sx-breq-actions .btn { width: auto; }
+}
+</style>
+"""
+
+
+def brand_lowest_premium(st: dict) -> str:
+    """브랜드 '최저 권리금' 표기 — 무권리(0원) 매장이 있으면 '없음 (무권리)'."""
+    if st.get("no_premium_n") or not st.get("prem_min"):
+        return "없음 (무권리)"
+    return fmt_manwon(st["prem_min"])
+
+
+def brand_cta_html(brand: str, st: dict) -> str:
+    """브랜드관 히어로 안(첫 화면) 핵심 요약 3칸 + [내역서 요청]·[전화 상담] 버튼.
+
+    내역서 요청 버튼은 자바스크립트가 있으면 같은 페이지의 요청 레이어를 열고,
+    없으면 홈의 조건 입력(#concierge)으로 이동하는 실제 링크입니다(빈 링크 아님).
+    """
+    n = st["n"]
+    low = brand_lowest_premium(st)
+    payback = payback_label(st["prem_med"], st["profit_med"])
+    return f"""
+  <div class="sx-bcta" role="region" aria-label="{esc(brand)} 핵심 요약과 내역서 요청">
+    <div class="sx-bcta-card">
+      <div class="sx-bcta-info">
+        <p class="sx-bcta-kicker">{esc(brand)} 핵심 요약</p>
+        <dl class="sx-bcta-stats">
+          <div><dt>공개 매물</dt><dd><b>{n}곳</b></dd></div>
+          <div><dt>최저 권리금</dt><dd><b>{esc(low)}</b></dd></div>
+          <div><dt>회수 기간</dt><dd><b>{esc(payback)}</b><em>권리금·순수익 중앙값 기준</em></dd></div>
+        </dl>
+      </div>
+      <div class="sx-bcta-actions">
+        <a class="btn btn-gold btn-lg" href="../index.html#concierge" data-brand-req="{esc(brand)}" role="button">📋 내역서 요청</a>
+        <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">📞 전화 상담 {PHONE}</a>
+      </div>
+      <p class="sx-bcta-foot">연락처만 남기면 항목별 지출·임대 조건·정확한 위치를 정리한 내역서를 보내 드립니다. 무료 · 평일·주말 09:00~21:00 상담</p>
+    </div>
+  </div>"""
+
+
+_BRAND_REQ_SCRIPT = r"""
+<script>
+/* 브랜드관 내역서 요청 레이어 — 홈·비교 계산기와 같은 Apps Script 문의 API 로 보냅니다. */
+(function () {
+  var ENDPOINT = '__ENDPOINT__';
+  var INFO = __INFO_JSON__;
+  var LEAD_STORAGE_KEY = 'apPartnerLead';
+  var LEAD_SESSION_KEY = 'apPartnerLeadSession';
+  var LEAD_ALL_KEY = 'apPartnerLeads';
+  var LEAD_QUEUE_KEY = 'apPartnerLeadQueue';
+  var root = document.getElementById('sxBreq');
+  if (!root) { return; }
+  var formWrap = document.getElementById('sxBreqFormWrap');
+  var form = document.getElementById('sxBreqForm');
+  var doneBox = document.getElementById('sxBreqDone');
+  var phoneEl = document.getElementById('sxBreqPhone');
+  var consentEl = document.getElementById('sxBreqConsent');
+  var errEl = document.getElementById('sxBreqError');
+  var submitEl = document.getElementById('sxBreqSubmit');
+  var busy = false;
+  var returnFocus = null;
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function digitsOf(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+  function formatPhone(v) {
+    var d = digitsOf(v).slice(0, 11);
+    if (d.length < 4) { return d; }
+    if (d.length < 8) { return d.slice(0, 3) + '-' + d.slice(3); }
+    if (d.length < 11) { return d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(d.length - 4); }
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+  function phoneProblem(d) {
+    d = digitsOf(d);
+    if (!/^01[016789]/.test(d)) { return '연락처를 정확히 입력해 주세요.'; }
+    if (/^010/.test(d)) { return d.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요.'; }
+    return (d.length === 10 || d.length === 11) ? '' : '연락처를 정확히 입력해 주세요.';
+  }
+  function apEvent(name, params) {
+    try {
+      if (window.apTrack && typeof window.apTrack.event === 'function') { window.apTrack.event(name, params || {}); }
+    } catch (e) { /* 무시 */ }
+  }
+  function pad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+  function newLeadId() {
+    var d = new Date();
+    return 'LEAD-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+  }
+  function receiptNo(id) {
+    var m = String(id || '').match(/^(LEAD|SELL|REQ)-(\d{4})(\d{2})(\d{2})-(\d+)$/);
+    if (!m) { return String(id || ''); }
+    return '상담-' + m[2] + '-' + m[3] + '-' + m[4] + '-' + m[5];
+  }
+  function saveLead(payload) {
+    try { localStorage.setItem(LEAD_STORAGE_KEY, JSON.stringify(payload)); } catch (e) { /* 무시 */ }
+    try { sessionStorage.setItem(LEAD_SESSION_KEY, JSON.stringify(payload)); } catch (e2) { /* 무시 */ }
+    try {
+      var all = null;
+      try { all = JSON.parse(localStorage.getItem(LEAD_ALL_KEY) || 'null'); } catch (e3) { all = null; }
+      if (!(all instanceof Array)) { all = []; }
+      all = all.filter(function (x) { return x && x.lead_id !== payload.lead_id; });
+      all.unshift(payload);
+      localStorage.setItem(LEAD_ALL_KEY, JSON.stringify(all.slice(0, 300)));
+    } catch (e4) { /* 무시 */ }
+  }
+  function queueLead(payload) {
+    try {
+      var q = null;
+      try { q = JSON.parse(localStorage.getItem(LEAD_QUEUE_KEY) || 'null'); } catch (e) { q = null; }
+      if (!(q instanceof Array)) { q = []; }
+      q = q.filter(function (x) { return !x || x.lead_id !== payload.lead_id; });
+      q.push(payload);
+      localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(q.slice(-50)));
+    } catch (e2) { /* 무시 */ }
+  }
+  function sendLead(payload) {
+    if (!ENDPOINT) { return Promise.resolve(false); }
+    var body = JSON.stringify(payload);
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then(function (res) {
+      return !!(res && (res.ok || res.type === 'opaque'));
+    })['catch'](function () {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function () { return true; })['catch'](function () { return false; });
+    });
+  }
+  function buildPayload(phone) {
+    var now = new Date();
+    var nowIso = now.toISOString();
+    var cats = INFO.category ? [INFO.category] : [];
+    var label = '브랜드관 내역서 요청 — ' + INFO.brand + ' (공개 매물 ' + INFO.n + '곳)';
+    return {
+      type: 'lead',
+      form_version: 'lead-brand-v1',
+      lead_id: newLeadId(),
+      submitted_at: nowIso,
+      source: 'brand',
+      phone: phone,
+      brand: INFO.brand,
+      region: '',
+      criteria: {
+        industry: cats.length ? cats.join('/') : INFO.brand,
+        category: cats,
+        brand_text: INFO.brand,
+        region: '',
+        area: [],
+        budget: ''
+      },
+      contact: {
+        phone: phone,
+        phone_digits: digitsOf(phone),
+        consent: true,
+        consent_at: nowIso
+      },
+      message: label,
+      detail_text: '📋 브랜드관 내역서 요청\n• 브랜드: ' + INFO.brand + '\n• 공개 매물: ' + INFO.n + '곳\n• 최저 권리금: ' + INFO.low + '\n• 회수 기간: ' + INFO.payback + ' (중앙값 기준)',
+      page: location.href
+    };
+  }
+  function open() {
+    if (!form) { return; }
+    if (formWrap) { formWrap.hidden = false; }
+    if (doneBox) { doneBox.hidden = true; doneBox.innerHTML = ''; }
+    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+    if (phoneEl) { phoneEl.classList.remove('is-invalid'); }
+    if (consentEl) { var cw = consentEl.closest('label'); if (cw) { cw.classList.remove('is-invalid'); } }
+    if (submitEl) { submitEl.disabled = false; submitEl.textContent = '무료로 내역서 받기'; }
+    busy = false;
+    returnFocus = document.activeElement;
+    root.hidden = false;
+    root.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('sx-breq-open');
+    var panel = root.querySelector('.sx-breq-panel');
+    if (panel) { panel.scrollTop = 0; }
+    setTimeout(function () {
+      if (phoneEl && !phoneEl.value && window.innerWidth >= 560) {
+        try { phoneEl.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+      }
+    }, 80);
+    apEvent('request_open', { form: 'brand', listing_code: '', listing_brand: INFO.brand, source: 'brand' });
+  }
+  function close() {
+    root.hidden = true;
+    root.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('sx-breq-open');
+    if (returnFocus && returnFocus.focus) {
+      try { returnFocus.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    }
+    returnFocus = null;
+  }
+  function showDone(payload, sent) {
+    var html = '<span class="sx-done-mark">✓</span>'
+      + '<h3>' + (sent ? '접수됐습니다' : '접수를 저장했습니다') + '</h3>'
+      + '<p>' + (sent
+        ? '김현율 팀장이 남기신 번호로 영업일 기준 1일 안에(09:00~21:00) 연락드리고, ' + esc(INFO.brand) + ' 공개 매물의 내역서를 정리해 보내 드립니다.'
+        : '지금 연결이 잠시 지연되어 이 기기에 먼저 저장해 두었습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.')
+      + '</p>'
+      + '<span class="sx-done-no">접수번호 ' + esc(receiptNo(payload.lead_id)) + '</span>'
+      + '<div class="sx-breq-actions">'
+      + '<a class="btn btn-navy" href="index.html">' + esc(INFO.brand) + ' 매장 목록 보기</a>'
+      + '<button type="button" class="btn btn-quiet" data-breq-close>닫기</button>'
+      + '</div>';
+    if (formWrap) { formWrap.hidden = true; }
+    if (doneBox) {
+      doneBox.innerHTML = html;
+      doneBox.hidden = false;
+      var panel = root.querySelector('.sx-breq-panel');
+      if (panel) { panel.scrollTop = 0; }
+    }
+  }
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) { return; }
+      var phone = formatPhone(phoneEl ? phoneEl.value : '');
+      if (phoneEl) { phoneEl.value = phone; }
+      var problem = phoneProblem(phone);
+      var consentBad = !consentEl || !consentEl.checked;
+      if (problem) {
+        if (errEl) { errEl.textContent = problem; errEl.hidden = false; }
+        if (phoneEl) { phoneEl.classList.add('is-invalid'); try { phoneEl.focus({ preventScroll: true }); } catch (e2) { /* 무시 */ } }
+        return;
+      }
+      if (consentBad) {
+        if (errEl) { errEl.textContent = '번호 수집·이용에 동의해 주세요.'; errEl.hidden = false; }
+        var cw = consentEl ? consentEl.closest('label') : null;
+        if (cw) { cw.classList.add('is-invalid'); }
+        return;
+      }
+      if (errEl) { errEl.hidden = true; }
+      if (phoneEl) { phoneEl.classList.remove('is-invalid'); }
+      var payload = buildPayload(phone);
+      saveLead(payload);
+      busy = true;
+      if (submitEl) { submitEl.disabled = true; submitEl.textContent = '보내는 중…'; }
+      sendLead(payload).then(function (sent) {
+        busy = false;
+        if (submitEl) { submitEl.disabled = false; submitEl.textContent = '무료로 내역서 받기'; }
+        if (!sent) { queueLead(payload); }
+        apEvent('request_submit', { form: 'brand', listing_code: '', listing_brand: INFO.brand, result: sent ? 'ok' : 'fail' });
+        showDone(payload, sent);
+      });
+    });
+  }
+  if (phoneEl) {
+    phoneEl.addEventListener('input', function () { phoneEl.value = formatPhone(phoneEl.value); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) { return; }
+    var closer = t.closest('[data-breq-close]');
+    if (closer && root.contains(closer)) { close(); return; }
+    var opener = t.closest('[data-brand-req]');
+    if (!opener) { return; }
+    e.preventDefault();
+    open();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !root.hidden) { close(); }
+  });
+})();
+</script>
+"""
+
+
+def brand_request_modal_html(brand: str, category: str, st: dict) -> str:
+    """브랜드관 내역서 요청 레이어(폼) + 스크립트 — 버튼을 누르면 이 레이어가 열립니다."""
+    n = st["n"]
+    low = brand_lowest_premium(st)
+    payback = payback_label(st["prem_med"], st["profit_med"])
+    info = {"brand": brand, "category": category, "n": n, "low": low, "payback": payback}
+    info_json = json.dumps(info, ensure_ascii=False).replace("</", "<\\/")
+    script = _BRAND_REQ_SCRIPT.replace("__ENDPOINT__", BRAND_LEAD_ENDPOINT).replace("__INFO_JSON__", info_json)
+    return f"""
+<div class="sx-breq" id="sxBreq" hidden aria-hidden="true">
+  <div class="sx-breq-backdrop" data-breq-close></div>
+  <div class="sx-breq-panel" role="dialog" aria-modal="true" aria-labelledby="sxBreqTitle">
+    <button class="sx-breq-close" type="button" data-breq-close aria-label="닫기">×</button>
+    <div id="sxBreqFormWrap">
+      <div class="sx-breq-head">
+        <p class="sx-breq-kicker">무료 내역서 요청</p>
+        <h2 class="sx-breq-title" id="sxBreqTitle">{esc(brand)} 내역서 요청</h2>
+        <p class="sx-breq-lead">{esc(brand)} 공개 매물 {n}곳의 항목별 지출·임대 조건·정확한 위치를 정리해 보내 드립니다. 연락처만 남기면 됩니다.</p>
+      </div>
+      <dl class="sx-breq-cond">
+        <div><dt>브랜드</dt><dd>{esc(brand)}</dd></div>
+        <div><dt>공개 매물</dt><dd>{n}곳</dd></div>
+        <div><dt>최저 권리금</dt><dd>{esc(low)}</dd></div>
+        <div><dt>회수 기간</dt><dd>{esc(payback)}</dd></div>
+      </dl>
+      <form id="sxBreqForm" novalidate>
+        <div class="sx-breq-field">
+          <div class="sx-breq-legend"><b>연락처</b><em>휴대폰 번호</em></div>
+          <input class="sx-breq-input" id="sxBreqPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="숫자만 입력" />
+          <label class="sx-breq-consent"><input type="checkbox" id="sxBreqConsent" />
+            <span><b>(필수)</b> 내역서 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>
+        </div>
+        <p class="sx-breq-error" id="sxBreqError" hidden></p>
+        <div class="sx-breq-actions">
+          <button class="btn btn-gold" id="sxBreqSubmit" type="submit">무료로 내역서 받기</button>
+          <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담</a>
+        </div>
+        <p class="sx-breq-foot">내역서와 상담은 모두 무료입니다. 평일·주말 09:00~21:00 상담 · 접수하시면 김현율 팀장이 영업일 기준 1일 안에 연락드립니다.</p>
+      </form>
+    </div>
+    <div class="sx-breq-done" id="sxBreqDone" hidden></div>
+  </div>
+</div>
+{script}"""
+
+
 # ---------------------------------------------------------------- brand page
 def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as_of: str,
                      total: int = 0, area_links: list | None = None) -> str:
@@ -3202,7 +3604,10 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
         f'회수 기간은 <b>{esc(payback_label(st["prem_med"], st["profit_med"]))}</b>입니다 ({esc(as_of)} 기준).</li>'
         '</ul></div>'
     )
-    html_out = page_head(title, description, keywords, canonical, [ld_web, ld, ld_faq, ld_crumb], rss_link=True)
+    cta_html = brand_cta_html(brand, st)
+    req_modal_html = brand_request_modal_html(brand, categories[0] if categories else "", st)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld, ld_faq, ld_crumb], rss_link=True,
+                         extra_head=BRAND_CTA_HEAD_EXTRA)
     html_out += crumbs([("홈", "../index.html"), ("브랜드별 보기", "index.html"), (f"{brand} 양도양수", None)])
     html_out += f"""
 <main id="main">
@@ -3211,6 +3616,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
       <p class="eyebrow light"><span class="eyebrow-line"></span>BRAND · {esc(brand)}</p>
       <h1>{esc(brand)} 양도양수 창업<br /><em>2026 권리금·월매출·순수익 비교 · 실사 매장 {n}곳</em></h1>
       {vat}
+      {cta_html}
       {qa_html}
       {trust_strip_html(total or n, as_of)}
       <div class="sx-tags">
@@ -3271,6 +3677,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     </aside>
   </div>
 </main>
+{req_modal_html}
 {CALC_SCRIPT}"""
     html_out += page_foot(store_links + [(B["brand"], B["slug"]) for B in GUIDE_BRANDS])
     return html_out
