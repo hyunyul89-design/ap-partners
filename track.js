@@ -349,6 +349,9 @@
   /* 홈(app.js copyKakao)은 홈 버튼 클릭 때 apTrack.event('kakao_copy') 로 먼저 보냅니다.
      아래 [data-copy-kakao] 전역 클릭 리스너가 같은 클릭을 또 세지 않도록 방금 기록한 시각을 둡니다. */
   var lastKakaoEvtAt = 0;
+  /* 이번 클릭에서 잡은 [data-copy-kakao] 버튼 위치 — 홈 app.js copyKakao 가 apTrack.event 로 보낼 때도
+     같은 place·code 를 싣기 위해 클릭 리스너가 남깁니다(120ms 안의 같은 클릭만 사용). */
+  var lastKakaoClick = null;
 
   function clickPlace(a) {
     if (!a || !a.closest) return 'page';
@@ -408,6 +411,7 @@
     if (!k) return;
     var place = clickPlace(k);
     var code = listingCodeOf(k);
+    lastKakaoClick = { place: place, code: code, at: Date.now() };
     setTimeout(function () {
       if (Date.now() - lastKakaoEvtAt < 120) return;   /* app.js 가 이미 kakao_copy 로 보냄 */
       sendClick('kakao_copy', place, code);
@@ -450,6 +454,10 @@
       /* 내역서 접수(request_submit)는 성공(result:'ok')일 때만 셉니다 — 검증 실패·전송 실패는 제외. */
       if (name === 'request_submit' && params.result && params.result !== 'ok') return;
       if (name === 'kakao_copy') lastKakaoEvtAt = Date.now();
+      if (name === 'kakao_copy' && lastKakaoClick && Date.now() - lastKakaoClick.at < 120) {
+        sendClick(name, lastKakaoClick.place, lastKakaoClick.code || String(params.listing_code || ''));
+        return;
+      }
       sendClick(name, String(params.place || params.source || params.form || 'page').slice(0, 24), String(params.listing_code || ''));
     }
   };

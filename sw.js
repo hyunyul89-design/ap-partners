@@ -3,6 +3,7 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
+   캐시 정책 (v1.1.233 — 전화 클릭·카톡 클릭 추적 후속: 홈 index.html 카톡 버튼([data-copy-kakao])도 app.js copyKakao 가 보낼 때 track.js 클릭 리스너가 잡은 버튼 위치(place)·listing_code 를 그대로 실어 보내도록 보완(모바일 바 bottom_bar·모달 modal_footer·머리글 header) · 자산 버전 2026122602, 2026-12-26)
    캐시 정책 (v1.1.232 — 전화 버튼(tel:) 클릭 추적 보강: track.js 가 tel_click·sms_click·kakao_copy·request_open·request_submit 를 자체 카운터(trackVisit evt)로도 전송(유입 경로 src 는 세션 첫 페이지 값 유지, clickPlace 9종·정적 점포 페이지 listing_code·clip.naver.com→naver_clip·chatgpt.com→chatgptcom 보완) · /admin 방문자 통계에 '전화 클릭' 카드·'전화 클릭 페이지 TOP 5' 추가, 유입 라벨 네이버 클립·ChatGPT·유튜브 허브 · 자산 버전 2026122601, 2026-12-26)
    캐시 정책 (v1.1.231 — 브랜드관(51개) 히어로 첫 화면에 핵심 요약(공개 매물·최저 권리금·회수 기간)과 [내역서 요청]·[전화 상담] 버튼 전진 배치 + 같은 페이지 안에서 열리는 내역서 요청 레이어(휴대폰 번호·동의 → 리드 API, source brand) · 해시 기반 페이지 날짜 관리로 실질 내용이 바뀐 페이지만 dateModified·sitemap lastmod 갱신, 12-23 페이지 날짜 복원 · /admin 손님 DB 유입 라벨 '브랜드관 내역서' 추가, 2026-12-26)
    캐시 정책 (v1.1.230 — AP-351 메가커피 경기 성남시 중원구 신규 등록(권리금 1억 3,000만 원·월 매출 2,200만 원·월 수익 약 593만 원·회수 약 22개월) · 공개 459→460곳(노출 457) · 점포 페이지·브랜드관·지역관·비교 계산기·sitemap·rss·llms 재생성, 2026-12-23)
@@ -128,7 +129,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.232';
+var SW_VERSION = 'v1.1.233';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
