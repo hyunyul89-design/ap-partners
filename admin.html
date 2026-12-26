@@ -25,7 +25,9 @@
   .apv-head p { flex: 1 1 240px; margin: 0; font-size: 12px; color: #6b7688; }
   .apv-excl { margin: -6px 0 12px; font-size: 12px; font-weight: 600; color: #7a5c14; }
   .apv-refresh { margin-left: auto; padding: 6px 12px; font-size: 12px; }
-  .apv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .apv-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .apv-card.clicks { background: #f7fbf8; border-color: #d9eadf; }
+  .apv-card.clicks span { color: #1c6b3d; font-weight: 700; }
   .apv-cards.period { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
   .apv-card { padding: 12px 14px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 12px; }
   .apv-card span { display: block; font-size: 12px; color: #6b7688; margin-bottom: 4px; }
@@ -94,9 +96,11 @@
   @media (max-width: 900px) {
     .ab-band { top: 62px; }
     .apv-two { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .apv-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 720px) {
     .apv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .apv-card.clicks { grid-column: 1 / -1; }
     .apv-card b { font-size: 19px; }
     .apv-period-tabs { gap: 5px; }
     .apv-period-btn { padding: 9px 2px; font-size: 12px; }
@@ -638,6 +642,7 @@
           <div class="apv-card"><span>페이지 조회</span><b id="vPeriodPv">—</b><em id="vPeriodPvNote">선택 기간 합계</em></div>
           <div class="apv-card"><span>일평균 방문자</span><b id="vPeriodAvg">—</b><em>하루 평균</em></div>
           <div class="apv-card"><span>점포 조회</span><b id="vPeriodViews">—</b><em>상세 열기</em></div>
+          <div class="apv-card clicks" title="전화 버튼(tel:)을 누른 횟수 — 문자·카톡·내역서 요청은 제외"><span>전화 클릭</span><b id="vPeriodClicks">—</b><em id="vPeriodClicksNote">선택 기간 합계</em></div>
         </div>
         <p class="apv-mini" id="vMini">오늘 — · 어제 — · 누적 —</p>
         <div class="apv-two">
@@ -657,6 +662,10 @@
         <div class="apv-top">
           <span class="apv-top-title">인기 점포 TOP 5 <em id="vTopRange">(최근 30일 조회 기준)</em></span>
           <ol id="vTopList"><li class="apv-empty">아직 조회 기록이 없습니다.</li></ol>
+        </div>
+        <div class="apv-top">
+          <span class="apv-top-title">전화 클릭 페이지 TOP 5 <em id="vClickRange">(최근 30일 · 전화 버튼 클릭 기준)</em></span>
+          <ol id="vClickList"><li class="apv-empty">아직 전화 클릭 기록이 없습니다.</li></ol>
         </div>
       </section>
 
@@ -1693,7 +1702,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026122601"></script>
+<script src="admin.js?v=2026122602"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.

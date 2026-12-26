@@ -1864,6 +1864,9 @@
     blog1: '블로그1 · 에이피파트너',
     blog2: '블로그2 · 창업의 법칙',
     blog3: '블로그3 · 창업의 시선',
+    naver_clip: '네이버 클립',
+    chatgptcom: 'ChatGPT',
+    youtube_hub: '유튜브 허브',
     threads: '스레드',
     youtube: '유튜브',
     insta: '인스타그램',
@@ -1976,6 +1979,15 @@
     }
     setv('#vPeriodViews', p ? visitNum(views) + '<small>건</small>' : '—');
     setText('#vPeriodPvNote', key === 'all' ? '누적 총계' : '선택 기간 합계');
+
+    /* 전화 클릭(2026-12-26) — 선택 기간의 tel_click 합계. 서버가 clicks 를 안 내려 주는 옛 배포면 '—' */
+    var telClicks = null;
+    if (p && p.clicks instanceof Array) {
+      telClicks = 0;
+      p.clicks.forEach(function (r) { if (r && r.event === 'tel_click') telClicks += Number(r.count || 0); });
+    }
+    setv('#vPeriodClicks', (telClicks != null) ? visitNum(telClicks) + '<small>회</small>' : '—');
+    setText('#vPeriodClicksNote', key === 'all' ? '누적 총계' : '선택 기간 합계');
     var rangeTx = '';
     if (p && p.from) {
       rangeTx = (p.from === p.to ? p.from : p.from + ' ~ ' + p.to) + (p.visitors_basis === 'unique' ? ' · 중복 제거' : '');
@@ -2006,6 +2018,7 @@
     setText('#vMini', '오늘 ' + visitNum(t.visitors) + '명 · 어제 ' + visitNum(y.visitors) + '명 · 누적 ' + visitNum(tot.visitors) + '명 · 오늘 점포 조회 ' + visitNum(todayViews) + '건');
 
     renderVisitorTop(s, key, p);
+    renderVisitorClicks(s, key, p);
     renderVisitorSources(s, key, p);
     renderVisitorRefs(s, key, p);
     renderVisitorDaily(s, key, p);
@@ -2055,6 +2068,56 @@
       var branch = L ? branchOf(L) : '';
       if (branch) label += ' · ' + branch;
       return '<li><b>' + (i + 1) + '</b> ' + esc(label) + ' <em>' + visitNum(r.views) + '회</em></li>';
+    }).join('');
+  }
+
+  /* 전화 클릭 페이지 TOP 5(2026-12-26) — 서버 getStats.click_pages 의 path('/brands/…', '/stores/ap-…')를
+     사람이 읽는 한글 페이지 이름으로 바꿔 보여 줍니다. 표는 공개 페이지 제목에서만 뽑았습니다. */
+  var CLICK_PAGE_BRANDS = {"baeksojeong":"백소정","baekuk-coffee":"백억커피","baskin-robbins":"배스킨라빈스","bbq":"BBQ치킨","bhc":"BHC치킨","bonjuk":"본죽","bonwooribansang":"본우리반상","cafe16oz":"카페16온스","coffeebean":"커피빈","compose-coffee":"컴포즈커피","daedongjip":"대동집","dunkin":"던킨도너츠","ediya-coffee":"이디야커피","followedu":"팔로우에듀","gibon-study-cafe":"기본스터디카페","gongcha":"공차","gontran-cherrier":"곤트란쉐리에","goobne":"굽네치킨","halmaebeer":"역전할머니맥주","hansot":"한솥도시락","hasamdong-coffee":"하삼동커피","hollys":"할리스커피","isaac-toast":"이삭토스트","jeonggwanjang":"정관장","jigong-study-cafe":"지공스터디카페","jokbal-yasijang":"족발야시장&무청감자탕","kyochon":"교촌치킨","lehaim-study-cafe":"르하임스터디카페","lotteria":"롯데리아","mammoth-coffee":"매머드커피","mega-coffee":"메가커피","momstouch":"맘스터치","myeongrang":"명랑핫도그","nobel-study-cafe":"노벨스터디카페","norang-tongdak":"노랑통닭","paikdabang":"빽다방","paris-baguette":"파리바게뜨","pascucci":"파스쿠찌","plan-a-study-cafe":"플랜에이독서실&스터디카페","puradak":"푸라닭","qooqoo":"쿠우쿠우","salady":"샐러디","seolbing":"설빙","sinjeon":"신전떡볶이","study-cafe":"무인 스터디카페","study-n-cafe":"스터디앤카페","subway":"서브웨이","tenpercent":"텐퍼센트커피","theventi":"더벤티","tous-les-jours":"뚜레쥬르","twosome":"투썸플레이스","vieable-study-cafe":"비에이블스터디카페","wooahan-pilates":"우아한필라테스","wooji-coffee":"우지커피","yeopgi-tteokbokki":"동대문엽기떡볶이","yom-cafe":"욤카페"};
+  var CLICK_PAGE_GUIDES = {"acquisition-checklist-guide":"프랜차이즈 인수 전 체크리스트","brand-payback-guide":"브랜드별 양도양수 권리금·회수 기간 비교 2026","budget-transfer-guide":"예산별 양도양수 가이드 2026","cafe-vs-chicken-guide":"카페 vs 치킨·주점 창업비용·회수 기간 비교 2026","category-payback-guide":"업종별 양도양수 권리금·회수 기간 비교 2026","contract-caution-guide":"양도양수 계약 체크포인트","franchise-faq":"프랜차이즈 양도양수 FAQ 30문항","gyeonggi-transfer-guide":"경기도 양도양수 시세 가이드 2026","incheon-transfer-guide":"인천 양도양수 시세 가이드 2026","no-premium-guide":"무권리 매장 가이드","payback-guide":"권리금 회수 기간 계산법","premium-negotiation-guide":"양도양수 권리금 협상 가이드","seoul-transfer-guide":"서울 양도양수 시세 가이드 2026","transfer-process-guide":"프랜차이즈 양도양수 절차 가이드","verified-cases-guide":"익명 실거래 사례"};
+  var CLICK_PAGE_AREAS = {"chungbuk-chungju-yeopgi-tteokbokki":"충북 충주시 동대문엽기떡볶이","chungbuk-yeopgi-tteokbokki":"충북 동대문엽기떡볶이","chungnam-bhc":"충남 BHC치킨","chungnam-bonjuk":"충남 본죽","chungnam-cheonan-bhc":"충남 천안시 BHC치킨","chungnam-cheonan-kyochon":"충남 천안시 교촌치킨","chungnam-dangjin-bonjuk":"충남 당진시 본죽","chungnam-dangjin-twosome":"충남 당진시 투썸플레이스","chungnam-kyochon":"충남 교촌치킨","chungnam-twosome":"충남 투썸플레이스","daejeon-mega-coffee":"대전 메가커피","daejeon-momstouch":"대전 맘스터치","daejeon-paikdabang":"대전 빽다방","daejeon-seo-momstouch":"대전 서구 맘스터치","gangwon-gangneung-twosome":"강원 강릉시 투썸플레이스","gangwon-twosome":"강원 투썸플레이스","gwangju-compose-coffee":"광주 컴포즈커피","gyeongbuk-gumi-paris-baguette":"경북 구미시 파리바게뜨","gyeongbuk-paris-baguette":"경북 파리바게뜨","gyeonggi-ansan-baskin-robbins":"경기 안산시 배스킨라빈스","gyeonggi-ansan-mega-coffee":"경기 안산시 메가커피","gyeonggi-ansan-twosome":"경기 안산시 투썸플레이스","gyeonggi-anyang-bonjuk":"경기 안양시 본죽","gyeonggi-anyang-paris-baguette":"경기 안양시 파리바게뜨","gyeonggi-baskin-robbins":"경기 배스킨라빈스","gyeonggi-bbq":"경기 BBQ치킨","gyeonggi-bhc":"경기 BHC치킨","gyeonggi-bonjuk":"경기 본죽","gyeonggi-brand-4dfd37":"경기 이디야커피","gyeonggi-compose-coffee":"경기 컴포즈커피","gyeonggi-ediya-coffee":"경기 이디야커피","gyeonggi-gimpo-bonjuk":"경기 김포시 본죽","gyeonggi-gimpo-paris-baguette":"경기 김포시 파리바게뜨","gyeonggi-gimpo-twosome":"경기 김포시 투썸플레이스","gyeonggi-goyang-compose-coffee":"경기 고양시 컴포즈커피","gyeonggi-goyang-mega-coffee":"경기 고양시 메가커피","gyeonggi-goyang-paris-baguette":"경기 고양시 파리바게뜨","gyeonggi-gwangju-gyeonggi-baskin-robbins":"경기 광주시 배스킨라빈스","gyeonggi-gwangju-gyeonggi-compose-coffee":"경기 광주시 컴포즈커피","gyeonggi-gwangju-gyeonggi-mega-coffee":"경기 광주시 메가커피","gyeonggi-halmaebeer":"경기 역전할머니맥주","gyeonggi-hwaseong-mega-coffee":"경기 화성시 메가커피","gyeonggi-hwaseong-momstouch":"경기 화성시 맘스터치","gyeonggi-lotteria":"경기 롯데리아","gyeonggi-mega-coffee":"경기 메가커피","gyeonggi-momstouch":"경기 맘스터치","gyeonggi-namyangju-compose-coffee":"경기 남양주시 컴포즈커피","gyeonggi-namyangju-subway":"경기 남양주시 서브웨이","gyeonggi-osan-mega-coffee":"경기 오산시 메가커피","gyeonggi-osan-paikdabang":"경기 오산시 빽다방","gyeonggi-paikdabang":"경기 빽다방","gyeonggi-paju-wooji-coffee":"경기 파주시 우지커피","gyeonggi-paris-baguette":"경기 파리바게뜨","gyeonggi-puradak":"경기 푸라닭","gyeonggi-seongnam-compose-coffee":"경기 성남시 컴포즈커피","gyeonggi-seongnam-lotteria":"경기 성남시 롯데리아","gyeonggi-seongnam-mega-coffee":"경기 성남시 메가커피","gyeonggi-seongnam-twosome":"경기 성남시 투썸플레이스","gyeonggi-study-cafe":"경기 무인 스터디카페","gyeonggi-subway":"경기 서브웨이","gyeonggi-suwon-bhc":"경기 수원시 BHC치킨","gyeonggi-suwon-halmaebeer":"경기 수원시 역전할머니맥주","gyeonggi-suwon-mega-coffee":"경기 수원시 메가커피","gyeonggi-suwon-momstouch":"경기 수원시 맘스터치","gyeonggi-tenpercent":"경기 텐퍼센트커피","gyeonggi-theventi":"경기 더벤티","gyeonggi-twosome":"경기 투썸플레이스","gyeonggi-uijeongbu-ediya-coffee":"경기 의정부시 이디야커피","gyeonggi-uijeongbu-mega-coffee":"경기 의정부시 메가커피","gyeonggi-uijeongbu-theventi":"경기 의정부시 더벤티","gyeonggi-wooji-coffee":"경기 우지커피","gyeonggi-yeopgi-tteokbokki":"경기 동대문엽기떡볶이","gyeonggi-yongin-ediya-coffee":"경기 용인시 이디야커피","gyeonggi-yongin-twosome":"경기 용인시 투썸플레이스","gyeonggi-yongin-wooji-coffee":"경기 용인시 우지커피","incheon-baskin-robbins":"인천 배스킨라빈스","incheon-bhc":"인천 BHC치킨","incheon-bonjuk":"인천 본죽","incheon-brand-73f16a":"인천 맘스터치","incheon-compose-coffee":"인천 컴포즈커피","incheon-goobne":"인천 굽네치킨","incheon-gyeyang-baskin-robbins":"인천 계양구 배스킨라빈스","incheon-gyeyang-mega-coffee":"인천 계양구 메가커피","incheon-halmaebeer":"인천 역전할머니맥주","incheon-mega-coffee":"인천 메가커피","incheon-michuhol-mega-coffee":"인천 미추홀구 메가커피","incheon-michuhol-twosome":"인천 미추홀구 투썸플레이스","incheon-momstouch":"인천 맘스터치","incheon-namdong-goobne":"인천 남동구 굽네치킨","incheon-namdong-halmaebeer":"인천 남동구 역전할머니맥주","incheon-namdong-mega-coffee":"인천 남동구 메가커피","incheon-paikdabang":"인천 빽다방","incheon-paris-baguette":"인천 파리바게뜨","incheon-seo-mega-coffee":"인천 서구 메가커피","incheon-twosome":"인천 투썸플레이스","index":"지역+브랜드 점포 찾기 — 151곳 프랜차이즈","jeonnam-theventi":"전남 더벤티","jeonnam-yeosu-theventi":"전남 여수시 더벤티","seoul-baeksojeong":"서울 백소정","seoul-baskin-robbins":"서울 배스킨라빈스","seoul-bbq":"서울 BBQ치킨","seoul-bhc":"서울 BHC치킨","seoul-bonjuk":"서울 본죽","seoul-bonwooribansang":"서울 본우리반상","seoul-brand-4dfd37":"서울 이디야커피","seoul-brand-73f16a":"서울 맘스터치","seoul-compose-coffee":"서울 컴포즈커피","seoul-dobong-mega-coffee":"서울 도봉구 메가커피","seoul-ediya-coffee":"서울 이디야커피","seoul-gangdong-compose-coffee":"서울 강동구 컴포즈커피","seoul-gangdong-mega-coffee":"서울 강동구 메가커피","seoul-gangnam-mega-coffee":"서울 강남구 메가커피","seoul-gangseo-baskin-robbins":"서울 강서구 배스킨라빈스","seoul-gangseo-mega-coffee":"서울 강서구 메가커피","seoul-geumcheon-ediya-coffee":"서울 금천구 이디야커피","seoul-geumcheon-mega-coffee":"서울 금천구 메가커피","seoul-guro-compose-coffee":"서울 구로구 컴포즈커피","seoul-guro-mega-coffee":"서울 구로구 메가커피","seoul-gwanak-mega-coffee":"서울 관악구 메가커피","seoul-gwangjin-compose-coffee":"서울 광진구 컴포즈커피","seoul-gwangjin-ediya-coffee":"서울 광진구 이디야커피","seoul-gwangjin-mega-coffee":"서울 광진구 메가커피","seoul-halmaebeer":"서울 역전할머니맥주","seoul-hansot":"서울 한솥도시락","seoul-hollys":"서울 할리스커피","seoul-isaac-toast":"서울 이삭토스트","seoul-jongno-mega-coffee":"서울 종로구 메가커피","seoul-jung-bonwooribansang":"서울 중구 본우리반상","seoul-jung-twosome":"서울 중구 투썸플레이스","seoul-jungnang-ediya-coffee":"서울 중랑구 이디야커피","seoul-jungnang-mega-coffee":"서울 중랑구 메가커피","seoul-kyochon":"서울 교촌치킨","seoul-lotteria":"서울 롯데리아","seoul-mammoth-coffee":"서울 매머드커피","seoul-mapo-bonjuk":"서울 마포구 본죽","seoul-mapo-theventi":"서울 마포구 더벤티","seoul-mega-coffee":"서울 메가커피","seoul-momstouch":"서울 맘스터치","seoul-nowon-mega-coffee":"서울 노원구 메가커피","seoul-paikdabang":"서울 빽다방","seoul-paris-baguette":"서울 파리바게뜨","seoul-seocho-baeksojeong":"서울 서초구 백소정","seoul-seodaemun-compose-coffee":"서울 서대문구 컴포즈커피","seoul-seongdong-mega-coffee":"서울 성동구 메가커피","seoul-songpa-halmaebeer":"서울 송파구 역전할머니맥주","seoul-songpa-paikdabang":"서울 송파구 빽다방","seoul-theventi":"서울 더벤티","seoul-twosome":"서울 투썸플레이스","seoul-wooji-coffee":"서울 우지커피","seoul-yangcheon-bhc":"서울 양천구 BHC치킨","seoul-yangcheon-kyochon":"서울 양천구 교촌치킨","seoul-yangcheon-mega-coffee":"서울 양천구 메가커피","seoul-yeongdeungpo-ediya-coffee":"서울 영등포구 이디야커피","seoul-yongsan-compose-coffee":"서울 용산구 컴포즈커피","seoul-yongsan-mega-coffee":"서울 용산구 메가커피","seoul-yongsan-paris-baguette":"서울 용산구 파리바게뜨"};
+  var CLICK_PAGE_REGIONS = {"busan":"부산 프랜차이즈","busan-gangseo":"부산 강서구","busan-saha":"부산 사하구","busan-suyeong":"부산 수영구","chungbuk":"충북 프랜차이즈","chungbuk-cheongju":"충북 청주시","chungbuk-chungju":"충북 충주시","chungbuk-jincheongun":"충북 진천군","chungnam":"충남 프랜차이즈","chungnam-asan":"충남 아산시","chungnam-cheonan":"충남 천안시","chungnam-dangjin":"충남 당진시","chungnam-hongseonggun":"충남 홍성군","daegu":"대구 프랜차이즈","daegu-dalseong":"대구 달성군","daegu-suseong":"대구 수성구","daejeon":"대전 프랜차이즈","daejeon-daedeok":"대전 대덕구","daejeon-dong":"대전 동구","daejeon-jung":"대전 중구","daejeon-seo":"대전 서구","daejeon-yuseong":"대전 유성구","gangwon":"강원 프랜차이즈","gangwon-gangneung":"강원 강릉시","gangwon-wonju":"강원 원주시","gwangju":"광주 프랜차이즈","gwangju-buk":"광주 북구","gwangju-gwangsan":"광주 광산구","gyeongbuk":"경북 프랜차이즈","gyeongbuk-gumi":"경북 구미시","gyeongbuk-ngyecheongun":"경북 예천군","gyeonggi":"경기 프랜차이즈","gyeonggi-ansan":"경기 안산시","gyeonggi-anseong":"경기 안성시","gyeonggi-anyang":"경기 안양시","gyeonggi-bucheon":"경기 부천시","gyeonggi-dongducheon":"경기 동두천시","gyeonggi-gimpo":"경기 김포시","gyeonggi-goyang":"경기 고양시","gyeonggi-gunpo":"경기 군포시","gyeonggi-gwangju-gyeonggi":"경기 광주시","gyeonggi-gwangmyeong":"경기 광명시","gyeonggi-hanam":"경기 하남시","gyeonggi-hwaseong":"경기 화성시","gyeonggi-icheon":"경기 이천시","gyeonggi-namyangju":"경기 남양주시","gyeonggi-osan":"경기 오산시","gyeonggi-paju":"경기 파주시","gyeonggi-pyeongtaek":"경기 평택시","gyeonggi-seongnam":"경기 성남시","gyeonggi-siheung":"경기 시흥시","gyeonggi-suwon":"경기 수원시","gyeonggi-uijeongbu":"경기 의정부시","gyeonggi-yeoju":"경기 여주시","gyeonggi-yongin":"경기 용인시","gyeongnam":"경남 프랜차이즈","gyeongnam-haman":"경남 함안군","gyeongnam-tongyeong":"경남 통영시","incheon":"인천 프랜차이즈","incheon-bupyeong":"인천 부평구","incheon-dong":"인천 동구","incheon-ganghwa":"인천 강화군","incheon-geomdangu":"인천 검단구","incheon-gyeyang":"인천 계양구","incheon-michuhol":"인천 미추홀구","incheon-namdong":"인천 남동구","incheon-seo":"인천 서구","incheon-yeonsu":"인천 연수구","index":"지역별 점포 찾기 — 시·도·구·시 프랜차이즈","jeonbuk":"전북 프랜차이즈","jeonbuk-jeonju":"전북 전주시","jeonnam":"전남 프랜차이즈","jeonnam-yeosu":"전남 여수시","sejong":"세종 프랜차이즈","seoul":"서울 프랜차이즈","seoul-dobong":"서울 도봉구","seoul-dongdaemun":"서울 동대문구","seoul-dongjak":"서울 동작구","seoul-eunpyeong":"서울 은평구","seoul-gangbuk":"서울 강북구","seoul-gangdong":"서울 강동구","seoul-gangnam":"서울 강남구","seoul-gangseo":"서울 강서구","seoul-geumcheon":"서울 금천구","seoul-guro":"서울 구로구","seoul-gwanak":"서울 관악구","seoul-gwangjin":"서울 광진구","seoul-jongno":"서울 종로구","seoul-jung":"서울 중구","seoul-jungnang":"서울 중랑구","seoul-mapo":"서울 마포구","seoul-nowon":"서울 노원구","seoul-seocho":"서울 서초구","seoul-seodaemun":"서울 서대문구","seoul-seongbuk":"서울 성북구","seoul-seongdong":"서울 성동구","seoul-songpa":"서울 송파구","seoul-yangcheon":"서울 양천구","seoul-yeongdeungpo":"서울 영등포구","seoul-yongsan":"서울 용산구"};
+  function clickPageLabel(path) {
+    var p = String(path || '').split('?')[0].split('#')[0];
+    if (!p) return '알 수 없음';
+    if (p === '/' || p === '/index.html') return '홈';
+    if (p === '/compare.html') return '비교 계산기';
+    if (p === '/market-report.html') return '시세 리포트';
+    if (p === '/brands/index.html') return '브랜드관 목록';
+    if (p === '/stores/index.html') return '점포 색인';
+    if (p === '/guides/index.html') return '가이드 목록';
+    if (p === '/areas/index.html' || p === '/regions/index.html') return '지역별 보기';
+    var m;
+    if ((m = p.match(/^\/stores\/(ap-\d{3,4})\.html$/i))) {
+      var cd = String(m[1]).toUpperCase();
+      var L = null;
+      try { L = state.listings.filter(function (x) { return codeOf(x) === cd; })[0] || null; } catch (e0) { L = null; }
+      return L ? (cd + ' · ' + (L.brand || '') + (L.district ? ' · ' + L.district : '')) : (cd + ' 점포 페이지');
+    }
+    if ((m = p.match(/^\/brands\/([a-z0-9-]+)\.html$/i))) return '브랜드관 · ' + (CLICK_PAGE_BRANDS[m[1].toLowerCase()] || m[1]);
+    if ((m = p.match(/^\/guides\/([a-z0-9-]+)\.html$/i))) return '가이드 · ' + (CLICK_PAGE_GUIDES[m[1].toLowerCase()] || m[1]);
+    if ((m = p.match(/^\/areas\/([a-z0-9-]+)\.html$/i))) return '지역관 · ' + (CLICK_PAGE_AREAS[m[1].toLowerCase()] || m[1]);
+    if ((m = p.match(/^\/regions\/([a-z0-9-]+)\.html$/i))) return '지역 시세 · ' + (CLICK_PAGE_REGIONS[m[1].toLowerCase()] || m[1]);
+    return p;
+  }
+
+  function renderVisitorClicks(s, key, p) {
+    var ol = $('#vClickList');
+    if (!ol) return;
+    var range = $('#vClickRange');
+    if (range) range.textContent = '(' + (p ? periodRangeText(p, key) : '최근 30일') + ' · 전화 버튼 클릭 기준)';
+    var rows = (p && p.click_pages instanceof Array) ? p.click_pages.slice() : [];
+    rows = rows.filter(function (r) { return r && r.event === 'tel_click' && String(r.path || '') && Number(r.count || 0) > 0; });
+    rows.sort(function (a, b) { return Number(b.count || 0) - Number(a.count || 0); });
+    rows = rows.slice(0, 5);
+    if (!rows.length) {
+      ol.innerHTML = '<li class="apv-empty">이 기간에는 아직 전화 클릭 기록이 없습니다.</li>';
+      return;
+    }
+    ol.innerHTML = rows.map(function (r, i) {
+      var raw = String(r.path || '');
+      var label = (raw === 'etc') ? '기타 페이지' : clickPageLabel(raw);
+      return '<li title="' + esc(raw + ' · ' + visitNum(r.count) + '회') + '"><b>' + (i + 1) + '</b> ' + esc(label) + ' <em>' + visitNum(r.count) + '회</em></li>';
     }).join('');
   }
 

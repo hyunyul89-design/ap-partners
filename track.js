@@ -6,6 +6,11 @@
    - 자체 카운터는 Google Apps Script(trackVisit) 로 1회만, 가볍게(sendBeacon) 보냅니다.
    - 유입 경로(source)는 그 세션에서 처음 연 페이지에서 한 번만 판별해 함께 보냅니다.
      ① URL 의 utm_source  ② 없으면 document.referrer 호스트  ③ 둘 다 없으면 direct
+     판별한 값은 sessionStorage['apSourceVal'] 에 두어 같은 세션의 전화·카톡·내역서
+     클릭에도 같은 src 가 실리게 합니다(2026-12-26).
+   - 전환 클릭(전화 tel_click · 문자 sms_click · 카톡 kakao_copy · 내역서 열기 request_open ·
+     내역서 접수 request_submit)은 GA4 뒤에 자체 카운터에도 trackVisit(evt) 로 보내
+     /admin 방문자 통계에서 기간별 전화 클릭 수·클릭 페이지를 볼 수 있게 합니다. (2026-12-26)
    - 관리자 기기(admin.html 에서 관리자로 로그인한 브라우저)는 통계에서 빠집니다.
      admin.js 가 같은 localStorage 와 쿠키에 'apExcludeTrack' = '1' 을 남기면,
      이 파일이 맨 먼저 그 값을 확인해 GA4·자체 카운터 모두 켜지 않고 빠져나갑니다.
@@ -268,8 +273,10 @@
     if (!host) return '';
     /* 우리 사이트 안에서의 이동은 유입으로 세지 않습니다 */
     if (/(^|\.)apchangup\.com$/.test(host) || /(^|\.)hyunyul89-design\.github\.io$/.test(host)) return 'direct';
+    if (/(^|\.)clip\.naver\.com$/.test(host)) return 'naver_clip';
     if (/(^|\.)blog\.naver\.com$/.test(host)) return 'naver_blog';
     if (/(^|\.)search\.naver\.com$/.test(host) || /(^|\.)naver\.com$/.test(host)) return 'naver_search';
+    if (/(^|\.)chatgpt\.com$/.test(host) || /(^|\.)chat\.openai\.com$/.test(host)) return 'chatgptcom';
     if (host.indexOf('google.') !== -1) return 'google_search';
     if (/(^|\.)bing\.com$/.test(host)) return 'bing_search';
     if (/(^|\.)threads\.(com|net)$/.test(host)) return 'threads';
@@ -307,22 +314,59 @@
 
   var vid = visitorId();
 
-  /* ---------- 전환 이벤트 (GA4) ----------
+  /* 세션 첫 페이지에서 판별해 둔 유입 경로(2026-12-26) — 클릭 이벤트에도 같은 src 를 싣습니다. */
+  function sessionSource() {
+    var v = '';
+    try { v = sessionStorage.getItem('apSourceVal') || ''; } catch (e) { v = ''; }
+    if (v) return v;
+    return detectSource();
+  }
+
+  /* 자체 카운터로 보내는 전환 클릭 — GA4 와 별개로 /admin 방문자 통계의 클릭 칸에 쌓입니다. */
+  function sendClick(evt, place, code) {
+    sendWithIp({
+      action: 'trackVisit',
+      vid: vid,
+      evt: evt,
+      path: location.pathname,
+      place: place || 'page',
+      code: code || '',
+      src: sessionSource(),
+      ref: (document.referrer || '').slice(0, 200)
+    });
+  }
+
+  /* ---------- 전환 이벤트 (GA4 + 자체 카운터) ----------
      tel_click · sms_click 은 이 파일이 문서 전체 클릭을 한 번만 듣고 기록하고,
-     request_open · request_submit · kakao_copy 는 app.js 가 apTrack.event 로 보냅니다. */
+     request_open · request_submit · kakao_copy 는 app.js·브랜드관 스크립트가 apTrack.event 로 보냅니다. */
   function gaEvent(name, params) {
     if (!name) return;
     try { window.gtag('event', String(name), params || {}); } catch (e) { /* 무시 */ }
   }
 
+  /* 자체 카운터로도 받는 이벤트 — 이 목록만 evt 로 보냅니다(나머지 GA4 전용 이벤트는 그대로 GA4 만). */
+  var CLICK_EVENTS = { request_open: 1, request_submit: 1, kakao_copy: 1 };
+  /* 홈(app.js copyKakao)은 홈 버튼 클릭 때 apTrack.event('kakao_copy') 로 먼저 보냅니다.
+     아래 [data-copy-kakao] 전역 클릭 리스너가 같은 클릭을 또 세지 않도록 방금 기록한 시각을 둡니다. */
+  var lastKakaoEvtAt = 0;
+
   function clickPlace(a) {
     if (!a || !a.closest) return 'page';
+    if (a.closest('.mcta')) return 'bottom_bar';
+    if (a.closest('.detail-bar')) return 'bottom_bar';
+    if (a.closest('.sx-bcta-actions')) return 'brand_hero';
+    if (a.closest('.sx-breq-actions')) return 'brand_request';
+    if (a.closest('.sx-card-actions')) return 'side_card';
+    if (a.closest('.sx-trust')) return 'trust_row';
+    if (a.closest('.modal-consult')) return 'modal_consult';
+    if (a.closest('.consult-float')) return 'float';
     if (a.closest('.modal-foot')) return 'modal_footer';
     if (a.closest('.modal-panel')) return 'modal';
     if (a.closest('.mobile-bar')) return 'bottom_bar';
     if (a.closest('.site-header') || a.closest('.main-nav')) return 'header';
     if (a.closest('.apply-card')) return 'apply';
     if (a.closest('.lock-card') || a.closest('.expense-empty')) return 'detail_body';
+    if (a.closest('.footer-links')) return 'footer';
     return 'page';
   }
 
@@ -330,6 +374,9 @@
     var el = a && a.closest ? a.closest('[data-listing-code]') : null;
     if (el) return String(el.getAttribute('data-listing-code') || '');
     try {
+      /* 정적 점포 페이지 /stores/ap-145.html → AP-145 (2026-12-26) */
+      var pm = String(location.pathname || '').match(/^\/stores\/(ap-\d{3,4})\.html$/i);
+      if (pm) return String(pm[1]).toUpperCase();
       var m = String(location.search || '').match(/[?&](?:id|code)=([A-Za-z0-9%-]+)/);
       if (m) return decodeURIComponent(m[1]).toUpperCase();
     } catch (e) { /* 무시 */ }
@@ -343,11 +390,28 @@
     var isTel = /^tel:/i.test(href);
     var isSms = /^sms:/i.test(href);
     if (!isTel && !isSms) return;
+    var place = clickPlace(a);
+    var code = listingCodeOf(a);
     gaEvent(isTel ? 'tel_click' : 'sms_click', {
-      link_place: clickPlace(a),
-      listing_code: listingCodeOf(a),
+      link_place: place,
+      listing_code: code,
       page_path: location.pathname
     });
+    sendClick(isTel ? 'tel_click' : 'sms_click', place, code);
+  }, true);
+
+  /* 카톡 상담(카톡 ID 복사) 클릭 — 홈(index.html)은 app.js copyKakao 가 apTrack.event 로 보내므로
+     그 직후에는 이 리스너가 건너뜁니다(이중집계 방지). 브랜드관·점포·가이드·지역관의
+     [data-copy-kakao] 는 인라인 스크립트가 복사만 하므로 여기서 자체 카운터에 기록합니다. */
+  document.addEventListener('click', function (e) {
+    var k = e.target && e.target.closest ? e.target.closest('[data-copy-kakao]') : null;
+    if (!k) return;
+    var place = clickPlace(k);
+    var code = listingCodeOf(k);
+    setTimeout(function () {
+      if (Date.now() - lastKakaoEvtAt < 120) return;   /* app.js 가 이미 kakao_copy 로 보냄 */
+      sendClick('kakao_copy', place, code);
+    }, 0);
   }, true);
 
   var apTrack = {
@@ -362,8 +426,13 @@
         ref: (document.referrer || '').slice(0, 200)
       };
       /* 유입 경로는 한 세션에서 처음 열린 페이지 기준으로 한 번만 —
-         사이트 안을 돌아다닌 페이지까지 유입으로 세지 않도록 합니다. */
-      if (sessionOnce('apSource')) payload.src = detectSource();
+         사이트 안을 돌아다닌 페이지까지 유입으로 세지 않도록 합니다.
+         판별한 값은 apSourceVal 에 두어 같은 세션의 클릭 이벤트에도 같은 src 를 싣습니다. */
+      if (sessionOnce('apSource')) {
+        var srcVal = detectSource();
+        payload.src = srcVal;
+        try { sessionStorage.setItem('apSourceVal', srcVal); } catch (eS) { /* 무시 */ }
+      }
       sendWithIp(payload);
     },
     /* 점포 상세(모달) 열기 — app.js 가 부릅니다. */
@@ -373,9 +442,15 @@
       if (!sessionOnce('apSeen:' + code)) return;
       sendWithIp({ action: 'trackVisit', vid: vid, ua: ua.slice(0, 300), code: code, path: location.pathname });
     },
-    /* 전환 이벤트(GA4) — app.js 가 request_open · request_submit · kakao_copy 로 부릅니다. */
+    /* 전환 이벤트(GA4 + 자체 카운터) — app.js·브랜드관 스크립트가 request_open · request_submit · kakao_copy 로 부릅니다. */
     event: function (name, params) {
-      gaEvent(name, params || {});
+      params = params || {};
+      gaEvent(name, params);
+      if (!CLICK_EVENTS[name]) return;
+      /* 내역서 접수(request_submit)는 성공(result:'ok')일 때만 셉니다 — 검증 실패·전송 실패는 제외. */
+      if (name === 'request_submit' && params.result && params.result !== 'ok') return;
+      if (name === 'kakao_copy') lastKakaoEvtAt = Date.now();
+      sendClick(name, String(params.place || params.source || params.form || 'page').slice(0, 24), String(params.listing_code || ''));
     }
   };
   window.apTrack = apTrack;

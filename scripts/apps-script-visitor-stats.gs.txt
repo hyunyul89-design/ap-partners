@@ -5,6 +5,10 @@
  *  대상: hyunyul89@gmail.com 의 Apps Script 프로젝트
  *        18C-EvlG7zOiAT0-reyqBlXBpcHJ50nK4F-ntEg6OsRSQ-TmbpuCNADBo
  *  작성: 2026-11-29 · 수정: 2026-12-14 (읽기 실패 시 덮어쓰기 금지 + 하루 1회 백업)
+ *        2026-12-26 — 전환 클릭(전화 tel_click · 문자 sms_click · 카톡 kakao_copy ·
+ *        내역서 열기 request_open · 내역서 접수 request_submit) 자체 카운터 적재 추가.
+ *        같은 trackVisit 의 body.evt 로 들어오며, pv·방문자·점포 조회는 건드리지 않고
+ *        날짜별 clicks · click_pages · click_places · click_sources 에만 쌓습니다.
  * ============================================================================
  *
  *  [무엇을 하나]
@@ -83,6 +87,10 @@ var APV_MAX_DAILY_VIDS = 5000;  // 하루 방문자 식별자 상한(넘으면 �
 var APV_MAX_UVIDS = 20000;      // 누적 순 방문자 식별자 상한
 var APV_MAX_SOURCES = 40;       // 하루 유입 경로 키 상한(넘으면 etc 로 합칩니다)
 var APV_MAX_REFS = 40;          // 하루 '들어온 사이트' 도메인 상한(넘으면 other 로 합칩니다)
+var APV_MAX_CLICK_PAGES = 60;   // 하루 클릭 기록 페이지 키 상한(넘으면 '이벤트|etc' 로 합칩니다)
+var APV_MAX_CLICK_PLACES = 60;  // 하루 클릭 버튼 위치 키 상한(넘으면 '이벤트|etc' 로 합칩니다)
+/* 자체 카운터로도 받는 전환 클릭 이벤트 — track.js 가 trackVisit(body.evt) 로 보냅니다. */
+var APV_CLICK_EVENTS = { tel_click: 1, sms_click: 1, kakao_copy: 1, request_open: 1, request_submit: 1 };
 
 /* 관리자 접속 기록 연동 — 파일 이름은 admin-access-logs.gs 의 ADMIN_ACCESS_FILE 과 같습니다. */
 var APV_ADMIN_FILE = 'ap-admin-access-logs.json';
@@ -99,6 +107,7 @@ function apvTrackVisit_(body) {
   var code = apvCode_(body.code);
   var path = String(body.path || '').slice(0, 120);
   var src = apvSrc_(body.src);
+  var evt = apvEvt_(body.evt);
 
   /* 관리자 IP(접속 기록에 남은 IP)로 들어온 방문은 아무 데도 세지 않고 끝냅니다.
      IP 확인이 실패하면 그냥 일반 방문으로 집계합니다(손님 통계·페이지 로딩을 막지 않음). */
@@ -121,6 +130,31 @@ function apvTrackVisit_(body) {
     if (!d.listings) d.listings = {};
     if (!d.sources || typeof d.sources !== 'object') d.sources = {};
     if (!d.refs || typeof d.refs !== 'object') d.refs = {};
+    if (!d.clicks || typeof d.clicks !== 'object') d.clicks = {};
+    if (!d.click_pages || typeof d.click_pages !== 'object') d.click_pages = {};
+    if (!d.click_places || typeof d.click_places !== 'object') d.click_places = {};
+    if (!d.click_sources || typeof d.click_sources !== 'object') d.click_sources = {};
+
+    /* 2026-12-26 — 전환 클릭(전화·문자·카톡·내역서 열기/접수)은 클릭 칸에만 쌓고
+       pv·방문자(vids·uvids)·점포 조회(listings)·유입 경로(sources)는 건드리지 않습니다. */
+    if (evt) {
+      d.clicks[evt] = Number(d.clicks[evt] || 0) + 1;
+      var cpKey = evt + '|' + (path || '/');
+      if (!d.click_pages[cpKey] && Object.keys(d.click_pages).length >= APV_MAX_CLICK_PAGES) cpKey = evt + '|etc';
+      d.click_pages[cpKey] = Number(d.click_pages[cpKey] || 0) + 1;
+      var cplKey = evt + '|' + apvPlace_(body.place);
+      if (!d.click_places[cplKey] && Object.keys(d.click_places).length >= APV_MAX_CLICK_PLACES) cplKey = evt + '|etc';
+      d.click_places[cplKey] = Number(d.click_places[cplKey] || 0) + 1;
+      if (src) {
+        var cs = src;
+        if (!d.click_sources[cs] && Object.keys(d.click_sources).length >= APV_MAX_SOURCES) cs = 'etc';
+        d.click_sources[cs] = Number(d.click_sources[cs] || 0) + 1;
+      }
+      st.updated_at = new Date().toISOString();
+      apvTrim_(st);
+      apvWrite_(st, info);
+      return cardJson_({ ok: true, click: evt, today_clicks: d.clicks });
+    }
 
     d.pv = Number(d.pv || 0) + (code ? 0 : 1);
     if (d.vids.indexOf(vid) === -1 && d.vids.length < APV_MAX_DAILY_VIDS) d.vids.push(vid);
@@ -231,7 +265,8 @@ function apvDoGet_(p, cb) {
       date: key,
       visitors: (d.vids instanceof Array) ? d.vids.length : Number(d.visitors || 0),
       pv: Number(d.pv || 0),
-      views: apvViews_(d)
+      views: apvViews_(d),
+      clicks: (d.clicks && typeof d.clicks === 'object') ? d.clicks : {}
     };
   };
 
@@ -276,6 +311,31 @@ function apvDoGet_(p, cb) {
   };
   var sources30d = sumBuckets(monthStart, 'sources', 'source');
   var refs30d = sumBuckets(monthStart, 'refs', 'host');
+
+  /* 전환 클릭 — '이벤트|페이지' / '이벤트|버튼 위치' 처럼 '|' 로 이어 저장한 키를
+     둘로 나눠 [{event, path, count}] · [{event, place, count}] 로 돌려줍니다. */
+  var sumClickPairs = function (from, field, aName, bName) {
+    var tot = {};
+    Object.keys(st.days).forEach(function (k) {
+      if (k < from || k > today) return;
+      var B = (st.days[k] && st.days[k][field]) || {};
+      Object.keys(B).forEach(function (b) {
+        tot[b] = Number(tot[b] || 0) + Number(B[b] || 0);
+      });
+    });
+    return Object.keys(tot).map(function (b) {
+      var i = b.indexOf('|');
+      var row = {};
+      row[aName] = i === -1 ? b : b.slice(0, i);
+      row[bName] = i === -1 ? '' : b.slice(i + 1);
+      row.count = tot[b];
+      return row;
+    }).sort(function (x, y) {
+      if (y.count !== x.count) return y.count - x.count;
+      var xk = x[aName] + '|' + x[bName], yk = y[aName] + '|' + y[bName];
+      return xk < yk ? -1 : 1;
+    }).slice(0, 20);
+  };
 
   /* ── 기간별(하루·일주일·한달·90일·전체) 요약 — 관리자 화면의 기간 버튼이 씁니다 ──
      visitors 는 그 기간 안의 '일별 순 방문자 합'입니다. 같은 사람이 여러 날 오면 날마다
@@ -323,7 +383,12 @@ function apvDoGet_(p, cb) {
       visitors_basis: 'daily_sum',
       sources: sumBuckets(from, 'sources', 'source'),
       refs: sumBuckets(from, 'refs', 'host'),
-      listings: sumListings(from)
+      listings: sumListings(from),
+      /* 2026-12-26 — 전환 클릭 집계(전화·문자·카톡·내역서). 기존 필드는 그대로. */
+      clicks: sumBuckets(from, 'clicks', 'event'),
+      click_pages: sumClickPairs(from, 'click_pages', 'event', 'path'),
+      click_places: sumClickPairs(from, 'click_places', 'event', 'place'),
+      click_sources: sumBuckets(from, 'click_sources', 'source')
     };
     if (!def.days) {
       one.visitors = st.uvids.length;              /* 중복 제거 누적 방문자 */
@@ -431,6 +496,19 @@ function apvNormalize_(st) {
   if (!st.listings || typeof st.listings !== 'object') st.listings = {};
   if (!st.sources || typeof st.sources !== 'object') st.sources = {};
   if (!st.refs || typeof st.refs !== 'object') st.refs = {};
+  if (!st.clicks || typeof st.clicks !== 'object') st.clicks = {};
+  if (!st.click_pages || typeof st.click_pages !== 'object') st.click_pages = {};
+  if (!st.click_places || typeof st.click_places !== 'object') st.click_places = {};
+  if (!st.click_sources || typeof st.click_sources !== 'object') st.click_sources = {};
+  /* 날짜별 클릭 칸 기본값(2026-12-26 추가) — 예전 날짜 기록에도 빈 객체를 채워 둡니다. */
+  Object.keys(st.days).forEach(function (k) {
+    var dd = st.days[k];
+    if (!dd || typeof dd !== 'object') return;
+    if (!dd.clicks || typeof dd.clicks !== 'object') dd.clicks = {};
+    if (!dd.click_pages || typeof dd.click_pages !== 'object') dd.click_pages = {};
+    if (!dd.click_places || typeof dd.click_places !== 'object') dd.click_places = {};
+    if (!dd.click_sources || typeof dd.click_sources !== 'object') dd.click_sources = {};
+  });
   if (!st.total_pv) st.total_pv = 0;
   if (!st.since) st.since = apvToday_();
   return st;
@@ -604,6 +682,18 @@ function apvIsBot_(ua) {
   var s = String(ua || '');
   if (!s) return true;   // 비어 있으면 브라우저가 아니라고 봅니다
   return /bot|crawl|spider|slurp|headless|phantom|python|curl\/|wget|java\/|go-http|lighthouse|pagespeed|pingdom|uptime|monitor|facebookexternalhit|embedly|preview|scrapy|httpclient/i.test(s);
+}
+
+/* 전환 클릭 이벤트 정규화 — 허용된 이벤트 이름만 통과(아니면 ''). */
+function apvEvt_(raw) {
+  var s = String(raw == null ? '' : raw).trim().toLowerCase();
+  return (s && APV_CLICK_EVENTS[s]) ? s : '';
+}
+
+/* 클릭 버튼 위치 정규화 — 영문·숫자·_ 24자, 비어 있으면 'page' */
+function apvPlace_(raw) {
+  var s = String(raw == null ? '' : raw).trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+  return s || 'page';
 }
 
 /* 유입 경로 키 정규화 — 'Threads ' → 'threads' (영문·숫자·_·- 24자) */

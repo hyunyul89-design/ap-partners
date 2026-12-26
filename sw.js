@@ -3,6 +3,7 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
+   캐시 정책 (v1.1.232 — 전화 버튼(tel:) 클릭 추적 보강: track.js 가 tel_click·sms_click·kakao_copy·request_open·request_submit 를 자체 카운터(trackVisit evt)로도 전송(유입 경로 src 는 세션 첫 페이지 값 유지, clickPlace 9종·정적 점포 페이지 listing_code·clip.naver.com→naver_clip·chatgpt.com→chatgptcom 보완) · /admin 방문자 통계에 '전화 클릭' 카드·'전화 클릭 페이지 TOP 5' 추가, 유입 라벨 네이버 클립·ChatGPT·유튜브 허브 · 자산 버전 2026122601, 2026-12-26)
    캐시 정책 (v1.1.231 — 브랜드관(51개) 히어로 첫 화면에 핵심 요약(공개 매물·최저 권리금·회수 기간)과 [내역서 요청]·[전화 상담] 버튼 전진 배치 + 같은 페이지 안에서 열리는 내역서 요청 레이어(휴대폰 번호·동의 → 리드 API, source brand) · 해시 기반 페이지 날짜 관리로 실질 내용이 바뀐 페이지만 dateModified·sitemap lastmod 갱신, 12-23 페이지 날짜 복원 · /admin 손님 DB 유입 라벨 '브랜드관 내역서' 추가, 2026-12-26)
    캐시 정책 (v1.1.230 — AP-351 메가커피 경기 성남시 중원구 신규 등록(권리금 1억 3,000만 원·월 매출 2,200만 원·월 수익 약 593만 원·회수 약 22개월) · 공개 459→460곳(노출 457) · 점포 페이지·브랜드관·지역관·비교 계산기·sitemap·rss·llms 재생성, 2026-12-23)
    캐시 정책 (v1.1.229 — AP-145 대구 정관장 비식별 수정: 상권 표기를 '대구 수성구 주거 상권'으로 정리·키워드 1건 삭제·개업·리뉴얼·인수 연도 단서 문장 정리 · 점포 페이지·브랜드관·지역관·점포 색인·비교 계산기·llms 재생성, 2026-12-23)
@@ -127,7 +128,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.231';
+var SW_VERSION = 'v1.1.232';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
