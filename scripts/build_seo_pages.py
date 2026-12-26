@@ -39,7 +39,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-23"
+PAGE_UPDATED = "2026-12-26"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -5517,6 +5517,18 @@ GUIDE_ARTICLES = [
         "tag": "예산 가이드",
         "card": "5,000만 원·1억 원·2억 원·3억 원 등 권리금 예산 구간별 매장 수, 권리금 중앙값, 회수 기간, 많은 업종을 정리했습니다.",
     },
+    {
+        "slug": "premium-negotiation-guide",
+        "nav": "권리금 협상 가이드",
+        "tag": "협상·계약",
+        "card": "공개 실사 매장의 권리금 중앙값·중간 50% 구간, 회수 기간 구간별 시세, 브랜드별 권리금 범위를 근거로 협상 포인트와 준비할 자료를 정리했습니다.",
+    },
+    {
+        "slug": "category-payback-guide",
+        "nav": "업종별 회수 기간 비교",
+        "tag": "업종 비교",
+        "card": "카페·디저트, 치킨, 패스트푸드, 베이커리, 한식, 주점, 음식점, 판매·서비스 8개 업종의 권리금 중앙값과 회수 기간, 12개월 이하 비율을 비교했습니다.",
+    },
 ]
 GUIDE_BASE_TITLE = "프랜차이즈 양도양수 가이드"
 
@@ -5584,6 +5596,8 @@ def guide_related_html() -> str:
         ("incheon-transfer-guide.html", "인천 양도양수 시세 가이드"),
         ("brand-payback-guide.html", "브랜드별 권리금·회수 기간 비교"),
         ("budget-transfer-guide.html", "예산별 양도양수 가이드"),
+        ("premium-negotiation-guide.html", "권리금 협상 가이드"),
+        ("category-payback-guide.html", "업종별 회수 기간 비교"),
         ("cafe-vs-chicken-guide.html", "카페 vs 치킨·주점 업종 비교"),
         ("verified-cases-guide.html", "익명 실거래 사례"),
         ("transfer-process-guide.html", "양도양수 절차 가이드"),
@@ -5660,6 +5674,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "인수 전 체크리스트", "매출 교차 검증", "익명 실거래 사례", "프랜차이즈 창업 가이드", "양도양수 계약",
         "경기도 양도양수 시세", "카페 치킨 창업비용 비교", "양도양수 특약", "본사 가맹 승인",
         "인천 양도양수 시세", "브랜드별 회수 기간", "예산별 양도양수",
+        "권리금 협상", "업종별 회수 기간", "업종별 양도양수 시세",
     ])
     faqs = [
         ("양도양수와 신규 창업은 무엇이 다른가요?",
@@ -5702,6 +5717,11 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
          f"({fmt_manwon(ist['prem_med'])})과 회수 기간을, 브랜드별 권리금·회수 기간 비교에서 공개 매장 4곳 이상 브랜드의 "
          "권리금·회수 기간·12개월 이하 비율을, 예산별 양도양수 가이드에서 5,000만 원·1억 원·2억 원·3억 원 등 "
          "예산 구간별 매장 수와 회수 기간을 정리했습니다."),
+        ("권리금 협상과 업종별 회수 기간 비교 가이드도 있나요?",
+         f"네. 권리금 협상 가이드에서 공개 매장의 권리금 중앙값({fmt_manwon(st['prem_med'])})·중간 50% 구간과 "
+         "회수 기간 구간별 시세, 브랜드별 권리금 범위를 근거로 준비할 자료와 협상 포인트를 정리했습니다. "
+         "업종별 회수 기간 비교 가이드에서는 카페·디저트·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종의 "
+         "권리금 중앙값과 회수 기간, 12개월 이하 비율을 비교했습니다."),
         ("상담만 받아도 비용이 드나요?",
          "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다. "
          "진행 여부를 정하기 전에 비용 항목과 지급 시점을 먼저 확인하실 수 있습니다."),
@@ -5721,6 +5741,8 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "incheon-transfer-guide": f"인천 {len(ic)}곳 · 권리금 중앙값 {fmt_manwon(ist['prem_med'])}",
         "brand-payback-guide": "브랜드별 권리금·회수 기간·12개월 이하 비율",
         "budget-transfer-guide": f"5,000만 원 이하 {sum(1 for L in listings if 0 < premium_of(L) <= 5000)}곳 · 예산 구간 6개",
+        "premium-negotiation-guide": "권리금 중앙값·중간 50% 구간 · 회수 기간 구간별 시세 · 협상 체크리스트",
+        "category-payback-guide": "8개 업종 권리금·회수 기간 · 12개월 이하 비율",
     }
     for G in GUIDE_ARTICLES:
         cards.append(
@@ -8069,6 +8091,396 @@ def brand_links_for_foot(groups: dict) -> list:
     return [(b, slug_for(b)) for b in groups] + [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
 
 
+def build_premium_negotiation_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """양도양수 권리금 협상 가이드 — 공개 시세 분포·회수 기간 구간·브랜드별 범위·협상 체크리스트 (2026-12-26 신설)."""
+    slug = "premium-negotiation-guide"
+    hst = hub_stats(listings)
+    ost = brand_stats(listings)
+    paid = [premium_of(L) for L in listings if premium_of(L) > 0]
+    n_paid = len(paid)
+    q1 = percentile_int(paid, 0.25)
+    q2 = percentile_int(paid, 0.50)
+    q3 = percentile_int(paid, 0.75)
+    o_months = payback_label(ost["prem_med"], ost["profit_med"])
+
+    payback_buckets = []
+    for label, lo, hi in (("12개월 이하", 1, 12), ("13~18개월", 13, 18),
+                          ("19~24개월", 19, 24), ("25개월 이상", 25, 10**6)):
+        items = [L for L in listings
+                 if premium_of(L) > 0 and L["profit"]["avg_manwon"] > 0
+                 and lo <= math.ceil(premium_of(L) / L["profit"]["avg_manwon"]) <= hi]
+        if not items:
+            continue
+        st = brand_stats(items)
+        payback_buckets.append({
+            "label": label, "n": len(items), "st": st,
+            "share": round(len(items) / total * 100) if total else 0,
+            "range": payback_label(st["prem_med"], st["profit_med"]),
+        })
+
+    brand_rows_data = []
+    for brand, items in hst["brands"].items():
+        if len(items) < 10:
+            continue
+        st = brand_stats(items)
+        brand_rows_data.append({"brand": brand, "st": st,
+                                "months": payback_label(st["prem_med"], st["profit_med"])})
+    brand_rows_data.sort(key=lambda r: (-r["st"]["n"], r["brand"]))
+
+    b_le12 = next((b for b in payback_buckets if b["label"] == "12개월 이하"), None)
+    b_25 = next((b for b in payback_buckets if b["label"] == "25개월 이상"), None)
+    rows_txt = " → ".join(b["range"] for b in payback_buckets)
+
+    title = "양도양수 권리금 협상 가이드 — 시세 근거·협상 포인트·체크리스트 | 에이피파트너"
+    description = (
+        f"공개 실사 매장 {total}곳의 권리금 중앙값 {fmt_manwon(q2)}과 중간 50% 구간 {fmt_manwon(q1)}~{fmt_manwon(q3)}, "
+        f"회수 기간 구간별 시세, 브랜드별 권리금 범위를 근거로 양도양수 권리금 협상 포인트와 확인 순서를 정리했습니다 ({as_of} 기준)."
+    )
+    keywords = ", ".join([
+        "권리금 협상", "양도양수 협상", "양도양수 권리금", "권리금 깎는 법", "권리금 조정",
+        "프랜차이즈 양도양수 가격", "권리금 시세", "양도양수 계약 조건", "권리금 회수 기간",
+        "양도양수 체크리스트", "가게 인수 협상", "프랜차이즈 인수",
+    ])
+    faqs = [
+        ("양도양수 권리금 시세는 얼마가 기준인가요?",
+         f"{as_of} 기준 공개 실사 매장 {total}곳 가운데 권리금이 있는 {n_paid}곳의 권리금 중앙값은 "
+         f"{fmt_manwon(q2)}, 중간 50% 구간은 {fmt_manwon(q1)} ~ {fmt_manwon(q3)}입니다. "
+         "같은 권리금이라도 매장의 월 매출·예상 순수익·시설에 따라 회수 기간이 달라지므로, "
+         "금액만으로 판단하기보다 회수 기간과 함께 보는 것이 좋습니다."),
+        ("권리금 협상은 무엇을 근거로 해야 하나요?",
+         "같은 브랜드·같은 권역의 공개 시세(권리금 중앙값과 중간 50% 구간), 권리금 ÷ 예상 월 순수익으로 구한 회수 기간, "
+         "최근 매출 추이, 시설·집기 상태, 본사 가맹 승계 조건을 근거로 삼습니다. "
+         "부르는 값에 기대기보다 숫자와 조건을 하나씩 맞춰 가는 방식이 좋습니다."),
+        ("회수 기간이 길면 권리금 조정을 요청할 수 있나요?",
+         (f"회수 기간이 25개월 이상인 매장은 {b_25['n']}곳({b_25['share']}%)으로, 이 구간의 권리금 중앙값은 "
+          f"{fmt_manwon(b_25['st']['prem_med'])}, 예상 월 순수익 중앙값은 월 약 {fmt_manwon(b_25['st']['profit_med'])}입니다. "
+          if b_25 else "")
+         + "회수 기간이 길수록 권리금 부담이 크므로 항목별 지출 내역과 최근 매출 자료를 확인한 뒤 조정을 협의해 볼 수 있습니다. "
+         "조정 여부와 폭은 점주 사정과 협상에 따라 달라집니다."),
+        ("같은 브랜드인데 권리금 차이가 큰 이유는 무엇인가요?",
+         "같은 브랜드라도 매장 규모, 상권, 시설·집기 상태, 최근 매출, 점주 근무 형태에 따라 권리금이 달라집니다. "
+         "아래 브랜드별 표에서 매장 10곳 이상 브랜드의 권리금 중간 50% 구간과 범위를 확인할 수 있습니다."),
+        ("협상 전에 꼭 확인해야 할 것은 무엇인가요?",
+         "카드·배달·POS 매출을 같은 기간으로 맞춰 대조한 자료, 항목별 지출 내역(내역서 요청), 시설·집기 명세와 보수 범위, "
+         "본사 가맹 승계 가능 여부와 가맹비·로열티, 미납금 정산 기준일, 직원 승계 범위입니다. "
+         "확인한 내용은 말로 끝내지 말고 계약서·특약서에 적습니다."),
+        ("권리금 외에 조정해 볼 수 있는 조건이 있나요?",
+         "권리금 외에 계약금·잔금 지급 시점, 시설·집기 인수 범위, 기존 재고·비품 처리, 본사 승인 거절 시 계약금 반환 조건을 "
+         "함께 정리해 둘 수 있습니다. 점포 사용료·관리비·공과금은 권리금에 포함되지 않으므로 별도로 확인합니다."),
+        ("협상 내용을 문서로 남겨야 하나요?",
+         "네. 구두로 합의한 내용은 분쟁 시 증명이 어려우므로 계약서 본문이나 특약서에 금액·지급 시점·조건을 적고 "
+         "날짜와 서명을 남기는 것이 안전합니다. 계약·본사승인·특약 체크포인트 가이드에서 특약 항목을 확인할 수 있습니다."),
+    ]
+    qa_html = guide_quick_answer([
+        f"공개 실사 매장 <b>{total}곳</b>의 권리금 중앙값은 <b>{esc(fmt_manwon(q2))}</b>, 중간 50% 구간은 "
+        f"<b>{esc(fmt_manwon(q1))} ~ {esc(fmt_manwon(q3))}</b>입니다 (권리금 있는 {n_paid}곳 기준 · {esc(as_of)}).",
+        f"회수 기간(권리금 중앙값 ÷ 예상 월 순수익 중앙값)은 구간별로 "
+        + " · ".join(f"{esc(b['label'])} {esc(b['range'])}" for b in payback_buckets) + " 입니다.",
+        "협상은 같은 브랜드·권역 시세, 회수 기간, 최근 매출·시설 자료를 근거로 하고, 합의 내용은 계약서·특약서에 문서로 남기는 것이 핵심입니다.",
+    ])
+
+    bucket_rows = []
+    for b in payback_buckets:
+        st = b["st"]
+        bucket_rows.append(
+            f'<tr><th scope="row">{esc(b["label"])}</th>'
+            f'<td data-label="공개 매장">{b["n"]}곳 ({b["share"]}%)</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(st["profit_med"]))}</td>'
+            f'<td data-label="월 매출 중앙값">{esc(fmt_manwon(st["sales_med"]))}</td></tr>'
+        )
+    bucket_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>회수 기간 구간별 권리금 시세 · {esc(as_of)} 기준 · 금액은 권리금 기준</caption>'
+        '<thead><tr><th scope="col">회수 기간 구간</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">월 매출 중앙값</th></tr></thead>'
+        f"<tbody>{''.join(bucket_rows)}</tbody></table></div>"
+        '<p class="sx-note">회수 기간은 매장마다 올림(권리금 ÷ 예상 월 순수익)으로 구간을 나눈 뒤 각 구간의 중앙값을 계산했습니다. '
+        '무권리(0원) 매장은 구간에서 제외했습니다.</p>'
+    )
+
+    brand_rows = []
+    for r in brand_rows_data:
+        st = r["st"]
+        iqr = (f'{fmt_manwon(st["prem_lo"])} ~ {fmt_manwon(st["prem_hi"])}' if st["show_iqr"] else "–")
+        brand_rows.append(
+            f'<tr><th scope="row">{esc(r["brand"])}</th>'
+            f'<td data-label="공개 매장">{st["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
+            f'<td data-label="중간 50% 구간">{esc(iqr)}</td>'
+            f'<td data-label="범위">{esc(prem_range(st))}</td>'
+            f'<td data-label="회수 기간">{esc(r["months"])}</td></tr>'
+        )
+    brand_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>많이 등록된 브랜드(공개 매장 10곳 이상)의 권리금 범위 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">브랜드</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">중간 50% 구간</th><th scope="col">범위</th><th scope="col">회수 기간</th></tr></thead>'
+        f"<tbody>{''.join(brand_rows)}</tbody></table></div>"
+        '<p class="sx-note">중간 50% 구간은 권리금이 있는 매장을 금액 순으로 늘어놓았을 때 가운데 절반이 들어가는 범위입니다. '
+        '범위에는 무권리(0원) 매장이 있으면 "없음 (무권리)"으로 표시합니다.</p>'
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "양도양수 권리금 협상 가이드")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("권리금 협상 가이드", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · NEGOTIATION</p>
+      <h1>양도양수 권리금 협상 가이드<br /><em>{esc(as_of)} 기준 · 공개 실사 매장 {total}곳</em></h1>
+      <p class="sx-lead">"이 권리금이 적당한가?", "어디까지 조정을 이야기할 수 있을까?"라는 질문에 답하기 위해
+        공개 실사 매장 {total}곳의 권리금 분포와 회수 기간 구간별 시세, 브랜드별 권리금 범위를 정리하고
+        협상 전에 확인할 자료와 순서를 함께 적었습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>권리금 있는 매장 {n_paid}곳</span>
+        <span>중앙값 {esc(fmt_manwon(q2))}</span>
+        <span>회수 기간 {esc(o_months)}</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(q2))}</b></div>
+        <div class="sx-fact"><span>중간 50% 구간</span><b>{esc(fmt_manwon(q1))} ~ {esc(fmt_manwon(q3))}</b></div>
+        <div class="sx-fact"><span>무권리</span><b>{ost['no_premium_n']}곳</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>회수 기간 구간별 권리금 시세</h2>
+      {bucket_table}
+
+      <h2>브랜드별 권리금 범위</h2>
+      {brand_table}
+      {guide_asof_line(as_of)}
+
+      <h2>협상 전에 준비할 것</h2>
+      <ul class="sx-list">
+        <li><b>기준선을 먼저 정합니다</b> — 같은 브랜드·같은 권역의 권리금 중앙값과 중간 50% 구간, 회수 기간을 확인해 두면 협상 자리에서 근거로 쓸 수 있습니다.</li>
+        <li><b>매출 자료를 같은 기간으로 맞춥니다</b> — 카드·배달·POS 정산 내역을 같은 기간으로 맞춰 대조하고, 최근 몇 달 추이를 함께 봅니다.</li>
+        <li><b>항목별 지출 내역을 요청합니다</b> — 예상 순수익이 어떤 비용을 빼고 계산된 값인지 내역서로 확인합니다.</li>
+        <li><b>시설·집기 상태를 확인합니다</b> — 리뉴얼 시기, 고장·보수 범위, 인수 뒤 추가로 드는 비용을 점검합니다.</li>
+        <li><b>본사 승계 조건을 확인합니다</b> — 가맹 승계 가능 여부, 가맹비·로열티, 교육·재료 조건을 권리금과 따로 계산합니다.</li>
+        <li><b>합의는 문서로 남깁니다</b> — 금액·지급 시점·조건을 계약서·특약서에 적고, 계약금 반환 조건까지 함께 정리합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../compare.html">신규 창업 vs 양도양수 계산기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+    </div>
+    {guide_side_card('권리금 조건 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
+def build_category_payback_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
+    """업종별 권리금·회수 기간 비교 — 공개 실사 매장 8개 업종 시세 (2026-12-26 신설)."""
+    slug = "category-payback-guide"
+    ost = brand_stats(listings)
+
+    def pb_months(st: dict) -> int:
+        if st["profit_med"] > 0 and st["prem_med"] > 0:
+            return math.ceil(st["prem_med"] / st["profit_med"])
+        return 10**6
+
+    rows = []
+    for name, cats in GUIDE_CATEGORY_ROWS:
+        items = [L for L in listings if L.get("category") in cats]
+        if not items:
+            continue
+        st = brand_stats(items)
+        le12 = sum(1 for L in items
+                   if premium_of(L) > 0 and L["profit"]["avg_manwon"] > 0
+                   and math.ceil(premium_of(L) / L["profit"]["avg_manwon"]) <= 12)
+        bc: dict[str, int] = {}
+        for L in items:
+            bc[L["brand"]] = bc.get(L["brand"], 0) + 1
+        top_brands = sorted(bc.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+        rows.append({
+            "name": name, "n": len(items), "st": st, "le12": le12,
+            "le12_pct": round(le12 / st["n"] * 100),
+            "months": payback_label(st["prem_med"], st["profit_med"]),
+            "months_i": pb_months(st),
+            "share": round(st["n"] / total * 100) if total else 0,
+            "top_brands": top_brands,
+            "no_premium": st["no_premium_n"],
+        })
+    rows.sort(key=lambda r: (-r["n"], r["name"]))
+    by_pb = sorted(rows, key=lambda r: (r["months_i"], -r["n"]))
+    short, second = by_pb[0], by_pb[1]
+    long_ = by_pb[-1]
+    longest = [r for r in rows if r["months_i"] == long_["months_i"]]
+    long_txt = "·".join(r["name"] for r in longest)
+    long_phrase = (f"{long_txt}(각 {long_['months']})" if len(longest) > 1
+                   else f"{long_txt} {long_['months']}")
+    by_le12 = sorted(rows, key=lambda r: (-r["le12_pct"], -r["n"]))
+    small = [r for r in rows if r["n"] < 20]
+
+    title = "업종별 양도양수 권리금·회수 기간 비교 2026 — 카페·치킨·베이커리·한식 8개 업종 | 에이피파트너"
+    description = (
+        f"공개 실사 매장 {total}곳을 카페·디저트, 치킨, 패스트푸드, 베이커리, 한식, 주점, 음식점, 판매·서비스 8개 업종으로 나눠 "
+        f"권리금 중앙값, 예상 월 순수익, 회수 기간, 회수 12개월 이하 비율을 비교했습니다 ({as_of} 기준)."
+    )
+    keywords = ", ".join([
+        "업종별 양도양수", "업종별 회수 기간", "업종별 권리금", "양도양수 시세", "카페 양도양수 시세",
+        "치킨 양도양수", "베이커리 창업", "한식당 양도양수", "주점 양도양수", "패스트푸드 창업",
+        "프랜차이즈 양도양수", "회수 기간 비교", "창업 업종 추천",
+    ])
+    faqs = [
+        ("업종별 양도양수 회수 기간은 어떻게 다른가요?",
+         f"{as_of} 기준 공개 실사 매장 {total}곳을 8개 업종으로 나누면 회수 기간(권리금 중앙값 ÷ 예상 월 순수익 중앙값)은 "
+         f"{short['months']} ~ {long_['months']} 범위입니다. 가장 짧은 업종은 {short['name']} {short['months']}, "
+         f"가장 긴 업종은 {long_phrase}입니다."),
+        ("회수 기간이 짧은 업종은 어디인가요?",
+         f"가장 짧은 업종은 {short['name']}({short['months']})이고, 뒤를 이어 {second['name']}({second['months']})입니다. "
+         f"{short['name']} 매장 {short['n']}곳의 권리금 중앙값은 {fmt_manwon(short['st']['prem_med'])}, "
+         f"예상 월 순수익 중앙값은 월 약 {fmt_manwon(short['st']['profit_med'])}입니다. "
+         "다만 중앙값끼리 나눈 값이라 매장마다 다르고, 예상 순수익은 점주 제시 자료나 항목 기준 계산값이므로 매출·비용 자료를 직접 대조해야 합니다."),
+        ("카페·디저트 양도양수 시세와 회수 기간은 얼마인가요?",
+         f"카페·디저트 매장 {next(r for r in rows if r['name'] == '카페·디저트')['n']}곳의 권리금 중앙값은 "
+         f"{fmt_manwon(next(r for r in rows if r['name'] == '카페·디저트')['st']['prem_med'])}, 예상 월 순수익 중앙값은 월 약 "
+         f"{fmt_manwon(next(r for r in rows if r['name'] == '카페·디저트')['st']['profit_med'])}으로 회수 기간은 "
+         f"{next(r for r in rows if r['name'] == '카페·디저트')['months']}입니다. "
+         "공개 매장 가운데 가장 많은 업종입니다."),
+        ("치킨·패스트푸드·주점은 어떤가요?",
+         " ; ".join(f"{r['name']} {r['n']}곳은 권리금 중앙값 {fmt_manwon(r['st']['prem_med'])}, "
+                     f"회수 기간 {r['months']}, 12개월 이하 {r['le12_pct']}%" for r in rows if r["name"] in ("치킨", "패스트푸드", "주점")) + "."),
+        ("베이커리·한식·음식점·판매·서비스는 어떤가요?",
+         " ; ".join(f"{r['name']} {r['n']}곳은 권리금 중앙값 {fmt_manwon(r['st']['prem_med'])}, "
+                     f"회수 기간 {r['months']}, 12개월 이하 {r['le12_pct']}%" for r in rows if r["name"] in ("베이커리", "한식", "음식점", "판매·서비스")) + "."),
+        ("회수 12개월 이하 비율이 높은 업종은 어디인가요?",
+         " ; ".join(f"{r['name']} {r['le12_pct']}%({r['le12']}곳)" for r in by_le12[:4]) + ". "
+         "회수 12개월 이하 비율은 권리금 ÷ 예상 월 순수익이 12개월 이하인 매장의 비율입니다."),
+        ("업종별 표를 볼 때 무엇을 주의해야 하나요?",
+         (f"공개 매장이 적은 업종은 중앙값이 한두 매장의 값에 크게 흔들릴 수 있습니다. "
+          + " ".join(f"{r['name']} {r['n']}곳" for r in small)
+          + " 등은 특히 개별 매장의 매출·비용 자료를 직접 확인하는 것이 좋습니다. "
+          if small else "")
+         + "표의 회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값으로 계산한 값이고, 예상 순수익은 점주 제시 자료 또는 항목 기준 계산값입니다."),
+    ]
+    qa_html = guide_quick_answer([
+        f"공개 실사 매장 <b>{total}곳</b>을 8개 업종으로 나눠 비교했습니다 ({esc(as_of)} 기준). "
+        f"가장 많은 업종은 {esc(rows[0]['name'])} <b>{rows[0]['n']}곳</b>({rows[0]['share']}%)입니다.",
+        f"회수 기간은 {esc(short['name'])} <b>{esc(short['months'])}</b>로 가장 짧고, "
+        f"{esc(long_txt)} <b>{esc(long_['months'])}</b>로 가장 깁니다.",
+        f"회수 12개월 이하 비율이 가장 높은 업종은 {esc(by_le12[0]['name'])} <b>{by_le12[0]['le12_pct']}%</b>입니다.",
+    ])
+
+    cat_rows = []
+    for r in rows:
+        st = r["st"]
+        iqr = (f'{fmt_manwon(st["prem_lo"])} ~ {fmt_manwon(st["prem_hi"])}' if st["show_iqr"] else "–")
+        top_txt = ", ".join(f"{b} {n}곳" for b, n in r["top_brands"])
+        cat_rows.append(
+            f'<tr><th scope="row">{esc(r["name"])}</th>'
+            f'<td data-label="공개 매장">{r["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(st["prem_med"]))}</td>'
+            f'<td data-label="중간 50% 구간">{esc(iqr)}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(st["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(r["months"])}</td>'
+            f'<td data-label="회수 12개월 이하">{r["le12_pct"]}% ({r["le12"]}곳)</td>'
+            f'<td data-label="많은 브랜드">{esc(top_txt)}</td></tr>'
+        )
+    cat_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>업종별 양도양수 권리금·회수 기간 비교 · {esc(as_of)} 기준 · 공개 실사 매장 · 금액은 권리금 기준</caption>'
+        '<thead><tr><th scope="col">업종</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">중간 50% 구간</th><th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th>'
+        '<th scope="col">회수 12개월 이하</th><th scope="col">많은 브랜드</th></tr></thead>'
+        f"<tbody>{''.join(cat_rows)}</tbody></table></div>"
+        '<p class="sx-note">회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값을 올림한 값입니다. '
+        '무권리(0원) 매장은 중앙값에 0원으로 포함되고, 중간 50% 구간은 권리금이 있는 매장만으로 계산했습니다.</p>'
+    )
+
+    rank_rows = []
+    for i, r in enumerate(by_pb, 1):
+        rank_rows.append(
+            f'<tr><th scope="row">{i}. {esc(r["name"])}</th>'
+            f'<td data-label="회수 기간">{esc(r["months"])}</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(r["st"]["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(r["st"]["profit_med"]))}</td>'
+            f'<td data-label="공개 매장">{r["n"]}곳</td></tr>'
+        )
+    rank_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>회수 기간이 짧은 업종 순 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">업종</th><th scope="col">회수 기간</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">공개 매장</th></tr></thead>'
+        f"<tbody>{''.join(rank_rows)}</tbody></table></div>"
+    )
+    faq_html = hub_faq_html(faqs)
+
+    html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "업종별 권리금·회수 기간 비교")
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("업종별 회수 기간 비교", None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CATEGORY</p>
+      <h1>업종별 양도양수 권리금·회수 기간 비교<br /><em>{esc(as_of)} 기준 · 공개 실사 매장 {total}곳</em></h1>
+      <p class="sx-lead">"어떤 업종이 회수가 빠를까?"라는 질문에 답하기 위해 공개 실사 매장 {total}곳을 8개 업종으로 나눠
+        권리금 중앙값, 예상 월 순수익, 회수 기간, 회수 12개월 이하 비율을 비교했습니다. 회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값으로 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of)}
+      <div class="sx-tags">
+        <span>업종 8개</span>
+        <span>가장 많은 업종 {esc(rows[0]['name'])} {rows[0]['n']}곳</span>
+        <span>최단 회수 {esc(short['name'])} {esc(short['months'])}</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 매장</span><b class="gold">{total}곳</b></div>
+        <div class="sx-fact"><span>업종</span><b>{len(rows)}개</b></div>
+        <div class="sx-fact"><span>전체 권리금 중앙값</span><b>{esc(fmt_manwon(ost['prem_med']))}</b></div>
+        <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <h2>업종별 권리금·회수 기간 비교</h2>
+      {cat_table}
+
+      <h2>회수 기간이 짧은 업종 순</h2>
+      {rank_table}
+      {guide_asof_line(as_of)}
+
+      <h2>업종을 비교할 때 확인할 것</h2>
+      <ul class="sx-list">
+        <li><b>회수 기간은 중앙값 기준</b> — 같은 업종 안에서도 매장마다 권리금과 예상 순수익이 달라 회수 기간이 크게 갈릴 수 있습니다.</li>
+        <li><b>표본 수 함께 보기</b> — 공개 매장이 적은 업종은 중앙값이 한두 매장의 값에 흔들릴 수 있습니다.</li>
+        <li><b>예상 순수익의 기준 확인</b> — 점주 제시 자료인지, 항목 기준으로 계산한 값인지 내역서에서 확인합니다.</li>
+        <li><b>같은 기준으로 비교</b> — 권리금·예상 순수익·회수 기간을 같은 기준으로 놓고, 관심 업종 2~3개의 개별 매장을 나란히 비교합니다.</li>
+        <li><b>권리금 외 비용 분리</b> — 점포 사용료·관리비·공과금, 본사 로열티·가맹비는 권리금과 따로 계산합니다.</li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../compare.html">신규 창업 vs 양도양수 계산기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+    </div>
+    {guide_side_card('업종별 양도양수 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
 def build_brand_index(brand_links: list, groups: dict) -> str:
     guide_links = [(B["brand"], B["slug"]) for B in GUIDE_BRANDS]
     sold_out = SOLD_OUT_BRANDS
@@ -9691,6 +10103,8 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
             "incheon-transfer-guide": "인천 공개 실사 매장의 군·구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간, 서울·경기 비교를 정리했습니다.",
             "brand-payback-guide": "공개 실사 매장을 브랜드별로 묶어 권리금 중앙값과 예상 월 순수익, 회수 기간, 12개월 이하 회수 비율을 비교했습니다.",
             "budget-transfer-guide": "권리금 예산 구간별 매장 수와 권리금 중앙값, 회수 기간, 많은 업종을 정리했습니다.",
+            "premium-negotiation-guide": "공개 실사 매장의 권리금 중간 50% 구간과 회수 기간 구간별 시세, 브랜드별 범위를 근거로 협상 포인트와 준비할 자료를 정리했습니다.",
+            "category-payback-guide": "카페·디저트·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종의 권리금 중앙값과 회수 기간, 12개월 이하 비율을 비교했습니다.",
         }.get(G["slug"], G["card"])
         index_rows.append((f"{BASE_URL}/guides/{G['slug']}.html", f"{G['nav']} | 에이피파트너",
                            guide_desc, "양도양수 가이드"))
@@ -10088,6 +10502,8 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [인천 양도양수 시세 가이드]({BASE_URL}/guides/incheon-transfer-guide.html) — 인천 군·구별·브랜드별 권리금 중앙값과 회수 기간, 서울·경기 비교",
         f"- [브랜드별 권리금·회수 기간 비교]({BASE_URL}/guides/brand-payback-guide.html) — 공개 매장 4곳 이상 브랜드별 권리금·예상 순수익·회수 기간·12개월 이하 비율",
         f"- [예산별 양도양수 가이드]({BASE_URL}/guides/budget-transfer-guide.html) — 5,000만 원·1억 원·2억 원·3억 원 예산 구간별 매장 수·권리금·회수 기간",
+        f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html) — 권리금 중앙값·중간 50% 구간, 회수 기간 구간별 시세, 브랜드별 범위, 협상 체크리스트",
+        f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html) — 카페·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종 권리금·회수 기간·12개월 이하 비율",
         "",
     ]
 
@@ -10291,6 +10707,8 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [인천 양도양수 시세 가이드]({BASE_URL}/guides/incheon-transfer-guide.html): 인천 군·구별·브랜드별 권리금 중앙값·회수 기간",
         f"- [브랜드별 권리금·회수 기간 비교]({BASE_URL}/guides/brand-payback-guide.html): 브랜드별 권리금·예상 순수익·회수 기간·12개월 이하 비율",
         f"- [예산별 양도양수 가이드]({BASE_URL}/guides/budget-transfer-guide.html): 예산 구간별 매장 수·권리금·회수 기간",
+        f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트",
+        f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -10448,6 +10866,10 @@ def main() -> int:
     outputs[GUIDES_DIR / "brand-payback-guide.html"] = build_brand_payback_guide(
         listings, groups, brand_links, today, len(listings))
     outputs[GUIDES_DIR / "budget-transfer-guide.html"] = build_budget_transfer_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "premium-negotiation-guide.html"] = build_premium_negotiation_guide(
+        listings, groups, brand_links, today, len(listings))
+    outputs[GUIDES_DIR / "category-payback-guide.html"] = build_category_payback_guide(
         listings, groups, brand_links, today, len(listings))
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
