@@ -23,6 +23,38 @@
 - 권리금이 0원인 점포는 '무권리'로 표시하고, 중앙값 계산에는 0원으로 포함합니다.
 - 임대 조건과 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내합니다.
 
+## 예산별 비교 요약 (2026-12-26 기준 · 공개 실사 매장 457곳)
+
+권리금 예산 구간별 공개 매장 수, 대표 브랜드, 권리금·예상 순수익 중앙값, 회수 기간입니다. 표의 브랜드 이름을 누르면 그 브랜드 시세 페이지로 이어집니다.
+
+| 예산 구간 | 공개 매장 | 대표 브랜드 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간(중앙값 기준) | 평균 회수 기간 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1억 미만 | 110곳 | [이디야커피](https://apchangup.com/brands/ediya-coffee.html) 12곳 · [더벤티](https://apchangup.com/brands/theventi.html) 9곳 · [역전할머니맥주](https://apchangup.com/brands/halmaebeer.html) 8곳 | 6,500만 원 | 월 약 565만 원 | 약 12개월 | 약 10개월 |
+| 1억~2억 | 144곳 | [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) 29곳 · [메가커피](https://apchangup.com/brands/mega-coffee.html) 21곳 · [맘스터치](https://apchangup.com/brands/momstouch.html) 10곳 | 1억 4,000만 원 | 월 약 878만 원 | 약 16개월 | 약 15개월 |
+| 2억~3억 | 111곳 | [메가커피](https://apchangup.com/brands/mega-coffee.html) 39곳 · [컴포즈커피](https://apchangup.com/brands/compose-coffee.html) 13곳 · [본죽](https://apchangup.com/brands/bonjuk.html) 10곳 | 2억 5,000만 원 | 월 약 1,200만 원 | 약 21개월 | 약 19개월 |
+| 3억 이상 | 92곳 | [메가커피](https://apchangup.com/brands/mega-coffee.html) 40곳 · [투썸플레이스](https://apchangup.com/brands/twosome.html) 12곳 · [롯데리아](https://apchangup.com/brands/lotteria.html) 6곳 | 3억 5,250만 원 | 월 약 1,542만 원 | 약 23개월 | 약 23개월 |
+
+예산 구간은 공개 권리금 기준(1억 원 이상 2억 원 미만 등)입니다. 회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값을 올림한 값, 평균 회수 기간은 평균 권리금 ÷ 평균 예상 월 순수익을 올림한 값입니다. 무권리(0원) 매장 1곳은 '1억 미만' 구간에 포함했습니다.
+
+- 예산별 상세: [예산별 양도양수 가이드](https://apchangup.com/guides/budget-transfer-guide.html) · [신규 창업 vs 양도양수 계산기](https://apchangup.com/compare.html) · [전체 매장 색인](https://apchangup.com/stores/index.html)
+
+## 주요 지역별 비교 요약 (2026-12-26 기준 · 서울·경기·인천·부산·기타 광역시·지방)
+
+한눈에 보기 쉬운 주요 지역별 공개 매장 수와 권리금 중앙값, 예상 순수익 중앙값, 회수 기간입니다. 시·도 15곳 전체 시세표는 아래 '지역별 시세 요약'에 있습니다.
+
+| 지역 | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간 | 지역 허브 |
+| --- | --- | --- | --- | --- | --- |
+| 서울 | 167곳 | 1억 7,000만 원 | 월 약 1,000만 원 | 약 17개월 | https://apchangup.com/regions/seoul.html |
+| 경기 | 182곳 | 1억 7,000만 원 | 월 약 1,000만 원 | 약 17개월 | https://apchangup.com/regions/gyeonggi.html |
+| 인천 | 58곳 | 1억 6,500만 원 | 월 약 888만 원 | 약 19개월 | https://apchangup.com/regions/incheon.html |
+| 부산 | 3곳 | 2억 2,000만 원 | 월 약 900만 원 | 약 25개월 | https://apchangup.com/regions/busan.html |
+| 기타 광역시·지방 | 47곳 | 2억 원 | 월 약 1,043만 원 | 약 20개월 | https://apchangup.com/regions/index.html |
+
+- 기타 광역시·지방 47곳: 충남 14곳 · 대전 9곳 · 충북 6곳 · 강원 3곳 · 경북 3곳 · 광주 3곳 · 경남 2곳 · 대구 2곳 · 전남 2곳 · 전북 2곳 · 세종 1곳
+- 공개 매장이 적은 지역(예: 부산 3곳)은 중앙값이 개별 매장에 따라 크게 달라질 수 있습니다.
+- 지역별 상세: [서울 양도양수 시세 가이드](https://apchangup.com/guides/seoul-transfer-guide.html) · [경기도 양도양수 시세 가이드](https://apchangup.com/guides/gyeonggi-transfer-guide.html) · [인천 양도양수 시세 가이드](https://apchangup.com/guides/incheon-transfer-guide.html) · [지역별 보기](https://apchangup.com/regions/index.html)
+- 관련 가이드: [권리금 협상 가이드](https://apchangup.com/guides/premium-negotiation-guide.html) · [업종별 회수 기간 비교](https://apchangup.com/guides/category-payback-guide.html) · [브랜드별 권리금·회수 기간 비교](https://apchangup.com/guides/brand-payback-guide.html)
+
 ## 브랜드별 시세 요약 (2026-12-26 기준 · 에이피파트너 공개 실사 매물 457곳)
 
 | 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 브랜드 페이지 |

@@ -6173,6 +6173,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
     ])
     faq_html = hub_faq_html(faqs)
+    summary_html = summary_compare_html(listings, as_of)
 
     html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, GUIDE_BASE_TITLE)
     html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", None)])
@@ -6202,6 +6203,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
+      {summary_html}
       <h2>양도양수 가이드 {n_guides}편</h2>
       {cards_html}
       {guide_asof_line(as_of)}
@@ -8629,6 +8631,7 @@ def build_premium_negotiation_guide(listings: list, groups: dict, brand_links: l
         '범위에는 무권리(0원) 매장이 있으면 "없음 (무권리)"으로 표시합니다.</p>'
     )
     faq_html = hub_faq_html(faqs)
+    summary_html = summary_compare_html(listings, as_of)
 
     html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "양도양수 권리금 협상 가이드")
     html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("권리금 협상 가이드", None)])
@@ -8659,6 +8662,7 @@ def build_premium_negotiation_guide(listings: list, groups: dict, brand_links: l
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
+      {summary_html}
       <h2>회수 기간 구간별 권리금 시세</h2>
       {bucket_table}
 
@@ -8828,6 +8832,7 @@ def build_category_payback_guide(listings: list, groups: dict, brand_links: list
         f"<tbody>{''.join(rank_rows)}</tbody></table></div>"
     )
     faq_html = hub_faq_html(faqs)
+    summary_html = summary_compare_html(listings, as_of)
 
     html_out = guide_shell_head(slug, title, description, keywords, faqs, as_of, "업종별 권리금·회수 기간 비교")
     html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), ("업종별 회수 기간 비교", None)])
@@ -8857,6 +8862,7 @@ def build_category_payback_guide(listings: list, groups: dict, brand_links: list
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
+      {summary_html}
       <h2>업종별 권리금·회수 기간 비교</h2>
       {cat_table}
 
@@ -10756,6 +10762,226 @@ def update_index_listing_count(total: int) -> bool:
     return False
 
 
+# ---------------------------------------------------------------- 예산별·지역별 한눈 비교 요약 (2026-12-26)
+# ChatGPT 등 AI 검색 인용과 첫 화면 답변용 — 공개 실사 매물(listings.json 공개값)만으로 계산합니다.
+# 예산 구간은 권리금(만 원) 기준의 반열린 구간입니다. 무권리(0원)는 '1억 미만'에 들어갑니다.
+SUMMARY_BUDGET_BUCKETS = [
+    ("1억 미만", 0, 9999),
+    ("1억~2억", 10000, 19999),
+    ("2억~3억", 20000, 29999),
+    ("3억 이상", 30000, None),
+]
+# 주요 지역 — 서울·경기·인천·부산을 따로 두고 나머지 광역시·지방은 한 줄로 묶습니다.
+SUMMARY_NAMED_REGIONS = ("서울", "경기", "인천", "부산")
+SUMMARY_REGION_GROUPS = [
+    ("서울", ("서울",), "seoul"),
+    ("경기", ("경기",), "gyeonggi"),
+    ("인천", ("인천",), "incheon"),
+    ("부산", ("부산",), "busan"),
+    ("기타 광역시·지방", None, None),
+]
+SUMMARY_BUDGET_NOTE = (
+    "예산 구간은 공개 권리금 기준(1억 원 이상 2억 원 미만 등)입니다. "
+    "회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값을 올림한 값, "
+    "평균 회수 기간은 평균 권리금 ÷ 평균 예상 월 순수익을 올림한 값입니다."
+)
+
+
+def _summary_avg_payback(prems: list, profits: list) -> str:
+    """평균 회수 기간 — 평균 권리금 ÷ 평균 예상 월 순수익(올림). 매장별 회수 기간의 평균은 극단값에 끌려 쓰지 않습니다."""
+    total_prem = sum(prems)
+    total_profit = sum(profits)
+    if total_prem <= 0 or total_profit <= 0:
+        return "–"
+    return f"약 {math.ceil(total_prem / total_profit)}개월"
+
+
+def summary_budget_rows(listings: list) -> list:
+    """권리금 예산 구간별 요약 — 공개 매장 수·대표 브랜드·권리금/예상 순수익 중앙값·회수 기간."""
+    total = len(listings) or 1
+    rows = []
+    for label, lo, hi in SUMMARY_BUDGET_BUCKETS:
+        items = [L for L in listings
+                 if premium_of(L) >= lo and (hi is None or premium_of(L) <= hi)]
+        if not items:
+            continue
+        st = hub_stats(items)
+        bc: dict[str, int] = {}
+        for L in items:
+            bc[L["brand"]] = bc.get(L["brand"], 0) + 1
+        top_brands = sorted(bc.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+        prems = [premium_of(L) for L in items]
+        profits = [L["profit"]["avg_manwon"] for L in items]
+        rows.append({
+            "label": label, "n": len(items), "st": st,
+            "share": round(len(items) / total * 100),
+            "top_brands": top_brands,
+            "no_premium": st["no_premium_n"],
+            "prem_med": st["prem_med"], "profit_med": st["profit_med"],
+            "payback_med": payback_label(st["prem_med"], st["profit_med"]),
+            "payback_avg": _summary_avg_payback(prems, profits),
+        })
+    return rows
+
+
+def summary_region_rows(listings: list) -> list:
+    """주요 지역(서울·경기·인천·부산·기타 광역시·지방)별 요약 — 공개 매장 수·권리금 중앙값·회수 기간."""
+    total = len(listings) or 1
+    rows = []
+    for label, regions, slug in SUMMARY_REGION_GROUPS:
+        if regions is None:
+            items = [L for L in listings if L.get("region") not in SUMMARY_NAMED_REGIONS]
+        else:
+            items = [L for L in listings if L.get("region") in regions]
+        if not items:
+            continue
+        st = hub_stats(items)
+        breakdown = []
+        if regions is None:
+            rc: dict[str, int] = {}
+            for L in items:
+                rc[L["region"]] = rc.get(L["region"], 0) + 1
+            breakdown = sorted(rc.items(), key=lambda kv: (-kv[1], kv[0]))
+        rows.append({
+            "label": label, "n": len(items), "st": st,
+            "share": round(len(items) / total * 100),
+            "slug": slug, "breakdown": breakdown,
+            "prem_med": st["prem_med"], "profit_med": st["profit_med"],
+            "payback": payback_label(st["prem_med"], st["profit_med"]),
+        })
+    return rows
+
+
+def summary_compare_markdown(listings: list, updated_at: str) -> list:
+    """llms.txt · llms-full.txt 에 실리는 예산별·지역별 비교 요약(마크다운 표 + 바로가기)."""
+    total = len(listings)
+    brows = summary_budget_rows(listings)
+    rrows = summary_region_rows(listings)
+    nop = sum(r["no_premium"] for r in brows)
+    out = [
+        f"## 예산별 비교 요약 ({updated_at} 기준 · 공개 실사 매장 {total}곳)",
+        "",
+        "권리금 예산 구간별 공개 매장 수, 대표 브랜드, 권리금·예상 순수익 중앙값, 회수 기간입니다. "
+        "표의 브랜드 이름을 누르면 그 브랜드 시세 페이지로 이어집니다.",
+        "",
+        "| 예산 구간 | 공개 매장 | 대표 브랜드 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간(중앙값 기준) | 평균 회수 기간 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in brows:
+        brands = " · ".join(
+            f"[{b}]({BASE_URL}/brands/{slug_for(b)}.html) {n}곳" for b, n in r["top_brands"])
+        out.append(
+            f"| {r['label']} | {r['n']}곳 | {brands} | {fmt_manwon(r['prem_med'])} | "
+            f"월 약 {fmt_manwon(r['profit_med'])} | {r['payback_med']} | {r['payback_avg']} |")
+    out += [
+        "",
+        SUMMARY_BUDGET_NOTE
+        + (f" 무권리(0원) 매장 {nop}곳은 '1억 미만' 구간에 포함했습니다." if nop else ""),
+        "",
+        f"- 예산별 상세: [예산별 양도양수 가이드]({BASE_URL}/guides/budget-transfer-guide.html) · "
+        f"[신규 창업 vs 양도양수 계산기]({BASE_URL}/compare.html) · [전체 매장 색인]({BASE_URL}/stores/index.html)",
+        "",
+        f"## 주요 지역별 비교 요약 ({updated_at} 기준 · 서울·경기·인천·부산·기타 광역시·지방)",
+        "",
+        "한눈에 보기 쉬운 주요 지역별 공개 매장 수와 권리금 중앙값, 예상 순수익 중앙값, 회수 기간입니다. "
+        "시·도 15곳 전체 시세표는 아래 '지역별 시세 요약'에 있습니다.",
+        "",
+        "| 지역 | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간 | 지역 허브 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in rrows:
+        hub_url = (f"{BASE_URL}/regions/{r['slug']}.html" if r["slug"]
+                   else f"{BASE_URL}/regions/index.html")
+        out.append(
+            f"| {r['label']} | {r['n']}곳 | {fmt_manwon(r['prem_med'])} | "
+            f"월 약 {fmt_manwon(r['profit_med'])} | {r['payback']} | {hub_url} |")
+    etc = next((r for r in rrows if not r["slug"]), None)
+    out += [""]
+    if etc and etc["breakdown"]:
+        out.append(f"- 기타 광역시·지방 {etc['n']}곳: "
+                   + " · ".join(f"{name} {n}곳" for name, n in etc["breakdown"]))
+    out += [
+        "- 공개 매장이 적은 지역(예: 부산 3곳)은 중앙값이 개별 매장에 따라 크게 달라질 수 있습니다.",
+        f"- 지역별 상세: [서울 양도양수 시세 가이드]({BASE_URL}/guides/seoul-transfer-guide.html) · "
+        f"[경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html) · "
+        f"[인천 양도양수 시세 가이드]({BASE_URL}/guides/incheon-transfer-guide.html) · "
+        f"[지역별 보기]({BASE_URL}/regions/index.html)",
+        f"- 관련 가이드: [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html) · "
+        f"[업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html) · "
+        f"[브랜드별 권리금·회수 기간 비교]({BASE_URL}/guides/brand-payback-guide.html)",
+        "",
+    ]
+    return out
+
+
+def summary_compare_html(listings: list, as_of: str) -> str:
+    """가이드(guides/ 페이지) 상단에 넣는 '예산별·지역별 한눈 비교 요약표' — 상대 경로는 guides/ 기준입니다."""
+    total = len(listings)
+    brows = summary_budget_rows(listings)
+    rrows = summary_region_rows(listings)
+    nop = sum(r["no_premium"] for r in brows)
+    b_rows_html = []
+    for r in brows:
+        brands = " · ".join(
+            f'<a href="../brands/{esc(slug_for(b))}.html">{esc(b)}</a> {n}곳' for b, n in r["top_brands"])
+        b_rows_html.append(
+            f'<tr><th scope="row">{esc(r["label"])}</th>'
+            f'<td data-label="공개 매장">{r["n"]}곳</td>'
+            f'<td data-label="브랜드" style="white-space:normal">'
+            f'<span style="display:block;flex:1 1 auto;min-width:0;text-align:left">{brands}</span></td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(r["prem_med"]))}</td>'
+            f'<td data-label="회수 기간(중앙값 기준)">{esc(r["payback_med"])}</td>'
+            f'<td data-label="평균 회수 기간">{esc(r["payback_avg"])}</td></tr>')
+    b_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>예산별 양도양수 한눈 비교 · {esc(as_of)} 기준 · 권리금 기준 · 공개 실사 매장 {total}곳</caption>'
+        '<thead><tr><th scope="col" style="width:84px">예산 구간</th><th scope="col">공개 매장</th><th scope="col">대표 브랜드</th>'
+        '<th scope="col">권리금 중앙값</th><th scope="col">회수 기간(중앙값 기준)</th>'
+        '<th scope="col">평균 회수 기간</th></tr></thead>'
+        f'<tbody>{"".join(b_rows_html)}</tbody></table></div>'
+    )
+    r_rows_html = []
+    for r in rrows:
+        href = f"../regions/{esc(r['slug'])}.html" if r["slug"] else "../regions/index.html"
+        r_rows_html.append(
+            f'<tr><th scope="row"><a href="{href}">{esc(r["label"])}</a></th>'
+            f'<td data-label="공개 매장">{r["n"]}곳</td>'
+            f'<td data-label="권리금 중앙값">{esc(fmt_manwon(r["prem_med"]))}</td>'
+            f'<td data-label="예상 순수익 중앙값">월 약 {esc(fmt_manwon(r["profit_med"]))}</td>'
+            f'<td data-label="회수 기간">{esc(r["payback"])}</td></tr>')
+    r_table = (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f'<caption>주요 지역별 한눈 비교 · 서울·경기·인천·부산·기타 광역시·지방 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col" style="width:120px">지역</th><th scope="col">공개 매장</th><th scope="col">권리금 중앙값</th>'
+        '<th scope="col">예상 순수익 중앙값</th><th scope="col">회수 기간</th></tr></thead>'
+        f'<tbody>{"".join(r_rows_html)}</tbody></table></div>'
+    )
+    etc = next((r for r in rrows if not r["slug"]), None)
+    etc_txt = ("" if not etc or not etc["breakdown"] else
+               f'<p class="sx-note">기타 광역시·지방 {etc["n"]}곳: '
+               + " · ".join(f"{esc(name)} {n}곳" for name, n in etc["breakdown"]) + "</p>")
+    return (
+        '<div class="sx-summary-compare">'
+        f'<h2>예산별·지역별 한눈 비교 요약<span class="sx-count" style="display:inline-block">{esc(as_of)} 기준 · 공개 실사 매장 {total}곳</span></h2>'
+        '<p class="sx-para">예산(권리금)과 지역을 고르면 공개 실사 매장이 몇 곳인지, 권리금과 회수 기간이 어느 정도인지 '
+        '바로 볼 수 있게 정리했습니다. 모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 매장만으로 계산했습니다.</p>'
+        + b_table
+        + '<p class="sx-note">' + esc(SUMMARY_BUDGET_NOTE)
+        + (f" 무권리(0원) 매장 {nop}곳은 ‘1억 미만’ 구간에 포함했습니다." if nop else "") + '</p>'
+        + r_table + etc_txt
+        + '<p class="sx-note">공개 매장이 적은 지역(예: 부산 3곳)은 중앙값이 개별 매장에 따라 크게 달라질 수 있습니다.</p>'
+        + '<p class="sx-more"><a href="budget-transfer-guide.html">예산별 양도양수 가이드 →</a> · '
+          '<a href="../compare.html">신규 창업 vs 양도양수 계산기 →</a> · '
+          '<a href="seoul-transfer-guide.html">서울 시세 가이드 →</a> · '
+          '<a href="gyeonggi-transfer-guide.html">경기 시세 가이드 →</a> · '
+          '<a href="incheon-transfer-guide.html">인천 시세 가이드 →</a> · '
+          '<a href="premium-negotiation-guide.html">권리금 협상 가이드 →</a> · '
+          '<a href="category-payback-guide.html">업종별 회수 기간 비교 →</a> · '
+          '<a href="../regions/index.html">지역별 보기 →</a></p>'
+        '</div>'
+    )
+
+
 # ---------------------------------------------------------------- llms.txt
 def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list,
                         data_version: str = "", areas: list | None = None) -> str:
@@ -10793,6 +11019,9 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         "- 점포 사용료·관리비·공과금과 본사 로열티·가맹비는 권리금에 포함되지 않습니다.",
         "",
     ]
+
+    # 예산별(1억 미만·1억~2억·2억~3억·3억 이상)·주요 지역별 한눈 비교 요약 (2026-12-26).
+    out += summary_compare_markdown(listings, updated_at)
 
     # 브랜드별 시세 요약 — 공개 점포 원본 데이터만으로 계산한 중앙값·범위.
     out += [
@@ -11074,6 +11303,11 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         "- 권리금이 0원인 점포는 '무권리'로 표시하고, 중앙값 계산에는 0원으로 포함합니다.",
         "- 임대 조건과 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내합니다.",
         "",
+    ]
+
+    # 예산별(1억 미만·1억~2억·2억~3억·3억 이상)·주요 지역별 한눈 비교 요약 (2026-12-26).
+    out += summary_compare_markdown(listings, updated_at)
+    out += [
         f"## 브랜드별 시세 요약 ({updated_at} 기준 · 에이피파트너 공개 실사 매물 {total}곳)",
         "",
         "| 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 브랜드 페이지 |",
