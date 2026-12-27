@@ -92,7 +92,7 @@ PAGE_UPDATED = "2026-12-26"
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
-ASSET_VERSION = "2026122701"  # 2026-12-27 — admin.js CSV 예상수익 빈 칸 허용(유선 상담 안내)·code_start 보정 + 미매칭 30개 브랜드 사진 25장 추가(27개 브랜드 연결)
+ASSET_VERSION = "2026122702"  # 2026-12-27 — 미매칭 64개 브랜드(70곳) 사진 반영(자체 37개·golfzon-park 2개·스터디카페 참고 풀 5장 13개 브랜드), 스터디카페 참고 이미지 5장 풀 코드 해시 순환
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -248,6 +248,71 @@ BRAND_SLUGS = {
     "폭스핏필라테스": "foxfit-pilates",
     "송도오라": "songdo-ora",
     "한양다이닝": "hanyang-dining",
+    # 2026-12-27 — 조민수 팀원(aa3333) 2차 CSV 등록분 AP-6328~AP-6859 미매칭 64개 브랜드(70곳)
+    "서가앤쿡": "seoga-and-cook",
+    "보배반": "bobaebanjum",
+    "투다리": "tudari",
+    "제주은희네해장국": "jeju-eunhee",
+    "본도시락": "bon-dosirak",
+    "달래해장": "dallae-haejang",
+    "한남동그집": "geujip",
+    "kfc": "kfc",
+    "KFC": "kfc",
+    "히스피커피": "hisffee",
+    "블루샥커피": "blushaak",
+    "바나타이거": "banatiger",
+    "GS25": "gs25",
+    "보드게임카페레드버튼": "redbutton",
+    "대패미가": "daepaemiga",
+    "육회바른연어": "yby",
+    "노브랜드버거": "nobrand-burger",
+    "료횬": "ryohon",
+    "제주옥탑": "jejurooftop",
+    "오봉집": "obongjip",
+    "슬로우캘리": "slow-cali",
+    "바나프레소": "banapresso",
+    "갯벌의조개": "getbeol-clam",
+    "라화쿵부": "lahwa-kungfu",
+    "한촌설렁탕": "hanchon-seolleongtang",
+    "자담치킨": "jadam-chicken",
+    "헬키푸키": "helkipooki",
+    "강경불고기": "ganggyeong-bulgogi",
+    "크래프트한스": "crafthans",
+    "고기싸롱": "gogissalon",
+    "영칼로리포케&샐러드": "youngkcal-poke",
+    "더리터24": "theliter24",
+    "토즈스터디센터": "toz-study-center",
+    "토즈스터디카페": "toz-study-cafe",
+    "플랜에이스터디카페": "plan-a-study-cafe",
+    "공부인스터디카페": "gongbuin-study-cafe",
+    "어라운드스터디카페": "around-study-cafe",
+    "동탄스크린골프존": "dongtan-golfzon",
+    "힐링스크린골프존": "healing-golfzon",
+    "초월스터디카페": "chowol-study-cafe",
+    "단향스터디카페수유센터": "danhyang-study-cafe",
+    "위넌스터디카페": "wioneon-study-cafe",
+    "레즈고스터디카페": "rejigo-study-cafe",
+    "플랜트스터디카페": "plant-study-cafe",
+    "와이드플레닛스터디카페&독서실": "wideplanet-study-cafe",
+    "휘랩관리형스터디카페독학재수": "wheelab-study-cafe",
+    "어반스터디카페": "urban-study-cafe",
+    "팝스관리형스터디카페": "paps-study-cafe",
+    "랭스터디카페": "langs-study-cafe",
+    "마인스터디카페": "mine-study-cafe",
+    "모노그램스터디카페": "monogram-study-cafe",
+    "소유스터디카페": "soyu-study-cafe",
+    "목구멍": "mokgumeong",
+    "압구정화로구이": "apgujeong-hwarogui",
+    "남도술상": "namdo-sulsang",
+    "불스바베큐": "bulls-barbecue",
+    "훈장만두": "hoonjang-mandu",
+    "브레드에이치": "bread-h",
+    "더풋샵": "thefootshop",
+    "레코드피자": "record-pizza",
+    "GDR골프아카데미": "gdr-golf-academy",
+    "디저트트롤리": "dessert-trolley",
+    "나우점핑다이어트": "now-jumping-diet",
+    "누보": "nuvo",
 }
 
 # ---------------------------------------------------------------- 브랜드 가이드
@@ -1587,7 +1652,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122701"
+BRAND_PHOTO_VER = "2026122702"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1600,11 +1665,23 @@ REFERENCE_ONLY_BRANDS = {
     "욤카페", "우아한필라테스",
     # 2026-12-27 — 기존 study-cafe.jpg(업종 참고 이미지)를 같이 쓰는 팀원 등록 스터디카페 2종
     "두잇스터디카페", "엘림스터디카페",
+    # 2026-12-27 — 소규모 스터디카페 13개 브랜드: 업종 참고 이미지 5장 풀(study-cafe / study-cafe-2~5)을 돌려 씁니다.
+    "초월스터디카페", "단향스터디카페수유센터", "위넌스터디카페", "레즈고스터디카페",
+    "플랜트스터디카페", "와이드플레닛스터디카페&독서실", "휘랩관리형스터디카페독학재수",
+    "어반스터디카페", "팝스관리형스터디카페", "랭스터디카페", "마인스터디카페",
+    "모노그램스터디카페", "소유스터디카페",
 }
 # 브랜드 본사 제공이 아니라 언론 보도 사진을 쓴 브랜드(캡션에 언론 보도 사진임을 밝힙니다).
-PRESS_PHOTO_BRANDS = {"신전떡볶이", "미카도스시", "버거킹", "에그드랍", "크린토피아"}
+PRESS_PHOTO_BRANDS = {"신전떡볶이", "미카도스시", "버거킹", "에그드랍", "크린토피아", "GS25"}
 # 매장 외관 대신 본사 공식 메뉴·제품 이미지를 쓴 브랜드(매장 사진이라고 단정하지 않습니다).
-MENU_PHOTO_BRANDS = {"목돈72", "친신마라탕", "노모어피자", "고향옥얼큰순대국"}
+MENU_PHOTO_BRANDS = {
+    "목돈72", "친신마라탕", "노모어피자", "고향옥얼큰순대국",
+    # 2026-12-27 — 2차 팀원 등록분 중 매장 외관 대신 본사 공식 메뉴·제품 이미지를 쓴 브랜드
+    "서가앤쿡", "보배반", "샐러디", "본도시락", "달래해장", "한남동그집", "블루샥커피", "바나타이거",
+    "대패미가", "육회바른연어", "노브랜드버거", "오봉집", "슬로우캘리", "바나프레소", "갯벌의조개",
+    "라화쿵부", "한촌설렁탕", "자담치킨", "헬키푸키", "강경불고기", "크래프트한스",
+    "영칼로리포케&샐러드",
+}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
@@ -1623,6 +1700,22 @@ BRAND_PHOTO_ALIASES = {
     # 2026-12-27 — 팀원 등록 스터디카페 2종
     "두잇스터디카페": "study-cafe",
     "엘림스터디카페": "study-cafe",
+    # 2026-12-27 — 2차 팀원 등록분: 소규모 스터디카페 13개(업종 참고 이미지 풀) + 골프존 계열 2개(golfzon-park 공용)
+    "초월스터디카페": "study-cafe",
+    "단향스터디카페수유센터": "study-cafe",
+    "위넌스터디카페": "study-cafe",
+    "레즈고스터디카페": "study-cafe",
+    "플랜트스터디카페": "study-cafe",
+    "와이드플레닛스터디카페&독서실": "study-cafe",
+    "휘랩관리형스터디카페독학재수": "study-cafe",
+    "어반스터디카페": "study-cafe",
+    "팝스관리형스터디카페": "study-cafe",
+    "랭스터디카페": "study-cafe",
+    "마인스터디카페": "study-cafe",
+    "모노그램스터디카페": "study-cafe",
+    "소유스터디카페": "study-cafe",
+    "동탄스크린골프존": "golfzon-park",
+    "힐링스크린골프존": "golfzon-park",
 }
 
 
@@ -1638,22 +1731,41 @@ def photo_caption(brand: str) -> str:
     return PHOTO_CAPTION_HQ
 
 
-def brand_photo_slug(brand: str) -> str:
-    """브랜드 사진 파일 슬러그 — 스터디카페 계열은 기존 study-cafe.jpg 를 같이 씁니다."""
-    return BRAND_PHOTO_ALIASES.get(brand, slug_for(brand))
+# 소규모 스터디카페 업종 참고 이미지 풀 — study-cafe.jpg 포함 5장을 매물 코드(없으면 브랜드) 해시로 돌려 씁니다.
+# app.js 의 STUDY_CAFE_POOL·photoPoolHash·brandPhotoSlug 와 같은 규칙(같은 해시)이어야 합니다.
+STUDY_CAFE_POOL = ["study-cafe", "study-cafe-2", "study-cafe-3", "study-cafe-4", "study-cafe-5"]
 
 
-def brand_photo(brand: str, prefix: str = "../") -> str:
-    """브랜드 공식 매장 참고 사진 경로(없으면 빈 문자열)."""
-    slug = brand_photo_slug(brand)
+def photo_pool_hash(key: str) -> int:
+    h = 0
+    for ch in str(key or ""):
+        h = (h * 31 + ord(ch)) % 2147483647
+    return h
+
+
+def study_cafe_pool_slug(key: str) -> str:
+    return STUDY_CAFE_POOL[photo_pool_hash(key) % len(STUDY_CAFE_POOL)]
+
+
+def brand_photo_slug(brand: str, key: str | None = None) -> str:
+    """브랜드 사진 파일 슬러그 — 소규모 스터디카페는 업종 참고 이미지 5장 풀에서 골라 씁니다."""
+    slug = BRAND_PHOTO_ALIASES.get(brand, slug_for(brand))
+    if slug == "study-cafe":
+        return study_cafe_pool_slug(key or brand)
+    return slug
+
+
+def brand_photo(brand: str, prefix: str = "../", key: str | None = None) -> str:
+    """브랜드 공식 매장 참고 사진 경로(없으면 빈 문자열). key=매물 코드(있으면 풀 순환에 사용)."""
+    slug = brand_photo_slug(brand, key)
     if (BRAND_PHOTO_DIR / f"{slug}.jpg").exists():
         return f"{prefix}assets/brands/{slug}.jpg?v={BRAND_PHOTO_VER}"
     return ""
 
 
-def photo_band(brand: str) -> str:
+def photo_band(brand: str, key: str | None = None) -> str:
     """브랜드·점포 페이지 히어로 아래에 넣는 매장 사진 띠 (사진이 없으면 아무것도 넣지 않음)."""
-    src = brand_photo(brand)
+    src = brand_photo(brand, key=key)
     if not src:
         return ""
     return (
@@ -1665,9 +1777,9 @@ def photo_band(brand: str) -> str:
     )
 
 
-def card_photo(brand: str, cls: str = "sx-card-photo") -> str:
+def card_photo(brand: str, cls: str = "sx-card-photo", key: str | None = None) -> str:
     """점포·브랜드 카드 상단 사진 (사진이 없으면 빈 문자열 → 컬러 띠)."""
-    src = brand_photo(brand)
+    src = brand_photo(brand, key=key)
     if not src:
         return ""
     return (
@@ -2554,7 +2666,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       {f'<a class="sx-shorts" href="{esc(shorts)}" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기 <span>YouTube</span></a>' if shorts else ''}
     </div>
   </section>
-{photo_band(brand)}
+{photo_band(brand, key=code)}
 
   <div class="wrap sx-body">
     <div class="sx-main">
@@ -2724,7 +2836,7 @@ def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, 
       </div>
     </div>
   </section>
-{photo_band(brand)}
+{photo_band(brand, key=code)}
 
   <div class="wrap sx-body">
     <div class="sx-main">
@@ -3081,7 +3193,7 @@ def store_card(L: dict) -> str:
     meta = " · ".join(x for x in meta_parts if x)
     return f"""
         <a class="sx-store-card" data-brand="{esc(L['brand'])}" href="../stores/{esc(L['id'].lower())}.html">
-          {card_photo(L['brand'])}
+          {card_photo(L['brand'], key=L.get('code', ''))}
           <div class="sx-card-band">
             <span class="sx-card-brand">{esc(L['brand'])}</span>
             <span class="sx-card-no">No. {esc(L['code'])}</span>

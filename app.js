@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122701';
+  var BRAND_PHOTO_VER = '2026122702';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -107,10 +107,86 @@
     '고향옥얼큰순대국': 'gohyangok',
     /* 스터디카페 2종 — 기존 study-cafe.jpg(업종 참고 이미지)를 같이 씁니다. */
     '두잇스터디카페': 'study-cafe',
-    '엘림스터디카페': 'study-cafe'
+    '엘림스터디카페': 'study-cafe',
+    /* 2026-12-27 — 조민수 팀원(aa3333) 2차 CSV 등록분 AP-6328~AP-6859에서 사진이 없던 64개 브랜드(70곳).
+       공식 사진을 확보한 37개 브랜드(자체 파일 37장, 토즈스터디센터·토즈스터디카페는 같은 사진) → 자체 파일,
+       스크린골프존 2개 → 기존 golfzon-park.jpg 공용,
+       소규모 스터디카페 13개 → 업종 참고 이미지 5장 풀(study-cafe / study-cafe-2~5)을 매물 코드 해시로 돌려 씁니다.
+       공식·저작권 문제 없는 사진을 확보하지 못한 12개(목구멍·압구정화로구이·남도술상·불스바베큐·훈장만두·브레드에이치·
+       더풋샵·레코드피자·GDR골프아카데미·디저트트롤리·나우점핑다이어트·누보)는 컬러 띠로 둡니다. */
+    '서가앤쿡': 'seoga-and-cook',
+    '보배반': 'bobaebanjum',
+    '샐러디': 'salady',
+    '투다리': 'tudari',
+    '제주은희네해장국': 'jeju-eunhee',
+    '본도시락': 'bon-dosirak',
+    '달래해장': 'dallae-haejang',
+    '한남동그집': 'geujip',
+    'kfc': 'kfc',
+    'KFC': 'kfc',
+    '히스피커피': 'hisffee',
+    '블루샥커피': 'blushaak',
+    '바나타이거': 'banatiger',
+    'GS25': 'gs25',
+    '보드게임카페레드버튼': 'redbutton',
+    '대패미가': 'daepaemiga',
+    '육회바른연어': 'yby',
+    '노브랜드버거': 'nobrand-burger',
+    '료횬': 'ryohon',
+    '제주옥탑': 'jejurooftop',
+    '오봉집': 'obongjip',
+    '슬로우캘리': 'slow-cali',
+    '바나프레소': 'banapresso',
+    '갯벌의조개': 'getbeol-clam',
+    '라화쿵부': 'lahwa-kungfu',
+    '한촌설렁탕': 'hanchon-seolleongtang',
+    '자담치킨': 'jadam-chicken',
+    '헬키푸키': 'helkipooki',
+    '강경불고기': 'ganggyeong-bulgogi',
+    '크래프트한스': 'crafthans',
+    '고기싸롱': 'gogissalon',
+    '영칼로리포케&샐러드': 'youngkcal-poke',
+    '더리터24': 'theliter24',
+    /* 스터디카페 체인 — 본사 공식 사진 */
+    '토즈스터디센터': 'toz-study-center',
+    '토즈스터디카페': 'toz-study-cafe',
+    '플랜에이스터디카페': 'plan-a-study-cafe',
+    '공부인스터디카페': 'gongbuin-study-cafe',
+    '어라운드스터디카페': 'around-study-cafe',
+    /* 소규모 스터디카페 — 업종 참고 이미지 풀(5장)에서 매물 코드 기준으로 골라 씁니다. */
+    '초월스터디카페': 'study-cafe',
+    '단향스터디카페수유센터': 'study-cafe',
+    '위넌스터디카페': 'study-cafe',
+    '레즈고스터디카페': 'study-cafe',
+    '플랜트스터디카페': 'study-cafe',
+    '와이드플레닛스터디카페&독서실': 'study-cafe',
+    '휘랩관리형스터디카페독학재수': 'study-cafe',
+    '어반스터디카페': 'study-cafe',
+    '팝스관리형스터디카페': 'study-cafe',
+    '랭스터디카페': 'study-cafe',
+    '마인스터디카페': 'study-cafe',
+    '모노그램스터디카페': 'study-cafe',
+    '소유스터디카페': 'study-cafe',
+    /* 골프존 계열 스크린골프 — 기존 golfzon-park.jpg 공용 */
+    '동탄스크린골프존': 'golfzon-park',
+    '힐링스크린골프존': 'golfzon-park'
   };
-  function brandPhotoSrc(brand) {
+  /* 스터디카페 업종 참고 이미지 풀 — 매물 코드(없으면 브랜드)를 해시해 골라, 한 장만 반복되지 않게 합니다.
+     scripts/build_seo_pages.py 의 STUDY_CAFE_POOL·study_cafe_pool_slug 와 같은 규칙(같은 해시)입니다. */
+  var STUDY_CAFE_POOL = ['study-cafe', 'study-cafe-2', 'study-cafe-3', 'study-cafe-4', 'study-cafe-5'];
+  function photoPoolHash(s) {
+    var h = 0;
+    s = String(s == null ? '' : s);
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 2147483647;
+    return h;
+  }
+  function brandPhotoSlug(brand, code) {
     var slug = BRAND_PHOTOS[brand];
+    if (slug === 'study-cafe') return STUDY_CAFE_POOL[photoPoolHash(code || brand) % STUDY_CAFE_POOL.length];
+    return slug;
+  }
+  function brandPhotoSrc(brand, code) {
+    var slug = brandPhotoSlug(brand, code);
     return slug ? 'assets/brands/' + slug + '.jpg?v=' + BRAND_PHOTO_VER : '';
   }
 
@@ -3239,7 +3315,7 @@
 
   /* 카드 상단 — 브랜드 공식 매장 사진. 사진 위에는 고유번호와 작은 참고 이미지 캡션만 남깁니다. */
   function cardVisualHTML(L) {
-    var photo = brandPhotoSrc(L.brand);
+    var photo = brandPhotoSrc(L.brand, codeOf(L));
     var code = '<span class="card-code">No. ' + esc(codeOf(L)) + '</span>';
     return '<div class="card-visual' + (photo ? ' is-photo' : '') + '" data-brand="' + esc(L.brand) + '">' +
       (photo
@@ -3914,7 +3990,7 @@
     var detail = detailOf(L);
     var detailFailed = !detail && !!state.detailsFailed[String((L && L.id) || '')];
     /* 브랜드 공식 매장 사진 — 모달 상단 커버(없는 브랜드는 기존 네이비 히어로) */
-    var photo = brandPhotoSrc(L.brand);
+    var photo = brandPhotoSrc(L.brand, codeOf(L));
     var tiles =
       '<div class="summary-tiles">' +
         '<div class="tile accent"><span>권리금</span><b>' + esc(cost.premiumLabel) + '</b><small>' +
