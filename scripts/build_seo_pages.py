@@ -92,7 +92,7 @@ PAGE_UPDATED = "2026-12-26"
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
-ASSET_VERSION = "2026122602"  # 2026-12-26 — 전화 버튼(tel:)/카톡/내역서 클릭 추적 보강(track.js) · /admin 방문자 통계 전화 클릭 카드·전화 클릭 페이지 TOP 5·유입 라벨(네이버 클립·ChatGPT·유튜브 허브)
+ASSET_VERSION = "2026122701"  # 2026-12-27 — admin.js CSV 예상수익 빈 칸 허용(유선 상담 안내)·code_start 보정 + 미매칭 30개 브랜드 사진 25장 추가(27개 브랜드 연결)
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -217,6 +217,37 @@ BRAND_SLUGS = {
     "노벨스터디카페": "nobel-study-cafe",
     "르하임스터디카페": "lehaim-study-cafe",
     "플랜에이독서실&스터디카페": "plan-a-study-cafe",
+    # 2026-12-27 — 조민수 팀원(aa3333) CSV 등록분 AP-6001~AP-6327 미매칭 30개 브랜드
+    "디저트39": "dessert39",
+    "프랭크버거": "frank-burger",
+    "골프존파크": "golfzon-park",
+    "버거킹": "burger-king",
+    "벌툰": "beoltoon",
+    "크린토피아코인워시": "cleantopia-coinwash",
+    "크린토피아": "cleantopia",
+    "초심스터디카페": "chosim-study-cafe",
+    "작심스터디카페": "zaksim-study-cafe",
+    "종로김밥": "jongno-gimbap",
+    "블루빈스커피": "blue-beans-coffee",
+    "테라커피": "tera-coffee",
+    "미카도스시": "mikado-sushi",
+    "올리브영": "oliveyoung",
+    "포토그레이": "photogray",
+    "목돈72": "mokdon72",
+    "에그드랍": "eggdrop",
+    "60계치킨": "60chicken",
+    "부엉이산장": "owl-mountain-cabin",
+    "용용선생": "general-yongyong",
+    "보니따필라테스": "bonita-pilates",
+    "삼백돈돈가츠": "300don",
+    "친신마라탕": "chinsin-maratang",
+    "노모어피자": "nomorepizza",
+    "고향옥얼큰순대국": "gohyangok",
+    "두잇스터디카페": "doit-study-cafe",
+    "엘림스터디카페": "elim-study-cafe",
+    "폭스핏필라테스": "foxfit-pilates",
+    "송도오라": "songdo-ora",
+    "한양다이닝": "hanyang-dining",
 }
 
 # ---------------------------------------------------------------- 브랜드 가이드
@@ -1015,6 +1046,46 @@ def percentile_int(values, q: float) -> int:
     return int(round(vals[lo] + (vals[hi] - vals[lo]) * (pos - lo)))
 
 
+# ---------------------------------------------------------------- 예상 순수익 미입력 표기 (2026-12-27)
+# 관리자 CSV 일괄 등록에서 예상수익(월 순수익) 빈 칸을 허용하면서, 예상수익이 없는 매물은
+# 빈칸·0원·NaN 대신 기존 비공개 안내와 같은 결의 문구로 표시합니다. app.js normalizeProfit 과 같은 문구.
+PROFIT_EMPTY_LABEL = "유선 상담 안내"
+PROFIT_EMPTY_NOTE = "점주님 요청에 따라 유선 상담으로만 안내"
+
+
+def profit_of(L: dict) -> int:
+    """예상 월 순수익(만 원). 없거나 0 이하이면 0."""
+    p = (L or {}).get("profit") or {}
+    try:
+        return int(round(float(p.get("avg_manwon") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def known_profits(items: list) -> list:
+    """예상 순수익이 확인된 매물만 — 중앙값·범위·회수 기간 계산에 0원(미입력)을 섞지 않습니다."""
+    return [v for v in (profit_of(L) for L in items) if v > 0]
+
+
+def profit_label(L: dict) -> str:
+    """공개 표기용 예상 순수익 문구. 미입력이면 '유선 상담 안내'."""
+    p = (L or {}).get("profit") or {}
+    label = str(p.get("label") or "").strip()
+    if profit_of(L) > 0:
+        return label or f"월 약 {fmt_manwon(profit_of(L))}"
+    if not label or re.fullmatch(r"(월\s*)?(약\s*)?0\s*만?\s*원?", label):
+        return PROFIT_EMPTY_LABEL
+    return label
+
+
+def profit_note(L: dict) -> str:
+    p = (L or {}).get("profit") or {}
+    note = str(p.get("note") or "").strip()
+    if note:
+        return note
+    return "점주 제시 자료 기준" if profit_of(L) > 0 else PROFIT_EMPTY_NOTE
+
+
 def premium_of(L: dict) -> int:
     """초기 인수 비용 중 '권리금' 금액(만 원). 항목이 없으면 0."""
     for item in L["initial_cost"].get("items", []):
@@ -1068,7 +1139,7 @@ def brand_stats(items: list) -> dict:
     prems_all = [premium_of(L) for L in items]
     prems = [p for p in prems_all if p > 0]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
-    profits = [L["profit"]["avg_manwon"] for L in items]
+    profits = known_profits(items)   # 예상수익 미입력(0원)은 중앙값·범위에서 제외
     region_counts = {}
     for L in items:
         region_counts[L["region"]] = region_counts.get(L["region"], 0) + 1
@@ -1479,7 +1550,7 @@ def hub_stats(items: list) -> dict:
     prems = [p for p in prems_all if p > 0]
     deposits = [deposit_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
-    profits = [L["profit"]["avg_manwon"] for L in items]
+    profits = known_profits(items)   # 예상수익 미입력(0원)은 중앙값·범위에서 제외
     brands: dict[str, list] = {}
     for L in items:
         brands.setdefault(L["brand"], []).append(L)
@@ -1495,7 +1566,7 @@ def hub_stats(items: list) -> dict:
         "deposit_med": median_int(deposits),
         "sales_med": median_int(sales),
         "profit_med": median_int(profits),
-        "profit_min": min(profits), "profit_max": max(profits),
+        "profit_min": min(profits) if profits else 0, "profit_max": max(profits) if profits else 0,
         "no_premium": sum(1 for L in items if is_no_premium(L)),
         "brands": dict(sorted(brands.items(), key=lambda kv: (-len(kv[1]), kv[0]))),
         "categories": dict(sorted(categories.items(), key=lambda kv: (-kv[1], kv[0]))),
@@ -1516,7 +1587,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122103"
+BRAND_PHOTO_VER = "2026122701"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1527,13 +1598,18 @@ REFERENCE_ONLY_BRANDS = {
     "지공스터디카페", "노벨스터디카페", "르하임스터디카페", "플랜에이독서실&스터디카페",
     # 공식 사진이 없어 AI 업종 참고 이미지로 만든 브랜드
     "욤카페", "우아한필라테스",
+    # 2026-12-27 — 기존 study-cafe.jpg(업종 참고 이미지)를 같이 쓰는 팀원 등록 스터디카페 2종
+    "두잇스터디카페", "엘림스터디카페",
 }
 # 브랜드 본사 제공이 아니라 언론 보도 사진을 쓴 브랜드(캡션에 언론 보도 사진임을 밝힙니다).
-PRESS_PHOTO_BRANDS = {"신전떡볶이"}
+PRESS_PHOTO_BRANDS = {"신전떡볶이", "미카도스시", "버거킹", "에그드랍", "크린토피아"}
+# 매장 외관 대신 본사 공식 메뉴·제품 이미지를 쓴 브랜드(매장 사진이라고 단정하지 않습니다).
+MENU_PHOTO_BRANDS = {"목돈72", "친신마라탕", "노모어피자", "고향옥얼큰순대국"}
 PHOTO_CAPTION_HQ = "브랜드 본사 공식 매장 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_PRESS = "언론 보도 매장 사진 · 해당 점포 사진이 아닙니다"
+PHOTO_CAPTION_MENU = "브랜드 본사 공식 제품 이미지 · 해당 점포 사진이 아닙니다"
 # 사진 파일만 기존 파일(study-cafe.jpg)을 같이 쓰는 브랜드 — 페이지 슬러그는 따로 씁니다.
 BRAND_PHOTO_ALIASES = {
     "팔로우에듀": "study-cafe",
@@ -1544,6 +1620,9 @@ BRAND_PHOTO_ALIASES = {
     "노벨스터디카페": "study-cafe",
     "르하임스터디카페": "study-cafe",
     "플랜에이독서실&스터디카페": "study-cafe",
+    # 2026-12-27 — 팀원 등록 스터디카페 2종
+    "두잇스터디카페": "study-cafe",
+    "엘림스터디카페": "study-cafe",
 }
 
 
@@ -1552,6 +1631,8 @@ def photo_caption(brand: str) -> str:
         return PHOTO_CAPTION_OWN
     if brand in PRESS_PHOTO_BRANDS:
         return PHOTO_CAPTION_PRESS
+    if brand in MENU_PHOTO_BRANDS:
+        return PHOTO_CAPTION_MENU
     if brand in REFERENCE_ONLY_BRANDS:
         return PHOTO_CAPTION_REF
     return PHOTO_CAPTION_HQ
@@ -2254,7 +2335,7 @@ def sise_block_html(brand: str, items: list, as_of: str) -> str:
         region_rows.append(
             f'<tr><th scope="row">{esc(region)}</th><td>{len(group)}곳</td>'
             f'<td>{esc(fmt_manwon(median_int([premium_of(L) for L in group])))}</td>'
-            f'<td>{esc(fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in group])))}</td></tr>'
+            f'<td>{esc(fmt_manwon(median_int(known_profits(group))) if known_profits(group) else PROFIT_EMPTY_LABEL)}</td></tr>'
         )
     region_table = "".join(region_rows)
     no_prem_note = ""
@@ -2368,7 +2449,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
     shorts_note = " 30초 영상으로도 볼 수 있습니다." if shorts else ""
     description = (
         f"{area} {brand} {L['category']} 실사 매장. {premium_sentence(L)}, "
-        f"{sales['label']}, 예상 순수익 {profit['label']}. "
+        f"{sales['label']}, 예상 순수익 {profit_label(L)}. "
         f"{public_spec(L)}.{shorts_note} 상세 지출과 정확한 위치는 상담에서 안내합니다."
     )
     keywords = ",".join(unique([
@@ -2465,9 +2546,9 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str) -> 
       <div class="sx-facts">
         <div class="sx-fact"><span>권리금</span><b class="gold">{esc(premium_display(L))}</b></div>
         <div class="sx-fact"><span>월 평균 매출 (50만 원 단위 올림)</span><b>{esc(sales['label'].replace('월 평균 ', ''))}</b></div>
-        <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit['label'])}</b></div>
+        <div class="sx-fact"><span>예상 순수익</span><b>{esc(profit_label(L))}</b></div>
         <div class="sx-fact"><span>매장 규모</span><b>{esc(public_spec(L))}</b></div>
-        <div class="sx-fact"><span>회수 기간 (권리금 기준)</span><b>{esc(payback_label(premium_of(L), profit['avg_manwon']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 (권리금 기준)</span><b>{esc(payback_label(premium_of(L), profit_of(L)) if profit_of(L) > 0 else PROFIT_EMPTY_LABEL)}</b></div>
         <div class="sx-fact"><span>임대 조건</span><b>상담 안내</b></div>
       </div>
       {f'<a class="sx-shorts" href="{esc(shorts)}" target="_blank" rel="noopener noreferrer">🎥 30초 영상으로 보기 <span>YouTube</span></a>' if shorts else ''}
@@ -3011,7 +3092,7 @@ def store_card(L: dict) -> str:
             <dl>
               <div><dt>권리금</dt><dd class="is-cost">{esc(premium_display(L))}</dd></div>
               <div><dt>월 평균 매출</dt><dd>{esc(L['monthly_sales']['label'].replace('월 평균 ', ''))}</dd></div>
-              <div><dt>예상 순수익</dt><dd>{esc(L['profit']['label'])}</dd></div>
+              <div><dt>예상 순수익</dt><dd>{esc(profit_label(L))}</dd></div>
             </dl>
             <span class="sx-store-more">상세 보기 →</span>
           </div>
@@ -3489,7 +3570,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     st = brand_stats(items)
     costs = [L["initial_cost"]["total_manwon"] for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
-    profits = [L["profit"]["avg_manwon"] for L in items]
+    profits = known_profits(items)
     regions = unique([L["region"] for L in items])
     districts = unique([L["district"] for L in items])
     categories = unique([L["category"] for L in items])
@@ -3895,7 +3976,7 @@ def compare_pairs(groups: dict) -> list:
 def compare_metrics(items: list) -> dict:
     prems = [premium_of(L) for L in items]
     sales = [L["monthly_sales"]["avg_manwon"] for L in items]
-    profits = [L["profit"]["avg_manwon"] for L in items]
+    profits = known_profits(items)
     prem_med, profit_med = median_int(prems), median_int(profits)
     prems_pos = [p for p in prems if p > 0]
     st = {
@@ -3907,7 +3988,7 @@ def compare_metrics(items: list) -> dict:
         "n": len(items),
         "cost": prem_range(st),
         "sales": range_label(min(sales), max(sales)),
-        "profit": range_label(min(profits), max(profits)),
+        "profit": range_label(min(profits), max(profits)) if profits else PROFIT_EMPTY_LABEL,
         "prem_med": prem_med,
         "cost_med": median_int([L["initial_cost"]["total_manwon"] for L in items]),
         "profit_med": profit_med,
@@ -6563,7 +6644,7 @@ def build_no_premium_guide(listings: list, groups: dict, brand_links: list, as_o
         )
         sample_line = (
             f"공개된 무권리 매장은 <b>No. {esc(sample['code'])} {esc(sample['brand'])} · {esc(sample['area'])}</b>이며, "
-            f"권리금은 <b>{esc(premium_display(sample))}</b>, 예상 월 순수익은 <b>월 약 {esc(fmt_manwon(sample['profit']['avg_manwon']))}</b>입니다."
+            f"권리금은 <b>{esc(premium_display(sample))}</b>, 예상 월 순수익은 <b>{esc(profit_label(sample))}</b>입니다."
         )
     else:
         first_answer = f"{as_of} 기준 공개 {total}곳 가운데 권리금이 0원으로 명시된 무권리 매장은 없습니다."
@@ -6602,7 +6683,7 @@ def build_no_premium_guide(listings: list, groups: dict, brand_links: list, as_o
             f'<td data-label="업종">{esc(L["category"])}</td>'
             f'<td data-label="규모">{esc(L.get("size_band", ""))}</td>'
             f'<td data-label="권리금">{esc(premium_display(L))}</td>'
-            f'<td data-label="예상 순수익">월 약 {esc(fmt_manwon(L["profit"]["avg_manwon"]))}</td></tr>'
+            f'<td data-label="예상 순수익">{esc(profit_label(L))}</td></tr>'
             for L in nop_sorted
         )
         table = (
@@ -10489,7 +10570,7 @@ def area_store_table_html(label: str, brand: str, items: list) -> str:
             f'<td data-label="규모">{esc(public_spec(L))}</td>'
             f'<td data-label="권리금">{esc(premium_display(L))}</td>'
             f'<td data-label="월 평균 매출">{esc(L["monthly_sales"]["label"].replace("월 평균 ", ""))}</td>'
-            f'<td data-label="예상 순수익">{esc(L["profit"]["label"].replace("월 약 ", ""))}</td></tr>'
+            f'<td data-label="예상 순수익">{esc(profit_label(L).replace("월 약 ", ""))}</td></tr>'
         )
     return (
         '<div class="sx-compare-wrap">'
@@ -11135,7 +11216,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         desc = (
             f"{L['area']} {L['brand']} {L['category']} 실사 매장. {premium_sentence(L)} · "
             f"{rss_amount_label('월 매출', L['monthly_sales'].get('avg_manwon'))} · "
-            f"{rss_amount_label('월 순수익(예상)', L['profit'].get('avg_manwon'))} · "
+            f"{rss_amount_label('월 순수익(예상)', profit_of(L))} · "
             f"{public_spec(L)}. 상세 지출과 실제 위치는 상담에서 안내합니다."
         )
         store_entries.append((page_date(url), rank, rss_item_xml(
@@ -11491,7 +11572,7 @@ def summary_budget_rows(listings: list) -> list:
             bc[L["brand"]] = bc.get(L["brand"], 0) + 1
         top_brands = sorted(bc.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
         prems = [premium_of(L) for L in items]
-        profits = [L["profit"]["avg_manwon"] for L in items]
+        profits = known_profits(items)
         rows.append({
             "label": label, "n": len(items), "st": st,
             "share": round(len(items) / total * 100),
@@ -11812,10 +11893,11 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         pool = [L for L in listings if (L.get("brand") == brand if brand else L.get("category") in cats)]
         if pool:
             prem = fmt_manwon(median_int([premium_of(L) for L in pool]))
-            profit = fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in pool]))
+            kp = known_profits(pool)
+            profit = f"월 약 {fmt_manwon(median_int(kp))}" if kp else PROFIT_EMPTY_LABEL
         else:
             prem, profit = "–", "–"
-        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | 월 약 {profit} |")
+        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | {profit} |")
     out += [
         "",
         "'기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 브랜드 평균입니다. "
@@ -11879,7 +11961,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
             + (f" · {BASE_URL}/regions/{district_hub_slug(L['region'], region_unit(L))}.html"
                if region_unit(L) != L['region'] else ""),
             f"- 월 평균 매출: {L['monthly_sales']['label'].replace('월 평균 ', '')}",
-            f"- 예상 순수익: {L['profit']['label']} (점주 제시 자료 기준)",
+            f"- 예상 순수익: {profit_label(L)} ({profit_note(L)})",
             f"- 상세 페이지: {BASE_URL}/stores/{L['id'].lower()}.html",
             "",
         ]
@@ -12030,10 +12112,11 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         pool = [L for L in listings if (L.get("brand") == brand if brand else L.get("category") in cats)]
         if pool:
             prem = fmt_manwon(median_int([premium_of(L) for L in pool]))
-            profit = fmt_manwon(median_int([L["profit"]["avg_manwon"] for L in pool]))
+            kp = known_profits(pool)
+            profit = f"월 약 {fmt_manwon(median_int(kp))}" if kp else PROFIT_EMPTY_LABEL
         else:
             prem, profit = "–", "–"
-        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | 월 약 {profit} |")
+        out.append(f"| {label} | {fmt_manwon(cfg['ftc']['cost'])} | {len(pool)}곳 | {prem} | {profit} |")
     out += [
         "",
         "'기타 카페·디저트'의 신규 창업 비용은 정보공개서를 확인한 카페 브랜드 평균입니다. "

@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122103';
+  var BRAND_PHOTO_VER = '2026122701';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -76,7 +76,38 @@
     '맘스터치앤피자': 'momstouch',
     'BHC(비어존)': 'bhc',
     '본죽&비빔밥': 'bonjuk',
-    '본죽&비빔밥cafe': 'bonjuk'
+    '본죽&비빔밥cafe': 'bonjuk',
+    /* 2026-12-27 — 조민수 팀원(aa3333) CSV 등록분 AP-6001~AP-6327에서 사진이 없던 30개 브랜드(38곳).
+       27개 브랜드를 연결(자체 파일 25개 + 기존 study-cafe.jpg 참고 이미지 2개),
+       공식·저작권 문제 없는 사진을 확보하지 못한 3개(폭스핏필라테스·송도오라·한양다이닝)는 컬러 띠로 둡니다. */
+    '디저트39': 'dessert39',
+    '프랭크버거': 'frank-burger',
+    '골프존파크': 'golfzon-park',
+    '버거킹': 'burger-king',
+    '벌툰': 'beoltoon',
+    '크린토피아코인워시': 'cleantopia-coinwash',
+    '크린토피아': 'cleantopia',
+    '초심스터디카페': 'chosim-study-cafe',
+    '작심스터디카페': 'zaksim-study-cafe',
+    '종로김밥': 'jongno-gimbap',
+    '블루빈스커피': 'blue-beans-coffee',
+    '테라커피': 'tera-coffee',
+    '미카도스시': 'mikado-sushi',
+    '올리브영': 'oliveyoung',
+    '포토그레이': 'photogray',
+    '목돈72': 'mokdon72',
+    '에그드랍': 'eggdrop',
+    '60계치킨': '60chicken',
+    '부엉이산장': 'owl-mountain-cabin',
+    '용용선생': 'general-yongyong',
+    '보니따필라테스': 'bonita-pilates',
+    '삼백돈돈가츠': '300don',
+    '친신마라탕': 'chinsin-maratang',
+    '노모어피자': 'nomorepizza',
+    '고향옥얼큰순대국': 'gohyangok',
+    /* 스터디카페 2종 — 기존 study-cafe.jpg(업종 참고 이미지)를 같이 씁니다. */
+    '두잇스터디카페': 'study-cafe',
+    '엘림스터디카페': 'study-cafe'
   };
   function brandPhotoSrc(brand) {
     var slug = BRAND_PHOTOS[brand];
@@ -2173,7 +2204,11 @@
 
   /* ---------------- data ---------------- */
   /* 예상 순수익은 평균치 한 값으로 다룬다. 범위가 아닌 한 값짜리 표기에는 '약'을 붙여 평균임을 드러낸다
-     (관리자·CSV에서 평균치 하나로 등록한 점포도, 예전 범위 표기 점포도 같은 방식으로 표시된다). */
+     (관리자·CSV에서 평균치 하나로 등록한 점포도, 예전 범위 표기 점포도 같은 방식으로 표시된다).
+     2026-12-27 — 예상수익이 비어 있는 매물(월평균매출만 있는 CSV 등록분)은 빈칸·0원 대신
+     기존 비공개 안내 문구와 같은 결의 "유선 상담 안내"로 표시한다. 숫자가 없는 안내 문구에는 '약'을 붙이지 않는다. */
+  var PROFIT_EMPTY_LABEL = '유선 상담 안내';
+  var PROFIT_EMPTY_NOTE = '점주님 요청에 따라 유선 상담으로만 안내';
   function normalizeProfit(L) {
     var p = (L.profit && typeof L.profit === 'object') ? L.profit : null;
     if (!p) {
@@ -2189,13 +2224,21 @@
         .filter(function (n) { return !isNaN(n) && n > 0; });
       if (nums.length) avg = Math.round(nums.reduce(function (a, b) { return a + b; }, 0) / nums.length);
     }
-    if (!label && avg > 0) label = '월 ' + comma(avg) + '만 원';
-    if (label && !/~/.test(label) && !/약/.test(label)) {
-      label = /^월\s*/.test(label) ? label.replace(/^월\s*/, '월 약 ') : '약 ' + label;
+    if (avg > 0) {
+      if (!label) label = '월 ' + comma(avg) + '만 원';
+      if (label && /[0-9]/.test(label) && !/~/.test(label) && !/약/.test(label)) {
+        label = /^월\s*/.test(label) ? label.replace(/^월\s*/, '월 약 ') : '약 ' + label;
+      }
+      p.label = label;
+      p.avg_manwon = avg;
+      if (!p.note || p.note === PROFIT_EMPTY_NOTE) p.note = '점주 제시 자료 기준';
+      return p;
     }
+    /* 예상수익 미입력·비공개 — 빈칸·0원·NaN 대신 유선 상담 안내 */
+    p.avg_manwon = 0;
+    if (!label || /^0\s*(만\s*)?원?$/.test(label) || label === '0') label = PROFIT_EMPTY_LABEL;
     p.label = label;
-    if (avg > 0) p.avg_manwon = avg;
-    if (!p.note) p.note = '점주 제시 자료 기준';
+    if (!p.note || p.note === '점주 제시 자료 기준') p.note = PROFIT_EMPTY_NOTE;
     return p;
   }
 
@@ -2578,7 +2621,7 @@
     }).join('');
 
     var profit = stores.map(function (L) {
-      var best = (L.profit.avg_manwon || 0) === maxProfit;
+      var best = maxProfit > 0 && (L.profit.avg_manwon || 0) === maxProfit;
       return '<td><b class="' + (best ? 'cmp-best' : '') + '">' + esc(L.profit.label.replace('월 ', '')) + '</b>' +
         (best ? '<span class="cmp-mark">수익 최고</span>' : '') +
         '<span class="cmp-sub">' + esc(L.profit.note || '점주 제시 자료 기준') + '</span></td>';

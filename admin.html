@@ -798,7 +798,7 @@
           <p class="admin-hint">
             엑셀에서 저장할 때 <b>CSV UTF-8(쉼표로 분리)</b>를 고르면 한글이 깨지지 않습니다.
             열 이름과 순서는 <b>샘플 양식(CSV) 다운로드</b> 파일을 그대로 쓰면 되고, 내려받은 양식의 <b>예시 2행</b>은 실제 점포로 바꾸거나 지운 뒤 올리세요.
-            층수·평수·비율·특징한줄평·비공개전용 칸은 비워도 됩니다. <b>고유번호</b>를 비우면 빈 번호 다음 번호가 자동으로 붙습니다.
+            층수·평수·비율·특징한줄평·비공개전용 칸은 비워도 됩니다. <b>예상수익</b>도 비워도 됩니다(월평균매출은 필수 · 예상수익을 비우면 공개 화면에 "유선 상담 안내"로 표시). <b>고유번호</b>를 비우면 빈 번호 다음 번호가 자동으로 붙습니다.
             <b>비공개지점명</b>을 적으면 같은 담당자 안에서 같은 지점명을 먼저 찾아, 있으면 새 번호로 등록하지 않고 기존 매장을 최신 내용으로 업데이트합니다.
           </p>
           <p class="admin-error" id="bulkError" hidden></p>
@@ -932,9 +932,9 @@
               <label>월 평균 매출
                 <input id="fSales" type="number" min="0" step="10" placeholder="3200" />
               </label>
-              <label>예상 월 수익(만 원)
+              <label>예상 월 수익(만 원) <em>(선택)</em>
                 <input id="fProfit" type="number" min="0" step="10" placeholder="1250" />
-                <small class="field-preview" id="fProfitShare">매출 대비 순수익률 자동 계산</small>
+                <small class="field-preview" id="fProfitShare">비우면 유선 상담 안내로 공개 · 매출 대비 순수익률 자동 계산</small>
               </label>
             </div>
           </fieldset>
@@ -1702,7 +1702,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="admin.js?v=2026122602"></script>
+<script src="admin.js?v=2026122701"></script>
 <script>
   /* 2026-12-09 — 관리자 PWA(엣지·크롬 앱 창)가 구버전 admin.html·admin.js 를 붙드는 문제 해소.
      ① 서비스 워커를 등록하고 열 때마다 reg.update() 로 새 버전을 확인합니다.

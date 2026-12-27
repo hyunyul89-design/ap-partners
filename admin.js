@@ -646,21 +646,78 @@
     return raw ? rememberCodeStart(id, raw) : false;
   }
 
+  /* 매물의 고유번호로 그 담당자 매물이 실제로 쓰고 있는 3,000번대 구간의 시작값을 찾는다.
+     서버가 code_start 를 내려주지 않는 동안에도(2026-12-27 Apps Script admin-accounts.gs 재배포 전)
+     이미 AP-6001~6327 로 등록된 매물이 있으면 6001 을 정확히 알아낸다. */
+  function codeStartFromListings(id) {
+    var want = String(id || '').toLowerCase();
+    if (!want) return 0;
+    var counts = {};
+    (state.listings || []).forEach(function (L) {
+      if (!L) return;
+      var owner = String(L.consultant_id || '').trim().toLowerCase() || String(DEFAULT_CONSULTANT_ID).toLowerCase();
+      if (owner !== want) return;
+      var c = codeOf(L);
+      var m = String(c || '').match(/(\d+)/);
+      if (!m) return;
+      var n = parseInt(m[1], 10);
+      if (!(n > 0)) return;
+      var start = Math.floor((n - 1) / CODE_SPAN) * CODE_SPAN + 1;
+      counts[start] = (counts[start] || 0) + 1;
+    });
+    var best = 0, bestN = 0;
+    Object.keys(counts).forEach(function (k) {
+      var n = counts[k], v = Number(k);
+      if (n > bestN || (n === bestN && v < best)) { best = v; bestN = n; }
+    });
+    return best;
+  }
+
+  /* 서버가 내려준 계정의 code_start 를 기기 캐시와 기억값에도 반영한다. */
+  function rememberAccountCodeStart(account) {
+    try {
+      var id = String((account && account.id) || '').toLowerCase();
+      var start = Number(account && account.code_start);
+      if (!id || !(start > 0) || (start - 1) % CODE_SPAN !== 0) return;
+      rememberCodeStart(id, start);
+      var raw = safeParse(readStore(ACCOUNTS_CACHE_KEY));
+      if (raw && raw.accounts instanceof Array) {
+        var changed = false;
+        raw.accounts.forEach(function (a) {
+          if (a && String(a.id || '').toLowerCase() === id && Number(a.code_start) !== start) {
+            a.code_start = start;
+            changed = true;
+          }
+        });
+        if (changed) writeAccounts(raw.accounts);
+      }
+    } catch (e) { /* 번호대 기억 실패는 무시 */ }
+  }
+
   function codeStartOf(idOrAccount) {
     var id = String(((idOrAccount && typeof idOrAccount === 'object') ? idOrAccount.id : idOrAccount) || '').toLowerCase();
     var list = readAccounts();
+    var foundIdx = -1;
     for (var i = 0; i < list.length; i++) {
       if (String(list[i].id || '').toLowerCase() !== id) continue;
       var stored = Number(list[i].code_start);
       if (stored > 0) return stored;
-      return 1 + i * CODE_SPAN;
+      foundIdx = i;
+      break;
     }
-    /* 계정 목록을 못 받는 기기(관리자·컨설턴트)는 로그인 세션에 실린 값, 기기에 기억한 값, 없으면 목록 다음 구간 순서 */
+    /* 2026-12-27 — 캐시에 code_start 없이 들어온 계정(0)이 목록 0번이어도
+       1번대로 고정하지 않는다. 로그인 세션 값 → 기기에 기억한 값(?cs= 링크) →
+       이미 등록된 내 매물의 번호대 순으로 확실한 값을 먼저 본다. */
     var me = currentAccount();
     if (me && String(me.id).toLowerCase() === id && Number(me.code_start) > 0) return Number(me.code_start);
     var saved = Number(readCodeStarts()[id]);
     if (saved > 0) return saved;
-    return 1 + list.length * CODE_SPAN;
+    var fromListings = codeStartFromListings(id);
+    if (fromListings > 0) return fromListings;
+    /* 진짜 계정 목록(최종관리자가 서버에서 받은 여러 계정)이 있을 때만 순서로 추정한다. */
+    if (foundIdx >= 0 && list.length > 1) return 1 + foundIdx * CODE_SPAN;
+    if (foundIdx < 0) return 1 + list.length * CODE_SPAN;
+    return 1;
   }
 
   /* 구간 안에서 마지막 번호 다음 번호 — 지운 번호(예: AP-118)를 다시 쓰지 않고, 구간을 다 채우면 다음 3,000번대 구간으로 넘어갑니다. */
@@ -797,6 +854,7 @@
         code_start: Number(account.code_start) || 0,
         token: token || '', at: new Date().toISOString()
       }));
+      rememberAccountCodeStart(account);
     } else {
       writeSession(AUTH_KEY, null);
     }
@@ -2970,7 +3028,6 @@
     else if (!brand) problem = '브랜드·유형을 입력해 주세요.';
     else if (!sales) problem = '월 평균 매출을 입력해 주세요.';
     else if (!deposit && !premium) problem = '점포 예치금이나 권리금 중 하나는 입력해 주세요.';
-    else if (!pMin) problem = '예상 월 수익을 입력해 주세요.';
     else if (existing && !existing.store_spec && !cardConfig().secret) {
       problem = '이 기기에는 비공개 상세 연동 키가 없어 보증금·평수·층수를 불러오지 못했습니다. 저장하면 기존 상세가 지워질 수 있으니, [알림 설정 → 물건카드 연동]에서 연동 키를 먼저 저장해 주세요.';
     }
@@ -3116,10 +3173,15 @@
         label: '월 평균 ' + wonLabel(sales),
         range: ''
       },
-      profit: {
+      profit: pMin > 0 ? {
         label: '월 약 ' + comma(pMin) + '만 원',
         avg_manwon: Math.round(pMin),
         note: '점주 제시 자료 기준'
+      } : {
+        /* 예상 월 수익을 비워 둔 매물 — 빈칸·0원 대신 유선 상담 안내로 공개 */
+        label: PROFIT_EMPTY_LABEL,
+        avg_manwon: 0,
+        note: PROFIT_EMPTY_NOTE
       },
       expenses: expenses,
       points: points,
@@ -3190,6 +3252,13 @@
     '세종': '세종', '세종시': '세종'
   };
 
+  /* 2026-12-27 — 예상수익(월 순수익)이 빈 매물의 공개 표시.
+     월평균매출은 필수(sales > 0)로 유지하고, 예상수익만 비운 CSV 행은 그대로 등록하되
+     손님 화면(app.js normalizeProfit)·정적 페이지(build_seo_pages.py)와 같은 문구로 안내합니다.
+     빈칸·0원·NaN 을 내보내지 않습니다. */
+  var PROFIT_EMPTY_LABEL = '유선 상담 안내';
+  var PROFIT_EMPTY_NOTE = '점주님 요청에 따라 유선 상담으로만 안내';
+
   /* 양식 열 순서 · 별칭 · 필수 여부
      예상수익은 평균치 한 열이다. 예전 양식의 최소·최대 두 열(template:false)이 오면 평균을 쓴다. */
   var CSV_COLS = [
@@ -3252,7 +3321,7 @@
     var lines = [TEMPLATE_COLS.map(function (c) { return csvField(c.label); }).join(',')];
     TEMPLATE_ROWS.forEach(function (r) { lines.push(r.map(csvField).join(',')); });
     saveText('ap-partner-listings-template.csv', '\ufeff' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8;');
-    toast('샘플 양식(CSV)을 내려받았습니다. 층수·평수는 나눠 적고, 예상수익·지출은 평균치 하나만 적으면 됩니다.');
+    toast('샘플 양식(CSV)을 내려받았습니다. 층수·평수는 나눠 적고, 예상수익·지출은 평균치 하나만 적으면 됩니다. 예상수익은 비워도 됩니다(월평균매출은 필수).');
   }
 
   function normHeader(s) {
@@ -3490,9 +3559,12 @@
     var sales = readAmount(get('sales'), '월평균매출', out) || 0;
     if (!(sales > 0)) out.errors.push('월평균매출을 0보다 크게 적어 주세요.');
 
-    /* 예상수익: 평균치 한 열. 예전 양식의 최소·최대 두 열이나 '1,100~1,400' 범위도 평균으로 받는다. */
+    /* 예상수익: 평균치 한 열. 예전 양식의 최소·최대 두 열이나 '1,100~1,400' 범위도 평균으로 받는다.
+       2026-12-27 — 예상수익 빈 칸 허용(월평균매출 sales > 0 은 그대로 필수).
+       비어 있으면 유선 상담 안내로 공개하고, 0이나 숫자가 아닌 값을 적은 행은 계속 오류로 막는다. */
     var profitRaw = get('profit');
     var pAvg = readAvgAmount(profitRaw, '예상수익', out);
+    var profitMissing = false;
     if (pAvg === null) {
       if (profitRaw) {
         pAvg = 0;  /* 숫자로 읽지 못한 오류는 이미 기록됨 */
@@ -3500,8 +3572,9 @@
         var pMin = readAmount(get('profit_min'), '예상수익최소', out);
         var pMax = readAmount(get('profit_max'), '예상수익최대', out);
         if (pMin === null && pMax === null) {
-          out.errors.push('예상수익을 적어 주세요. (만 원 단위)');
+          profitMissing = true;  /* 빈 칸 — 오류로 막지 않고 유선 상담 안내로 공개 */
           pAvg = 0;
+          out.notes.push('예상수익이 비어 있어 공개 화면에 "' + PROFIT_EMPTY_LABEL + '"로 표시됩니다.');
         } else {
           if (pMin === null) { pMin = pMax; out.notes.push('예상수익최소가 비어 있어 최대값으로 채웠습니다.'); }
           if (pMax === null) { pMax = pMin; out.notes.push('예상수익최대가 비어 있어 최소값으로 채웠습니다.'); }
@@ -3513,7 +3586,7 @@
         }
       }
     }
-    if (!(pAvg > 0)) out.errors.push('예상수익은 0보다 크게 적어 주세요.');
+    if (!profitMissing && !(pAvg > 0)) out.errors.push('예상수익은 0보다 크게 적어 주세요. (모르면 빈 칸으로 두세요)');
 
     /* 지출: 재료비는 매출 대비 %, 인건비·매장 고정비·기타잡비는 만 원 금액 (평균치 하나) */
     var matPct = readAvgPct(get('mat'), '재료비비율', out);
@@ -3557,7 +3630,7 @@
 
     out.view.cost = (deposit || premium) ? wonLabel(deposit + premium) : '-';
     out.view.sales = sales > 0 ? wonLabel(sales) : '-';
-    out.view.profit = pAvg > 0 ? comma(pAvg) : '-';
+    out.view.profit = pAvg > 0 ? comma(pAvg) : (profitMissing ? PROFIT_EMPTY_LABEL : '-');
     out.view.area = area || areaRaw;
 
     if (!out.errors.length) {
@@ -3589,10 +3662,14 @@
           label: '월 평균 ' + wonLabel(sales),
           range: ''
         },
-        profit: {
+        profit: pAvg > 0 ? {
           label: '월 약 ' + comma(pAvg) + '만 원',
           avg_manwon: Math.round(pAvg),
           note: '점주 제시 자료 기준'
+        } : {
+          label: PROFIT_EMPTY_LABEL,
+          avg_manwon: 0,
+          note: PROFIT_EMPTY_NOTE
         },
         expenses: expenses,
         points: [],
