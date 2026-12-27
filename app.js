@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122702';
+  var BRAND_PHOTO_VER = '2026122703';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -115,6 +115,9 @@
        공식·저작권 문제 없는 사진을 확보하지 못한 12개(목구멍·압구정화로구이·남도술상·불스바베큐·훈장만두·브레드에이치·
        더풋샵·레코드피자·GDR골프아카데미·디저트트롤리·나우점핑다이어트·누보)는 컬러 띠로 둡니다. */
     '서가앤쿡': 'seoga-and-cook',
+    /* 2026-12-27 — 조민수 팀원이 /admin 에서 공식 표기로 수정(보배반→보배반점, 료횬→료혼).
+       공식 키를 추가하고 기존 오타 키는 호환용으로 남겨 둡니다. */
+    '보배반점': 'bobaebanjum',
     '보배반': 'bobaebanjum',
     '샐러디': 'salady',
     '투다리': 'tudari',
@@ -132,6 +135,7 @@
     '대패미가': 'daepaemiga',
     '육회바른연어': 'yby',
     '노브랜드버거': 'nobrand-burger',
+    '료혼': 'ryohon',
     '료횬': 'ryohon',
     '제주옥탑': 'jejurooftop',
     '오봉집': 'obongjip',

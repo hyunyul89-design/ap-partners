@@ -4,6 +4,7 @@
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
    캐시 정책 (v1.1.234 — /admin CSV 예상수익 빈 칸 허용(월평균매출 필수 유지 · 빈 예상수익은 '유선 상담 안내'로 공개, 손님 화면 app.js normalizeProfit·정적 페이지 build_seo_pages.py 동일 문구) · code_start(6001) 보정(캐시 계정 code_start 0·세션 값·기억값·등록 매물 번호대 추론) · 미매칭 30개 브랜드(38곳) 중 27개 브랜드 사진 연결(자체 25장 + study-cafe 참고 이미지 2개) · 사진 버전 2026122701 · 자산 버전 2026122701, 2026-12-27)
+   캐시 정책 (v1.1.236 — 보배반점·료혼 공식 브랜드명 사진 키 추가(조민수 팀원 /admin 오타 수정: AP-6340·AP-6539 보배반→보배반점, AP-6611 료횬→료혼, 기존 오타 키는 호환용 유지) · 사진 버전 2026122703 · 자산 버전 2026122703, 2026-12-27)
    캐시 정책 (v1.1.235 — 미매칭 64개 브랜드(70곳) 브랜드 사진 반영: 공식 사진 확보 37개 브랜드(자체 파일 37장, 토즈스터디센터·토즈스터디카페는 같은 사진) · 골프존 스크린골프 2개 golfzon-park 공용 · 소규모 스터디카페 13개는 업종 참고 이미지 5장 풀(study-cafe·study-cafe-2~5)을 매물 코드 해시로 순환 · GS25 언론 보도 사진 · 미확보 12개는 컬러 띠 유지 · 사진 버전 2026122702 · 자산 버전 2026122702, 2026-12-27)
    캐시 정책 (v1.1.233 — 전화 클릭·카톡 클릭 추적 후속: 홈 index.html 카톡 버튼([data-copy-kakao])도 app.js copyKakao 가 보낼 때 track.js 클릭 리스너가 잡은 버튼 위치(place)·listing_code 를 그대로 실어 보내도록 보완(모바일 바 bottom_bar·모달 modal_footer·머리글 header) · 자산 버전 2026122602, 2026-12-26)
    캐시 정책 (v1.1.232 — 전화 버튼(tel:) 클릭 추적 보강: track.js 가 tel_click·sms_click·kakao_copy·request_open·request_submit 를 자체 카운터(trackVisit evt)로도 전송(유입 경로 src 는 세션 첫 페이지 값 유지, clickPlace 9종·정적 점포 페이지 listing_code·clip.naver.com→naver_clip·chatgpt.com→chatgptcom 보완) · /admin 방문자 통계에 '전화 클릭' 카드·'전화 클릭 페이지 TOP 5' 추가, 유입 라벨 네이버 클립·ChatGPT·유튜브 허브 · 자산 버전 2026122601, 2026-12-26)
@@ -131,7 +132,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.235';
+var SW_VERSION = 'v1.1.236';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
