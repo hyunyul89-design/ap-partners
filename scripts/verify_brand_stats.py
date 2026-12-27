@@ -73,7 +73,11 @@ def public_listings() -> list:
 def expected(items: list) -> dict:
     prems = [premium_of(L) for L in items]
     pos = [p for p in prems if p > 0]
-    profit_med = int(round(statistics.median([L["profit"]["avg_manwon"] for L in items])))
+    # 2026-12-28 — 생성기(known_profits)와 같은 기준: 예상 순수익 미입력(0원 · 유선 상담 안내)은
+    # 중앙값·회수 기간 계산에서 제외합니다.
+    known = [int((L.get("profit") or {}).get("avg_manwon") or 0) for L in items]
+    known = [p for p in known if p > 0]
+    profit_med = int(round(statistics.median(known))) if known else 0
     prem_med = int(round(statistics.median(prems))) if prems else 0
     months = math.ceil(prem_med / profit_med) if prem_med > 0 and profit_med > 0 else None
     if not pos:
@@ -183,6 +187,8 @@ def check_brand_page(path: Path, exp: dict, problems: list) -> None:
     m = BAD_ZERO_RE.search(html)
     if m:
         problems.append(f"{name}: '0만 원' 표기 발견 — {html[max(0, m.start()-40):m.end()+10]!r}")
+    if exp["profit_med"] == 0 and "유선 상담 안내" not in html:
+        problems.append(f"{name}: 예상 순수익 미확인 브랜드인데 '유선 상담 안내' 표기 없음")
 
 
 def check_compare_page(path: Path, exps: dict, slug_map: dict, problems: list) -> None:
