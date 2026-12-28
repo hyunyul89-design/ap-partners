@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-28",
- "version": "3.28-team-1319",
+ "updated_at": "2026-12-29",
+ "version": "3.29-team-1320",
  "notice": "공개 화면에는 권리금·매출·순수익·매장 규모 구분만 싣습니다. 점포 조건과 세부 내역은 내역서 요청 후 안내합니다.",
  "listings": [
   {
@@ -58077,6 +58077,46 @@
    "keywords": [],
    "visible": true,
    "premium_manwon": 26000,
+   "consultant_id": "aa3333",
+   "consultant_name": "조민수",
+   "consultant_phone": "010-4589-5685"
+  },
+  {
+   "id": "ap-6860",
+   "code": "AP-6860",
+   "status": "live",
+   "region": "경기",
+   "district": "부천시",
+   "area": "경기 부천시 상권",
+   "area_note": "카페 · 역세권 대로변 · 대규모 아파트 단지 배후 복합 생활 상권 · 점주 직접 운영 · 2026년 1~11월 매출 전년 동기간 대비 약 29.8% 상승(11개월 내내 전년 동월 대비 상승) · 고정 지출 약 9.3%(공간 유지비 비중 약 7.0%) · 2026년 대형 제빙기 교체 · 상세 조건 상담 안내",
+   "category": "카페",
+   "brand": "메가커피",
+   "brand_note": "저가 커피 프랜차이즈",
+   "initial_cost": {
+    "total_manwon": 38000,
+    "label": "3억 8,000만 원",
+    "items": [
+     {
+      "label": "권리금",
+      "value": "3억 8,000만 원"
+     }
+    ]
+   },
+   "monthly_sales": {
+    "avg_manwon": 6100,
+    "label": "월 평균 6,100만 원",
+    "range": ""
+   },
+   "profit": {
+    "label": "월 약 2,000만 원",
+    "avg_manwon": 2000,
+    "note": "점주 제시 자료 기준"
+   },
+   "points": [],
+   "check_note": "상세 매출·지출 원자료와 정확한 위치는 상담에서 안내합니다.",
+   "keywords": [],
+   "visible": true,
+   "premium_manwon": 38000,
    "consultant_id": "aa3333",
    "consultant_name": "조민수",
    "consultant_phone": "010-4589-5685"
