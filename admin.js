@@ -7014,7 +7014,12 @@
               '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
               (isMaster() ? '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' : '') +
             '</div>'
-          : '') +
+          : (isManagerUp()
+              /* 본인이 추가한 행은 아니지만 관리자는 기존 매장에 새 번호만 뒤에 이어 붙일 수 있습니다(기존 정보·번호 수정·삭제 불가). */
+              ? '<div class="oc-actions">' +
+                  '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
+                '</div>'
+              : '')) +
       '</div>' +
     '</article>';
   }
@@ -7163,10 +7168,21 @@
     var form = $('#ownerForm');
     if (!form) return;
     var c = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
-    if (c && !ownerCanEdit(c)) { toast('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
+    /* 최종관리자도, 본인이 추가한 행(added_by)도 아니면 '번호 추가'만 엽니다 — 기존 정보는 수정할 수 없고
+       전화번호 칸만 보여 주며, 저장할 때 기존 행에 새 번호 항목만 뒤에 이어 붙입니다(서버도 append-only 만 허용). */
+    var phoneOnly = !!(c && !ownerCanEdit(c));
+    if (phoneOnly && !isManagerUp()) { toast('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
     state.ownerEditId = c ? c.id : null;
     var title = $('#ownerFormTitle');
-    if (title) title.textContent = c ? '점주 연락처 수정 · ' + (c.store || '') : '점주 연락처 추가';
+    if (title) title.textContent = c
+      ? (phoneOnly ? '번호 추가 · ' : '점주 연락처 수정 · ') + (c.store || '')
+      : '점주 연락처 추가';
+    var labels = form.querySelectorAll('.oc-grid > label');
+    for (var li = 0; li < labels.length; li++) {
+      labels[li].hidden = phoneOnly ? !labels[li].querySelector('#ocPhone') : false;
+    }
+    var memo = form.querySelector('.oc-memo');
+    if (memo) memo.hidden = phoneOnly;
     var region = c ? String(c.region || '') : '';
     var parts = region.split(/\s+/).filter(Boolean);
     $('#ocSido').value = c ? (c.sido || parts[0] || '') : '서울';
@@ -7183,8 +7199,10 @@
     $('#ocMemo').value = c ? (c.note || '') : '';
     var phone = $('#ocPhone');
     phone.value = '';
+    var nextSeqLabel = ownerPhones(c).length;
+    ownerPhones(c).forEach(function (p) { var n = parseInt(p && p.seq, 10); if (isFinite(n) && n > nextSeqLabel) nextSeqLabel = n; });
     phone.placeholder = c
-      ? '새 번호를 넣으면 ' + (ownerPhones(c).length + 1) + '차로 쌓입니다'
+      ? '새 번호를 넣으면 ' + (nextSeqLabel + 1) + '차로 쌓입니다'
       : '010-0000-0000';
     var msg = $('#ownerFormMsg');
     if (msg) { msg.hidden = true; msg.textContent = ''; }
@@ -7204,10 +7222,34 @@
     var phoneRaw = val('#ocPhone');
     var id = state.ownerEditId;
     var existing = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
-    if (existing && !ownerCanEdit(existing)) { fail('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
+    var phoneOnly = !!(existing && !ownerCanEdit(existing));
+    if (phoneOnly && !isManagerUp()) { fail('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
     if (!store) { fail('매장명을 입력해 주세요.'); return; }
     if (phoneRaw && ownerDigits(phoneRaw).length < 8) { fail('전화번호를 확인해 주세요.'); return; }
     if (!existing && !phoneRaw) { fail('전화번호를 입력해 주세요. 첫 번호가 1차 이력이 됩니다.'); return; }
+
+    /* 남의 기존 행에는 새 번호만 뒤에 이어 붙입니다 — 기존 정보·기존 번호는 그대로 두고 phones 끝에 새 항목 하나만 더해 보냅니다.
+       서버가 기존 항목 앞부분이 원본과 같은지 확인한 뒤 새 항목에만 seq(기존 max+1)·added_by 를 붙여 저장합니다. */
+    if (phoneOnly) {
+      if (!phoneRaw) { fail('추가할 새 전화번호를 입력해 주세요.'); return; }
+      var newDigits = ownerDigits(phoneRaw);
+      var dupPhone = ownerPhones(existing).some(function (p) { return ownerDigits(p.tel) === newDigits; });
+      if (dupPhone) { fail('이미 등록된 번호입니다. 새 번호를 입력해 주세요.'); return; }
+      var beforeOnly = JSON.parse(JSON.stringify(state.owner.contacts));
+      var rawPhones = (existing.phones instanceof Array) ? existing.phones.slice() : [];
+      var maxSeq = rawPhones.length;
+      rawPhones.forEach(function (p) { var n = parseInt(p && p.seq, 10); if (isFinite(n) && n > maxSeq) maxSeq = n; });
+      var addPhone = { seq: maxSeq + 1, tel: ownerPhoneFmt(phoneRaw), date: ownerToday(), source: existing.source || '', note: '관리자 추가' };
+      var rowOnly = {};
+      Object.keys(existing).forEach(function (k) { rowOnly[k] = existing[k]; });
+      rowOnly.phones = rawPhones.concat([addPhone]);
+      var listOnly = state.owner.contacts.slice();
+      for (var oi = 0; oi < listOnly.length; oi++) { if (listOnly[oi].id === existing.id) { listOnly[oi] = rowOnly; break; } }
+      state.owner.contacts = listOnly;
+      ownerRender();
+      ownerPersist('번호를 추가했습니다.', beforeOnly);
+      return;
+    }
 
     var fields = {
       brand: val('#ocBrand'),

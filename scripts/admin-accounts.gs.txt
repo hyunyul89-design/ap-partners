@@ -29,7 +29,7 @@
  *    — 세션 토큰(token)을 보내면 아래가 역할을 확인합니다.
  *        GET  getLeads / getWaitlist / getWaitlistAll → 본인 담당 건만(관리자·컨설턴트)
  *        GET  getOwnerContacts                        → 컨설턴트 차단
- *        POST saveOwnerContacts                       → 컨설턴트 차단 · 관리자는 삭제·기존 행 수정 차단(신규 추가·본인 추가분 수정만)
+ *        POST saveOwnerContacts                       → 컨설턴트 차단 · 관리자는 삭제·기존 행 수정 차단(신규 추가·본인 추가분 수정·기존 행 새 번호 뒤에 추가만)
  *        GET  getSell                                 → 최종관리자(master) 전용
  *        POST saveLeads / deleteLead                  → 본인 담당 건만
  * ==========================================================================*/
@@ -697,7 +697,7 @@ function aasDoGet_(p, cb) {
 }
 
 /* 점주 연락처 DB 저장 — 컨설턴트 차단 · 관리자(manager)는 삭제·기존 행 덮어쓰기 차단
-   (조회·신규 행 추가는 허용, 본인이 추가한 행(added_by)만 수정 허용) */
+   (조회·신규 행 추가·기존 행에 새 번호 뒤에 추가(append-only)는 허용, 본인이 추가한 행(added_by)만 자유 수정 허용) */
 function aasOwnerPostGate_(body) {
   body = body || {};
   if (!body.token) return null;                 // 예전 연동 키 경로
@@ -711,7 +711,7 @@ function aasOwnerPostGate_(body) {
     return null;
   }
 
-  /* 관리자(manager) — 조회·신규 추가만. 기존 행은 지우거나 값·작성자를 바꿀 수 없고,
+  /* 관리자(manager) — 조회·신규 추가·기존 행 새 번호 뒤에 추가만. 기존 행은 지우거나 값·작성자를 바꿀 수 없고,
      본인이 추가한 행(added_by = 본인 아이디)만 수정할 수 있습니다. */
   var json = body.data || {};
   if (!(json.contacts instanceof Array)) return cardJson_({ ok: false, reason: 'bad_data' });
@@ -760,7 +760,11 @@ function aasOwnerPostGate_(body) {
       }
       if (aasOwnerRowSame_(prev, row)) continue;   // 그대로인 기존 행
       if (String(prev.added_by || '').toLowerCase() !== me) {
-        return cardJson_({ ok: false, reason: 'forbidden_update', id: rid });
+        /* 남의 기존 행은 새 전화번호를 뒤에 append 하는 것만 허용 — 기존 정보·기존 번호는 그대로여야 합니다. */
+        var ap = aasOwnerAppendOnly_(prev, row, me);
+        if (!ap.ok) return cardJson_({ ok: false, reason: 'forbidden_update', id: rid });
+        updates[rid] = ap.row;
+        continue;
       }
       var upd = {};
       for (var uk in row) if (Object.prototype.hasOwnProperty.call(row, uk)) upd[uk] = row[uk];
@@ -780,6 +784,59 @@ function aasOwnerPostGate_(body) {
       old && old.source_note != null ? old.source_note : json.source_note, merged);
   } finally { aasUnlock_(lock); }
 }
+
+/* 남의 기존 행에 새 전화번호만 뒤에 append 했는지 검사합니다.
+   · phones 를 뺀 나머지 필드는 서버 원본과 완전히 같아야 합니다(메타 필드 수정 차단).
+   · 기존 phones 앞부분(원본 길이 N)은 서버 원본과 완전히 같아야 합니다(수정·삭제·순서 변경 차단).
+   · 그 뒤에 붙은 항목은 010/050 등 전화번호(숫자 8자리 이상)가 있고, 기존 번호·앞 항목과 겹치지 않는 새 번호여야 합니다.
+   통과하면 서버 원본 메타 필드는 그대로 두고, 새 phone 항목에만 seq(기존 max+1부터 순차)·added_by(추가한 관리자)를 붙여 병합한 행을 돌려줍니다. */
+function aasOwnerAppendOnly_(prev, row, me) {
+  var baseA = {}, baseB = {};
+  for (var a in prev) if (Object.prototype.hasOwnProperty.call(prev, a) && a !== 'phones') baseA[a] = prev[a];
+  for (var b in row) if (Object.prototype.hasOwnProperty.call(row, b) && b !== 'phones') baseB[b] = row[b];
+  if (aasOwnerRowKey_(baseA) !== aasOwnerRowKey_(baseB)) return { ok: false };
+  var oldPhones = (prev.phones instanceof Array) ? prev.phones : [];
+  var newPhones = (row.phones instanceof Array) ? row.phones : [];
+  if (newPhones.length <= oldPhones.length) return { ok: false };
+  for (var i = 0; i < oldPhones.length; i++) {
+    if (aasOwnerRowKey_(oldPhones[i]) !== aasOwnerRowKey_(newPhones[i])) return { ok: false };
+  }
+  var seen = {};
+  var maxSeq = 0;
+  for (var j = 0; j < oldPhones.length; j++) {
+    var op = oldPhones[j] || {};
+    var od = aasOwnerTelDigits_(op.tel);
+    if (od) seen[od] = true;
+    var sq = parseInt(op.seq, 10);
+    if (isFinite(sq) && sq > maxSeq) maxSeq = sq;
+  }
+  if (oldPhones.length > maxSeq) maxSeq = oldPhones.length;
+  var nextSeq = maxSeq + 1;
+  var added = [];
+  for (var k = oldPhones.length; k < newPhones.length; k++) {
+    var np = newPhones[k];
+    if (!np || typeof np !== 'object' || (np instanceof Array)) return { ok: false };
+    var tel = (typeof np.tel === 'string') ? np.tel.trim() : '';
+    var dg = aasOwnerTelDigits_(tel);
+    if (dg.length < 8) return { ok: false };
+    if (seen[dg]) return { ok: false };          // 기존 번호·앞 항목과 중복된 번호는 새 번호가 아닙니다
+    seen[dg] = true;
+    var item = {};
+    for (var pk in np) {
+      if (Object.prototype.hasOwnProperty.call(np, pk) && pk !== 'seq' && pk !== 'added_by') item[pk] = np[pk];
+    }
+    item.tel = tel;
+    item.seq = nextSeq++;
+    item.added_by = me;                          // 서버가 추가한 관리자를 기록(클라이언트가 위조 불가)
+    added.push(item);
+  }
+  var merged = {};
+  for (var p in prev) if (Object.prototype.hasOwnProperty.call(prev, p)) merged[p] = prev[p];
+  merged.phones = oldPhones.concat(added);
+  merged.updated_at = new Date().toISOString();  // 서버가 수정 시각을 기록(행의 added_by 는 건드리지 않음)
+  return { ok: true, row: merged };
+}
+function aasOwnerTelDigits_(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
 
 /* 두 점주 연락처 행의 값이 같은지 비교합니다(키 순서와 무관). */
 function aasOwnerRowSame_(a, b) { return aasOwnerRowKey_(a) === aasOwnerRowKey_(b); }
