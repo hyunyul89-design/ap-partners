@@ -34,9 +34,9 @@
 <meta name="twitter:title" content="프랜차이즈 양도양수 창업 · 실사 매장 1316곳 비교 | 에이피파트너" />
 <meta name="twitter:description" content="메가커피·컴포즈커피·우지커피·교촌치킨·맘스터치 권리금·월 매출·예상 순수익 비교, 1:1 상담." />
 <meta name="twitter:image" content="https://apchangup.com/assets/og-cover.png?v=2026120656" />
-<link rel="stylesheet" href="styles.css?v=2026122801" />
-<link rel="stylesheet" href="assets/brand-colors.css?v=2026122801" />
-<script src="track.js?v=2026122801" defer></script>
+<link rel="stylesheet" href="styles.css?v=2026122802" />
+<link rel="stylesheet" href="assets/brand-colors.css?v=2026122802" />
+<script src="track.js?v=2026122802" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -131,13 +131,13 @@
         </form>
         <div class="hero-search-results" id="heroSearchResults" hidden role="region" aria-label="검색 결과 미리보기"></div>
       </div>
-      <div class="quick-chips" id="quickChips" role="group" aria-label="빠른 조건">
-        <button class="quick-chip" type="button" data-quick-budget="under1" aria-pressed="false">권리금 1억 이하</button>
-        <button class="quick-chip" type="button" data-quick-budget="1" aria-pressed="false">1억~2억</button>
-        <button class="quick-chip" type="button" data-quick-budget="2" aria-pressed="false">2억~3억</button>
-        <button class="quick-chip" type="button" data-quick-budget="over3" aria-pressed="false">3억 이상</button>
-        <button class="quick-chip" type="button" data-quick-profit="500" aria-pressed="false">월 순수익 500만↑</button>
-        <button class="quick-chip" type="button" data-quick-metro="1" aria-pressed="false">수도권</button>
+      <!-- 2026-12-28 — 첫 화면 조건 태그 칩: 소자본(권리금 1억↓) · 고수익(월 순수익 1,000만↑) · 빠른 회수(20개월↓).
+           건수는 검색·지역·업종·예산 필터와 함께 다시 계산되고, 고르면 같은 조건으로 목록이 걸립니다. -->
+      <div class="cond-chips" id="condChips" role="group" aria-label="조건 태그">
+        <button class="cond-chip" type="button" data-cond="" aria-pressed="true">전체<em class="cond-n"></em></button>
+        <button class="cond-chip" type="button" data-cond="low" aria-pressed="false">소자본 · 1억↓<em class="cond-n"></em></button>
+        <button class="cond-chip" type="button" data-cond="high" aria-pressed="false">고수익 · 월 1,000만↑<em class="cond-n"></em></button>
+        <button class="cond-chip" type="button" data-cond="fast" aria-pressed="false">빠른 회수 · 20개월↓<em class="cond-n"></em></button>
       </div>
       <div class="budget-finder-row">
         <button class="budget-finder-btn" id="budgetFinderBtn" type="button" aria-haspopup="dialog" aria-controls="budgetModal">
@@ -164,6 +164,13 @@
       </div>
       <!-- SEO:TRUST:END -->
       </div>
+    </div>
+  </section>
+
+  <!-- ============ TODAY PICK (오늘의 알짜 매물 1곳 · KST 날짜로 매일 바뀜) ============ -->
+  <section class="today-pick" id="todayPick" aria-label="TODAY PICK 오늘의 알짜 매물" hidden>
+    <div class="wrap">
+      <article class="tp-card" id="todayPickCard" role="button" tabindex="0"></article>
     </div>
   </section>
 
@@ -10492,6 +10499,6 @@
   <div class="wrap noscript">이 페이지는 스크립트를 사용합니다. 전화 상담은 <a href="tel:010-2885-5553">010-2885-5553</a>으로 연락 주세요.</div>
 </noscript>
 
-<script src="app.js?v=2026122801"></script>
+<script src="app.js?v=2026122802"></script>
 </body>
 </html>

@@ -4142,3 +4142,89 @@ body.budget-open { overflow: hidden; }
   .bf-facts > div { flex-direction: column; gap: 2px; }
   .bf-facts dt { flex: none; }
 }
+
+/* ==========================================================================
+   2026-12-28 — 첫 화면 조건 태그 칩(소자본 · 고수익 · 빠른 회수) + TODAY PICK 스포트라이트
+   · 조건 태그 칩: 히어로 검색창 아래 한 줄. 모바일은 가로 스와이프, 칩마다 현재 건수.
+   · TODAY PICK: 히어로 바로 아래 오늘의 알짜 매물 1곳(매일 KST 날짜로 바뀜). 클릭 시 상세 모달.
+   ========================================================================== */
+.cond-chips {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 10px; max-width: 760px;
+}
+.cond-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid #DCE2EA; background: #fff; color: #3E4C5F;
+  font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2;
+  padding: 8px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  transition: border-color .16s ease, color .16s ease, background .16s ease;
+}
+.cond-chip:hover { border-color: var(--navy); color: var(--navy); }
+.cond-chip .cond-n {
+  font-style: normal; font-size: 11px; font-weight: 600; color: #8A94A6;
+  font-variant-numeric: tabular-nums;
+}
+.cond-chip .cond-n:empty { display: none; }
+.cond-chip[aria-pressed="true"] {
+  background: var(--navy); border-color: var(--navy); color: #fff;
+}
+.cond-chip[aria-pressed="true"] .cond-n { color: rgba(255, 255, 255, .72); }
+
+.today-pick { padding: 0 0 16px; }
+.tp-card {
+  display: flex; align-items: center; gap: 16px;
+  max-width: 760px; margin: 0; padding: 12px 18px 12px 12px;
+  background: linear-gradient(120deg, #FFFDF7 0%, #FFF6E6 100%);
+  border: 1px solid #E0CBA0; border-radius: 14px;
+  box-shadow: 0 16px 34px -26px rgba(15, 30, 54, .45), 0 1px 2px rgba(15, 30, 54, .04);
+  cursor: pointer; text-align: left;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.tp-card:hover, .tp-card:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 20px 36px -24px rgba(15, 30, 54, .5), 0 1px 2px rgba(15, 30, 54, .04);
+}
+.tp-thumb {
+  flex: 0 0 auto; width: 140px; height: 88px; border-radius: 10px; overflow: hidden;
+  display: grid; place-items: center; background: var(--navy); color: #fff;
+  font-size: 13px; font-weight: 700;
+}
+.tp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.tp-body { flex: 1 1 auto; min-width: 0; }
+.tp-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 11.5px; color: #7A8494; }
+.tp-badge {
+  display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 5px;
+  background: var(--navy); color: var(--gold-soft);
+  font-size: 10.5px; font-weight: 800; letter-spacing: .07em; line-height: 1.2;
+}
+.tp-date { font-weight: 600; color: #8A6D3B; }
+.tp-code { font-weight: 700; color: #5B6577; font-variant-numeric: tabular-nums; }
+.tp-title { margin-top: 5px; font-size: 17px; font-weight: 800; color: var(--navy); letter-spacing: -.03em; line-height: 1.3; }
+.tp-sub { margin-top: 1px; font-size: 12.5px; color: #5B6577; }
+.tp-figs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 7px; font-size: 12.5px; color: #5B6577; }
+.tp-figs b { color: var(--navy); font-weight: 700; }
+.tp-rec {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  background: var(--navy); color: #fff; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.tp-go { flex: none; padding-left: 4px; font-size: 26px; font-weight: 700; line-height: 1; color: var(--gold-deep); }
+
+@media (max-width: 768px) {
+  .cond-chips {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    margin-right: -20px; padding-right: 20px; padding-bottom: 2px;
+  }
+  .cond-chips::-webkit-scrollbar { display: none; }
+  .cond-chip { scroll-snap-align: start; }
+  .today-pick { padding: 0 0 12px; }
+  .tp-card { max-width: none; gap: 10px; padding: 10px 12px 10px 10px; border-radius: 12px; }
+  .tp-thumb { width: 78px; height: 78px; border-radius: 9px; }
+  .tp-meta { gap: 3px 6px; font-size: 10.5px; }
+  .tp-badge { font-size: 10px; padding: 2px 6px; }
+  .tp-title { margin-top: 4px; font-size: 15.5px; }
+  .tp-sub { font-size: 11.5px; }
+  .tp-figs { margin-top: 6px; gap: 3px 8px; font-size: 11.5px; }
+  .tp-rec { font-size: 10.5px; padding: 2px 7px; }
+  .tp-go { font-size: 22px; }
+}

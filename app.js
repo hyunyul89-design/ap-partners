@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122703';
+  var BRAND_PHOTO_VER = '2026122802';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -178,6 +178,14 @@
   /* 스터디카페 업종 참고 이미지 풀 — 매물 코드(없으면 브랜드)를 해시해 골라, 한 장만 반복되지 않게 합니다.
      scripts/build_seo_pages.py 의 STUDY_CAFE_POOL·study_cafe_pool_slug 와 같은 규칙(같은 해시)입니다. */
   var STUDY_CAFE_POOL = ['study-cafe', 'study-cafe-2', 'study-cafe-3', 'study-cafe-4', 'study-cafe-5'];
+  /* 2026-12-28 — 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀.
+     같은 브랜드 매물이 줄지어 보여도 매물 코드 해시로 서로 다른 사진(매장·인테리어·메뉴)이 나오게 합니다.
+     scripts/build_seo_pages.py 의 BRAND_PHOTO_POOLS 와 같은 규칙(같은 해시)입니다. */
+  var BRAND_PHOTO_POOLS = {
+    'mega-coffee': ['mega-coffee', 'mega-coffee-2', 'mega-coffee-3', 'mega-coffee-4'],
+    'compose-coffee': ['compose-coffee', 'compose-coffee-2', 'compose-coffee-3', 'compose-coffee-4'],
+    'twosome': ['twosome', 'twosome-2', 'twosome-3', 'twosome-4']
+  };
   function photoPoolHash(s) {
     var h = 0;
     s = String(s == null ? '' : s);
@@ -187,6 +195,10 @@
   function brandPhotoSlug(brand, code) {
     var slug = BRAND_PHOTOS[brand];
     if (slug === 'study-cafe') return STUDY_CAFE_POOL[photoPoolHash(code || brand) % STUDY_CAFE_POOL.length];
+    if (BRAND_PHOTO_POOLS[slug]) {
+      var pool = BRAND_PHOTO_POOLS[slug];
+      return pool[photoPoolHash(code || brand) % pool.length];
+    }
     return slug;
   }
   function brandPhotoSrc(brand, code) {
@@ -940,7 +952,7 @@
 
   var state = {
     listings: [],
-    filters: { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 },
+    filters: { q: '', region: '', category: '', budget: '', cond: '', metro: false, profitMin: 0 },
     sort: '',
     limit: LIST_PAGE,
     chips: { region: '', budget: '' },
@@ -2561,6 +2573,7 @@
       }
       renderListings();
       renderReco();
+      renderTodayPick();
       renderRegionBoard();
       var bmSync = $('#budgetModal');
       if (bmSync && !bmSync.hidden) renderBudgetResult();
@@ -3062,12 +3075,53 @@
     ].join(' ').toLowerCase();
   }
 
-  /* 빠른 조건 칩(수도권 · 월 순수익)은 목록 필터와 함께 적용됩니다. */
-  function matchesQuickFilters(L) {
-    var f = state.filters;
-    if (f.metro && ['서울', '경기', '인천'].indexOf(L.region) === -1) return false;
-    if (f.profitMin && Number((L.profit && L.profit.avg_manwon) || 0) < Number(f.profitMin)) return false;
+  /* ---- 조건 태그 칩 (2026-12-28) -----------------------------------------
+     첫 화면의 소자본 · 고수익 · 빠른 회수 칩. 기존 검색(q)·지역·업종·예산 필터와 AND 로 묶입니다.
+     · 소자본   : 권리금(premium_manwon) > 0 이고 1억 원 이하
+     · 고수익   : 월 예상 순수익(profit.avg_manwon) 1,000만 원 이상 — 비어 있는 매물(avg 0, '유선 상담 안내') 제외
+     · 빠른 회수: 권리금 > 0, 월 순수익 > 0 이고 권리금 ÷ 월 순수익 <= 20개월 (비어 있는 수익 제외)
+     ---------------------------------------------------------------------- */
+  function listingPremium(L) {
+    var v = Number(L && L.premium_manwon);
+    if (isFinite(v) && v > 0) return v;
+    return Number(costPartsOf(L).premiumManwon) || 0;
+  }
+  function listingProfit(L) {
+    var v = Number(L && L.profit && L.profit.avg_manwon);
+    return (isFinite(v) && v > 0) ? v : 0;
+  }
+  function matchesCond(L, cond) {
+    if (cond == null) cond = state.filters.cond;
+    if (!cond) return true;
+    var prem = listingPremium(L), prof = listingProfit(L);
+    if (cond === 'low') return prem > 0 && prem <= 10000;
+    if (cond === 'high') return prof >= 1000;
+    if (cond === 'fast') return prem > 0 && prof > 0 && (prem / prof) <= 20;
     return true;
+  }
+  /* 조건 태그 칩 건수 — 검색·지역·업종·예산은 적용하고 조건 칩만 빼고 세어, 누르기 전에 결과 규모를 보여 줍니다. */
+  function condCounts() {
+    var f = state.filters;
+    var q = String(f.q || '').trim().toLowerCase();
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var res = { all: 0, low: 0, high: 0, fast: 0 };
+    state.listings.forEach(function (L) {
+      if (L.visible === false || L.status === 'closed') return;
+      if (f.region && L.region !== f.region) return;
+      if (f.category && L.category !== f.category) return;
+      if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return;
+      if (tokens.length) {
+        var blob = searchBlob(L);
+        for (var i = 0; i < tokens.length; i++) {
+          if (blob.indexOf(tokens[i]) === -1) return;
+        }
+      }
+      res.all++;
+      if (matchesCond(L, 'low')) res.low++;
+      if (matchesCond(L, 'high')) res.high++;
+      if (matchesCond(L, 'fast')) res.fast++;
+    });
+    return res;
   }
 
   function filteredListings() {
@@ -3081,7 +3135,7 @@
         if (f.region && L.region !== f.region) return false;
         if (f.category && L.category !== f.category) return false;
         if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return false;
-        if (!matchesQuickFilters(L)) return false;
+        if (!matchesCond(L)) return false;
         return codeOf(L) === codeQ;
       });
       if (codeHits.length) return codeHits;
@@ -3096,7 +3150,7 @@
       if (f.region && L.region !== f.region) return false;
       if (f.category && L.category !== f.category) return false;
       if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return false;
-      if (!matchesQuickFilters(L)) return false;
+      if (!matchesCond(L)) return false;
       if (tokens.length) {
         var blob = searchBlob(L);
         for (var i = 0; i < tokens.length; i++) {
@@ -3363,7 +3417,7 @@
           '매출 규모 · 인건비 비중 · 매장 규모를 보고 그 계획이 통할 점포부터 보여드립니다.';
       }
     }
-    syncQuickChips();
+    syncCondChips();
   }
 
   /* 목록 맨 위로 이동 — 상단 고정 헤더 높이만큼 띄워서 검색칸이 헤더에 가리지 않게 합니다. */
@@ -3562,7 +3616,7 @@
     if (category) category.addEventListener('change', function () { state.filters.category = category.value; state.limit = LIST_PAGE; renderListings(); });
     if (budget) budget.addEventListener('change', function () { state.filters.budget = budget.value; state.limit = LIST_PAGE; renderListings(); });
     function resetFilters() {
-      state.filters = { q: '', region: '', category: '', budget: '', metro: false, profitMin: 0 };
+      state.filters = { q: '', region: '', category: '', budget: '', cond: '', metro: false, profitMin: 0 };
       state.sort = '';
       state.limit = LIST_PAGE;
       if (sort) sort.value = '';
@@ -5604,14 +5658,17 @@
   var REGION_ORDER = ['서울', '경기', '인천', '대전', '충남', '충북', '대구', '강원', '경북', '경남', '전북', '광주', '부산', '세종', '울산', '전남', '제주'];
   var METRO_REGIONS = ['서울', '경기', '인천'];
 
-  function syncQuickChips() {
+  function syncCondChips() {
     var f = state.filters;
-    $all('#quickChips .quick-chip').forEach(function (chip) {
-      var on = false;
-      if (chip.hasAttribute('data-quick-budget')) on = f.budget === chip.getAttribute('data-quick-budget');
-      else if (chip.hasAttribute('data-quick-profit')) on = String(f.profitMin) === chip.getAttribute('data-quick-profit');
-      else if (chip.hasAttribute('data-quick-metro')) on = !!f.metro;
-      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var counts = (state.listings && state.listings.length) ? condCounts() : null;
+    $all('#condChips .cond-chip').forEach(function (chip) {
+      var val = chip.getAttribute('data-cond') || '';
+      chip.setAttribute('aria-pressed', (f.cond || '') === val ? 'true' : 'false');
+      var n = chip.querySelector('.cond-n');
+      if (n) {
+        if (counts) n.textContent = String((val === '' ? counts.all : (counts[val] || 0)));
+        else n.textContent = '';
+      }
     });
     var budget = $('#filterBudget');
     if (budget) budget.value = f.budget || '';
@@ -5656,7 +5713,7 @@
       if (f.region && L.region !== f.region) return;
       if (f.category && L.category !== f.category) return;
       if (f.budget && budgetBand(costPartsOf(L).premiumManwon) !== f.budget) return;
-      if (!matchesQuickFilters(L)) return;
+      if (!matchesCond(L)) return;
       if (tokens.length) {
         var blob = searchBlob(L);
         for (var i = 0; i < tokens.length; i++) {
@@ -5784,23 +5841,118 @@
     if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function initQuickChips() {
-    var wrap = $('#quickChips');
+  /* 2026-12-28 — 첫 화면 조건 태그 칩(전체 · 소자본 · 고수익 · 빠른 회수).
+     한 칩만 선택되고(전체로 돌아가기 포함), 기존 검색·지역·업종·예산 필터와 AND 로 묶입니다.
+     누르면 목록으로 이동하고 칩의 건수는 검색·지역·업종·예산만 반영해 다시 셉니다. */
+  function initCondChips() {
+    var wrap = $('#condChips');
     if (!wrap) return;
     wrap.addEventListener('click', function (e) {
-      var chip = e.target.closest('.quick-chip');
+      var chip = e.target.closest('.cond-chip');
       if (!chip) return;
+      var val = chip.getAttribute('data-cond') || '';
       var f = state.filters;
-      var b = chip.getAttribute('data-quick-budget');
-      var p = chip.getAttribute('data-quick-profit');
-      var m = chip.getAttribute('data-quick-metro');
-      if (b !== null) f.budget = (f.budget === b) ? '' : b;
-      else if (p !== null) f.profitMin = (Number(f.profitMin) === Number(p)) ? 0 : Number(p);
-      else if (m !== null) { f.metro = !f.metro; if (f.metro) f.region = ''; }
+      f.cond = (f.cond === val) ? '' : val;
       state.limit = LIST_PAGE;
       renderListings();
-      var target = $('#listings');
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToListings();
+    });
+  }
+
+  /* ---------------- TODAY PICK (오늘의 알짜 매물 1곳) ----------------
+     2026-12-28 — 첫 화면(히어로 바로 아래) 스포트라이트 카드 1곳.
+     · 조건: status "live" · 공개, 수익 숫자 있음(빈 칸 금지), 권리금 > 0, 회수 20개월 이하,
+             상세 카드가 충분한 매물(포인트 8개 이상 · 점검 문구에 수치 차이 없음)
+     · 현율님 직접 관리(AP-001~2999)를 우선하고, 없을 때만 팀원 등록 매물로 넘어갑니다.
+     · KST 날짜(일)로 정해진 순번을 골라 매일 1곳씩 결정적으로 바뀝니다(회수 빠른 순).
+     · 카드에는 공개 가능한 값(브랜드·지역·업종·권리금·월 순수익·회수 기간)만 넣습니다. */
+  function todayPickDayIndex(nowMs) {
+    var t = (typeof nowMs === 'number' ? nowMs : Date.now()) + RECO_KST_OFFSET;
+    return Math.floor(t / 86400000);
+  }
+  function todayPickPool() {
+    var own = [], other = [];
+    (state.listings || []).forEach(function (L) {
+      if (!L || L.visible === false || L.status !== 'live') return;
+      var prem = listingPremium(L), prof = listingProfit(L);
+      if (!(prem > 0) || !(prof >= 1000)) return;                 /* 수익 숫자 없는 매물 제외 */
+      var months = prem / prof;
+      if (!(months <= 20)) return;
+      if ((L.points || []).length < 8) return;
+      if (/차이가/.test(String(L.check_note || ''))) return;
+      var n = recoNum(codeOf(L));
+      (n >= 1 && n <= 2999 ? own : other).push({ L: L, months: months });
+    });
+    var pool = own.length ? own : other;
+    pool.sort(function (a, b) {
+      if (a.months !== b.months) return a.months - b.months;
+      return codeOf(a.L) < codeOf(b.L) ? -1 : 1;
+    });
+    return pool.map(function (x) { return x.L; });
+  }
+  function todayPickListing(nowMs) {
+    var pool = todayPickPool();
+    if (!pool.length) return null;
+    var idx = todayPickDayIndex(nowMs) % pool.length;
+    return pool[idx];
+  }
+  function todayPickHTML(L, nowMs) {
+    var photo = brandPhotoSrc(L.brand, codeOf(L));
+    var c = costPartsOf(L);
+    var prof = listingProfit(L);
+    var months = Math.round((listingPremium(L) / prof) * 10) / 10;
+    var d = new Date((typeof nowMs === 'number' ? nowMs : Date.now()) + RECO_KST_OFFSET);
+    var dateTxt = (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + ' (' + '일월화수목금토'.charAt(d.getUTCDay()) + ')';
+    var profitTxt = String((L.profit && L.profit.label) || '').replace(/^월\s*(약\s*)?/, '$1') || ('약 ' + comma(prof) + '만 원');
+    return '<div class="tp-thumb' + (photo ? ' is-photo' : '') + '">' +
+        (photo
+          ? '<img src="' + esc(photo) + '" alt="' + esc(L.brand) + ' 브랜드 참고 이미지" width="1000" height="625" loading="lazy" decoding="async" />'
+          : '<span>' + esc(L.brand) + '</span>') +
+      '</div>' +
+      '<div class="tp-body">' +
+        '<div class="tp-meta"><span class="tp-badge">TODAY PICK</span><span class="tp-date">' + esc(dateTxt) + '</span><span class="tp-code">No. ' + esc(codeOf(L)) + '</span></div>' +
+        '<h3 class="tp-title">' + esc(L.brand) + '</h3>' +
+        '<p class="tp-sub">' + esc(L.area || '') + (L.category ? ' · ' + esc(L.category) : '') + '</p>' +
+        '<div class="tp-figs">' +
+          '<span class="tp-rec">회수 약 ' + esc(String(months)) + '개월</span>' +
+          '<span>권리금 <b>' + esc(c.premiumLabel) + '</b></span>' +
+          '<span>월 순수익 <b>' + esc(profitTxt) + '</b></span>' +
+        '</div>' +
+      '</div>' +
+      '<span class="tp-go" aria-hidden="true">›</span>';
+  }
+  function renderTodayPick() {
+    var sec = $('#todayPick');
+    var card = $('#todayPickCard');
+    if (!sec || !card) return;
+    var L = todayPickListing();
+    if (!L) {
+      sec.hidden = true;
+      card.innerHTML = '';
+      card.removeAttribute('data-id');
+      return;
+    }
+    card.innerHTML = todayPickHTML(L);
+    card.setAttribute('data-id', L.id);
+    card.setAttribute('aria-label', 'TODAY PICK ' + storeLabel(L) + ' 상세 보기');
+    sec.hidden = false;
+  }
+  function initTodayPick() {
+    var sec = $('#todayPick');
+    if (!sec) return;
+    function openFromCard(e) {
+      var card = e.target.closest('.tp-card');
+      if (!card) return;
+      var id = card.getAttribute('data-id');
+      var L = state.listings.filter(function (x) { return x.id === id; })[0];
+      if (L) openModal(L, 'detail');
+    }
+    sec.addEventListener('click', openFromCard);
+    sec.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (!e.target.closest('.tp-card')) return;
+      e.preventDefault();
+      openFromCard(e);
     });
   }
 
@@ -6212,8 +6364,9 @@
     initListingChips();
     initListMore();
     initReco();
+    initTodayPick();
     initConsultFloat();
-    initQuickChips();
+    initCondChips();
     initRegionBoard();
     initCollapsibles();
     initApplyForm();
@@ -6237,6 +6390,7 @@
       }
       renderListings();
       renderReco();
+      renderTodayPick();
       renderRegionBoard();
       /* 예산 맞춤 모달이 목록보다 먼저 열렸으면 도착한 매물로 다시 계산합니다. */
       var bm = $('#budgetModal');

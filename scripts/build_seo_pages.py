@@ -92,7 +92,8 @@ PAGE_UPDATED = "2026-12-28"
 # 2026121110 — 거래완료 매물 안내(AP-001·AP-005)·대체 매물 추천·우지커피 브랜드 안내 페이지 · 캐시 갱신
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
-ASSET_VERSION = "2026122801"  # 2026-12-28 — 조민수 팀원 공개 매물 859곳(AP-6001~6859) 동기화·정적 페이지 확장(얇은/중복 매물 noindex,follow · 사이트맵 제외), 캐시 갱신
+# 2026122802 — 첫 화면 조건 태그 칩·TODAY PICK(홈 index.html) · 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀 · 캐시 갱신
+ASSET_VERSION = "2026122802"  # 2026-12-28 — 조건 태그 칩·TODAY PICK · 3대 브랜드 사진 순환 풀(사진 버전 2026122802), 캐시 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1707,7 +1708,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122703"
+BRAND_PHOTO_VER = "2026122802"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1742,6 +1743,9 @@ PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이
 PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_PRESS = "언론 보도 매장 사진 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_MENU = "브랜드 본사 공식 제품 이미지 · 해당 점포 사진이 아닙니다"
+# 2026-12-28 — 매장 사진과 공식 메뉴·제품 사진을 함께 순환하는 주력 3개 브랜드(혼합 캡션)
+PHOTO_CAPTION_MIXED = "브랜드 본사 공식 매장·제품 이미지 · 해당 점포 사진이 아닙니다"
+MIXED_PHOTO_BRANDS = {"메가커피", "컴포즈커피", "투썸플레이스"}
 # 사진 파일만 기존 파일(study-cafe.jpg)을 같이 쓰는 브랜드 — 페이지 슬러그는 따로 씁니다.
 BRAND_PHOTO_ALIASES = {
     "팔로우에듀": "study-cafe",
@@ -1781,6 +1785,8 @@ def photo_caption(brand: str) -> str:
         return PHOTO_CAPTION_PRESS
     if brand in MENU_PHOTO_BRANDS:
         return PHOTO_CAPTION_MENU
+    if brand in MIXED_PHOTO_BRANDS:
+        return PHOTO_CAPTION_MIXED
     if brand in REFERENCE_ONLY_BRANDS:
         return PHOTO_CAPTION_REF
     return PHOTO_CAPTION_HQ
@@ -1789,6 +1795,13 @@ def photo_caption(brand: str) -> str:
 # 소규모 스터디카페 업종 참고 이미지 풀 — study-cafe.jpg 포함 5장을 매물 코드(없으면 브랜드) 해시로 돌려 씁니다.
 # app.js 의 STUDY_CAFE_POOL·photoPoolHash·brandPhotoSlug 와 같은 규칙(같은 해시)이어야 합니다.
 STUDY_CAFE_POOL = ["study-cafe", "study-cafe-2", "study-cafe-3", "study-cafe-4", "study-cafe-5"]
+# 2026-12-28 — 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀.
+# app.js 의 BRAND_PHOTO_POOLS·photoPoolHash·brandPhotoSlug 와 같은 규칙(같은 해시)이어야 합니다.
+BRAND_PHOTO_POOLS = {
+    "mega-coffee": ["mega-coffee", "mega-coffee-2", "mega-coffee-3", "mega-coffee-4"],
+    "compose-coffee": ["compose-coffee", "compose-coffee-2", "compose-coffee-3", "compose-coffee-4"],
+    "twosome": ["twosome", "twosome-2", "twosome-3", "twosome-4"],
+}
 
 
 def photo_pool_hash(key: str) -> int:
@@ -1802,11 +1815,19 @@ def study_cafe_pool_slug(key: str) -> str:
     return STUDY_CAFE_POOL[photo_pool_hash(key) % len(STUDY_CAFE_POOL)]
 
 
+def brand_pool_slug(slug: str, key: str) -> str:
+    pool = BRAND_PHOTO_POOLS[slug]
+    return pool[photo_pool_hash(key) % len(pool)]
+
+
 def brand_photo_slug(brand: str, key: str | None = None) -> str:
-    """브랜드 사진 파일 슬러그 — 소규모 스터디카페는 업종 참고 이미지 5장 풀에서 골라 씁니다."""
+    """브랜드 사진 파일 슬러그 — 소규모 스터디카페는 업종 참고 이미지 5장 풀에서,
+    주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스)는 자체 사진 4장 풀에서 골라 씁니다."""
     slug = BRAND_PHOTO_ALIASES.get(brand, slug_for(brand))
     if slug == "study-cafe":
         return study_cafe_pool_slug(key or brand)
+    if slug in BRAND_PHOTO_POOLS:
+        return brand_pool_slug(slug, key or brand)
     return slug
 
 
