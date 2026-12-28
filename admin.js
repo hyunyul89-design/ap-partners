@@ -2787,8 +2787,27 @@
       if (extrasText) note = note ? (note + ' · ' + extrasText) : extrasText;
       $('#fNote').value = note;
       var items = (L.initial_cost && L.initial_cost.items) || [];
-      var dep = items[0] ? amountRange(items[0].value) : null;
-      var prem = items[1] ? amountRange(items[1].value) : null;
+      /* 2026-12-28 수정 — 배열 순서가 아니라 라벨로 채웁니다(onSaveStore 의 기존 상세 복원부와 같은 기준).
+         예치금/보증금 → 예치금 칸, 권리금/시설 → 권리금 칸. '권리금·시설' 하나만 남은 매물
+         (AP-6860 등)을 열면 예치금 칸에 권리금이 들어가 저장 시 데이터가 오염되던 버그.
+         라벨을 하나도 알아보지 못한 예전 형식만 기존 배열 순서로 폴백합니다. */
+      var depItem = null, premItem = null, labeled = false;
+      items.forEach(function (it) {
+        var lb = String((it && it.label) || '');
+        if (lb.indexOf('예치금') >= 0 || lb.indexOf('보증금') >= 0) {
+          if (!depItem) depItem = it;
+          labeled = true;
+        } else if (lb.indexOf('권리금') >= 0 || lb.indexOf('시설') >= 0) {
+          if (!premItem) premItem = it;
+          labeled = true;
+        }
+      });
+      if (!labeled) {
+        depItem = items[0] || null;
+        premItem = items[1] || null;
+      }
+      var dep = depItem ? amountRange(depItem.value) : null;
+      var prem = premItem ? amountRange(premItem.value) : null;
       $('#fDeposit').value = dep ? Math.round(dep[0]) : '';
       $('#fPremium').value = prem ? Math.round(prem[1] || prem[0]) : '';
       $('#fSales').value = (L.monthly_sales && L.monthly_sales.avg_manwon) || '';
