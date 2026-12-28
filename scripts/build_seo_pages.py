@@ -93,7 +93,8 @@ PAGE_UPDATED = "2026-12-28"
 # 2026121602 — 홈 PC 1024·1440px 가로 넘침 수정(CSS) · AP-338~341 등록 · 캐시 갱신
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
 # 2026122802 — 첫 화면 조건 태그 칩·TODAY PICK(홈 index.html) · 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀 · 캐시 갱신
-ASSET_VERSION = "2026122802"  # 2026-12-28 — 조건 태그 칩·TODAY PICK · 3대 브랜드 사진 순환 풀(사진 버전 2026122802), 캐시 갱신
+# 2026122803 — 주력 3개 브랜드 순환 풀 중 메뉴 단독 사진 3장을 간판·로고가 보이는 매장 사진으로 교체(4장 모두 매장 사진 → 혼합 캡션 제거) · 캐시 갱신
+ASSET_VERSION = "2026122803"  # 2026-12-28 — 메뉴 사진 3장→매장 사진 교체(사진 버전 2026122803), 캐시 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -1708,7 +1709,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122802"
+BRAND_PHOTO_VER = "2026122803"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1743,9 +1744,8 @@ PHOTO_CAPTION_OWN = "에이피파트너 현장 촬영 · 해당 점포 사진이
 PHOTO_CAPTION_REF = "업종 참고 이미지 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_PRESS = "언론 보도 매장 사진 · 해당 점포 사진이 아닙니다"
 PHOTO_CAPTION_MENU = "브랜드 본사 공식 제품 이미지 · 해당 점포 사진이 아닙니다"
-# 2026-12-28 — 매장 사진과 공식 메뉴·제품 사진을 함께 순환하는 주력 3개 브랜드(혼합 캡션)
-PHOTO_CAPTION_MIXED = "브랜드 본사 공식 매장·제품 이미지 · 해당 점포 사진이 아닙니다"
-MIXED_PHOTO_BRANDS = {"메가커피", "컴포즈커피", "투썸플레이스"}
+# 2026-12-28 — 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스)는 12/28 메뉴 사진 3장을 매장 사진으로 교체해
+# 4장 모두 매장 사진만 순환합니다 → 혼합 캡션을 쓰지 않고 기본 캡션(PHOTO_CAPTION_HQ)을 그대로 씁니다.
 # 사진 파일만 기존 파일(study-cafe.jpg)을 같이 쓰는 브랜드 — 페이지 슬러그는 따로 씁니다.
 BRAND_PHOTO_ALIASES = {
     "팔로우에듀": "study-cafe",
@@ -1785,8 +1785,6 @@ def photo_caption(brand: str) -> str:
         return PHOTO_CAPTION_PRESS
     if brand in MENU_PHOTO_BRANDS:
         return PHOTO_CAPTION_MENU
-    if brand in MIXED_PHOTO_BRANDS:
-        return PHOTO_CAPTION_MIXED
     if brand in REFERENCE_ONLY_BRANDS:
         return PHOTO_CAPTION_REF
     return PHOTO_CAPTION_HQ

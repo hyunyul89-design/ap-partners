@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122802';
+  var BRAND_PHOTO_VER = '2026122803';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -179,7 +179,8 @@
      scripts/build_seo_pages.py 의 STUDY_CAFE_POOL·study_cafe_pool_slug 와 같은 규칙(같은 해시)입니다. */
   var STUDY_CAFE_POOL = ['study-cafe', 'study-cafe-2', 'study-cafe-3', 'study-cafe-4', 'study-cafe-5'];
   /* 2026-12-28 — 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀.
-     같은 브랜드 매물이 줄지어 보여도 매물 코드 해시로 서로 다른 사진(매장·인테리어·메뉴)이 나오게 합니다.
+     같은 브랜드 매물이 줄지어 보여도 매물 코드 해시로 서로 다른 사진(매장 외관·인테리어·카운터)이 나오게 합니다.
+     12/28 — 메뉴 단독 사진 3장(mega-coffee-4·twosome-3·twosome-4)을 간판·로고가 보이는 매장 사진으로 교체해 4장 모두 매장 사진입니다.
      scripts/build_seo_pages.py 의 BRAND_PHOTO_POOLS 와 같은 규칙(같은 해시)입니다. */
   var BRAND_PHOTO_POOLS = {
     'mega-coffee': ['mega-coffee', 'mega-coffee-2', 'mega-coffee-3', 'mega-coffee-4'],
