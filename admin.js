@@ -1022,7 +1022,7 @@
       updateCatalogNote();
       retryPendingSync();
       renderLeads();
-      if (isManagerUp()) sellLoad();
+      if (isMaster()) sellLoad();
       wlLoad(false);
       if (state.deepCode) focusStoreByCode(state.deepCode);
       /* 비공개 지점명·원가는 최종관리자 화면에서만 받습니다(직급이 낮아 권한 안내가 뜨지 않게). */
@@ -2461,7 +2461,8 @@
     { tab: '#tabBlog', panel: '#panelBlog', roles: ['master'] },
     { tab: '#tabLeads', panel: '#panelLeads' },
     { tab: '#tabWaitlist', panel: '#panelWaitlist' },
-    { tab: '#tabSell', panel: '#panelSell', roles: ['master', 'manager'] },
+    /* 양도 의뢰는 최종관리자 전용(서버 getSell 도 master 만 허용) */
+    { tab: '#tabSell', panel: '#panelSell', roles: ['master'] },
     { tab: '#tabAccounts', panel: '#panelAccounts', roles: ['master'] },
     /* 알림 설정(물건카드 연동 키·텔레그램)은 최종관리자 전용 — manager·컨설턴트는 세션 토큰으로 카드를 불러옵니다. */
     { tab: '#tabNotify', panel: '#panelNotify', roles: ['master'] },
@@ -2546,6 +2547,11 @@
     /* 점주 DB 전체 내려받기(CSV)는 최종관리자만 */
     var ocsv = $('#btnOwnerCsv');
     if (ocsv) ocsv.hidden = !isMaster();
+    /* 양도 의뢰는 최종관리자 전용 — 일반 관리자에게는 상단 양도 의뢰 통계 카드도 감춥니다. */
+    var sellStat = $('#statSell');
+    if (sellStat && sellStat.parentElement) sellStat.parentElement.hidden = !isMaster();
+    /* 예전에 이 기기(일반 관리자 계정)에 받아 둔 양도 의뢰 사본이 남지 않게 지웁니다. */
+    if (!isMaster()) removeStore(SELL_CACHE_KEY);
     /* 매장 DB 담당자 칩 — 최종관리자는 전체/담당자별, 그 외는 내 매물/전체 매물 전환 */
     var chips = $('#storeOwnerChips');
     if (chips) chips.hidden = false;
@@ -5578,7 +5584,7 @@
       status.textContent = hasSecret ? '저장됨' : '미설정';
       status.className = 'status-badge ' + (hasSecret ? 'live' : 'sample');
     }
-    if (!cfg.secret && !cardSecretPrompted) {
+    if (!cfg.secret && !cardSecretPrompted && isMaster()) {
       cardSecretPrompted = true;
       if (typeof toast === 'function') toast('물건카드 연동 키가 없습니다. 알림 설정의 [물건카드 연동]에 키를 입력하고 저장해 주세요.');
     }
@@ -6957,8 +6963,17 @@
     return store;
   }
 
+  /* 이 행을 지금 로그인한 사람이 수정할 수 있는지 — 최종관리자, 또는 본인이 추가한 행(서버가 added_by 를 기록). */
+  function ownerCanEdit(c) {
+    if (isMaster()) return true;
+    if (!c || !c.added_by) return false;
+    var me = currentAccount();
+    return !!me && String(c.added_by).toLowerCase() === String(me.id).toLowerCase();
+  }
+
   function ownerCardHtml(c) {
     var phones = ownerPhones(c);
+    var canEdit = ownerCanEdit(c);
     var primary = ownerPrimary(c);
     var hist = phones.map(function (p, i) {
       var label = (p.seq || (i + 1)) + '차';
@@ -6993,11 +7008,13 @@
           ? '<a class="oc-call" href="tel:' + esc(ownerDigits(primary)) + '">📞 ' + esc(ownerPhoneFmt(primary)) + '</a>'
           : '<span class="oc-note">번호 없음</span>') +
         (hist ? '<div class="oc-history">' + hist + '</div>' : '') +
-        '<div class="oc-actions">' +
-          '<button type="button" data-oc="edit" data-id="' + esc(c.id) + '">수정</button>' +
-          '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
-          (isMaster() ? '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' : '') +
-        '</div>' +
+        (canEdit
+          ? '<div class="oc-actions">' +
+              '<button type="button" data-oc="edit" data-id="' + esc(c.id) + '">수정</button>' +
+              '<button type="button" data-oc="phone" data-id="' + esc(c.id) + '">번호 추가</button>' +
+              (isMaster() ? '<button type="button" class="danger" data-oc="del" data-id="' + esc(c.id) + '">삭제</button>' : '') +
+            '</div>'
+          : '') +
       '</div>' +
     '</article>';
   }
@@ -7121,6 +7138,8 @@
       if (before) { state.owner.contacts = before; ownerRender(); }
       var why = (r && r.reason) || 'error';
       var text = why === 'forbidden_delete' ? '관리자는 점주 연락처를 삭제할 수 없습니다. 다른 곳에서 바뀐 연락처가 있어 저장이 막혔습니다. [Drive에서 새로고침] 후 다시 추가해 주세요.'
+        : why === 'forbidden_update' ? '기존 연락처 수정은 최종관리자만 할 수 있습니다. 다른 곳에서 바뀐 연락처가 있어 저장이 막혔을 수 있으니 [Drive에서 새로고침] 후 다시 시도해 주세요.'
+        : why === 'duplicate_id' ? '같은 번호의 연락처가 이미 있습니다. [Drive에서 새로고침] 후 다시 추가해 주세요.'
         : why === 'forbidden_role' ? '점주 연락처 DB는 최종관리자·관리자만 저장할 수 있습니다.'
         : why === 'unauthorized' ? '연동 키가 Apps Script와 다릅니다. [알림 설정 → 물건카드 연동]에서 키를 확인해 주세요.'
         : why === 'network' ? '저장 응답을 받지 못했습니다. [Drive에서 새로고침]으로 실제 저장 여부를 먼저 확인해 주세요.'
@@ -7144,6 +7163,7 @@
     var form = $('#ownerForm');
     if (!form) return;
     var c = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
+    if (c && !ownerCanEdit(c)) { toast('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
     state.ownerEditId = c ? c.id : null;
     var title = $('#ownerFormTitle');
     if (title) title.textContent = c ? '점주 연락처 수정 · ' + (c.store || '') : '점주 연락처 추가';
@@ -7184,6 +7204,7 @@
     var phoneRaw = val('#ocPhone');
     var id = state.ownerEditId;
     var existing = id ? ownerList().filter(function (x) { return x.id === id; })[0] : null;
+    if (existing && !ownerCanEdit(existing)) { fail('기존 연락처 수정은 최종관리자만 할 수 있습니다.'); return; }
     if (!store) { fail('매장명을 입력해 주세요.'); return; }
     if (phoneRaw && ownerDigits(phoneRaw).length < 8) { fail('전화번호를 확인해 주세요.'); return; }
     if (!existing && !phoneRaw) { fail('전화번호를 입력해 주세요. 첫 번호가 1차 이력이 됩니다.'); return; }

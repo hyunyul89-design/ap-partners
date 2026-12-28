@@ -29,7 +29,8 @@
  *    — 세션 토큰(token)을 보내면 아래가 역할을 확인합니다.
  *        GET  getLeads / getWaitlist / getWaitlistAll → 본인 담당 건만(관리자·컨설턴트)
  *        GET  getOwnerContacts                        → 컨설턴트 차단
- *        POST saveOwnerContacts                       → 컨설턴트 차단 · 관리자 삭제 차단
+ *        POST saveOwnerContacts                       → 컨설턴트 차단 · 관리자는 삭제·기존 행 수정 차단(신규 추가·본인 추가분 수정만)
+ *        GET  getSell                                 → 최종관리자(master) 전용
  *        POST saveLeads / deleteLead                  → 본인 담당 건만
  * ==========================================================================*/
 
@@ -682,8 +683,8 @@ function aasDoGet_(p, cb) {
   }
 
   if (action === 'getSell') {
-    /* 양도 의뢰는 최종관리자·관리자만 — 컨설턴트는 차단합니다. */
-    if (role === 'consultant') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
+    /* 양도 의뢰는 최종관리자 전용 — 관리자·컨설턴트는 차단합니다. */
+    if (role !== 'master') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
     return cardOut_(apwGetSellResponse_(), cb);
   }
 
@@ -695,7 +696,8 @@ function aasDoGet_(p, cb) {
   return null;
 }
 
-/* 점주 연락처 DB 저장 — 컨설턴트 차단 · 관리자(manager)는 삭제 차단 */
+/* 점주 연락처 DB 저장 — 컨설턴트 차단 · 관리자(manager)는 삭제·기존 행 덮어쓰기 차단
+   (조회·신규 행 추가는 허용, 본인이 추가한 행(added_by)만 수정 허용) */
 function aasOwnerPostGate_(body) {
   body = body || {};
   if (!body.token) return null;                 // 예전 연동 키 경로
@@ -709,24 +711,97 @@ function aasOwnerPostGate_(body) {
     return null;
   }
 
+  /* 관리자(manager) — 조회·신규 추가만. 기존 행은 지우거나 값·작성자를 바꿀 수 없고,
+     본인이 추가한 행(added_by = 본인 아이디)만 수정할 수 있습니다. */
   var json = body.data || {};
-  var incoming = (json.contacts instanceof Array) ? json.contacts : [];
-  var have = {};
-  for (var i = 0; i < incoming.length; i++) {
-    if (incoming[i] && incoming[i].id) have[String(incoming[i].id)] = true;
+  if (!(json.contacts instanceof Array)) return cardJson_({ ok: false, reason: 'bad_data' });
+  var incoming = json.contacts;
+  var me = String(acc.id || '').toLowerCase();
+  var lock = aasLock_();
+  try {
+    var file = aasFileOrNull_('ap-owner-contacts.json');
+    var old = null;
+    if (file) {
+      try { old = JSON.parse(file.getBlob().getDataAsString('UTF-8')); }
+      catch (err) { return cardJson_({ ok: false, reason: 'bad_json' }); }
+    }
+    var list = (old && old.contacts instanceof Array) ? old.contacts : [];
+    var oldById = {};
+    for (var i = 0; i < list.length; i++) {
+      var oid = list[i] && list[i].id;
+      if (oid) oldById[String(oid)] = list[i];
+    }
+    var have = {};
+    for (var j = 0; j < incoming.length; j++) {
+      var inc = incoming[j];
+      if (!inc || !inc.id) return cardJson_({ ok: false, reason: 'bad_data' });
+      var key = String(inc.id);
+      if (have[key]) return cardJson_({ ok: false, reason: 'duplicate_id', id: key });
+      have[key] = true;
+    }
+    /* 기존 행 삭제 차단(기존 동작 유지) */
+    for (var k = 0; k < list.length; k++) {
+      var lid = list[k] && list[k].id;
+      if (lid && !have[String(lid)]) return cardJson_({ ok: false, reason: 'forbidden_delete', id: String(lid) });
+    }
+    /* 기존 행 값 변경 차단 — 본인이 추가한 행만 허용, 바뀐 게 없으면 서버 원본을 그대로 보존합니다. */
+    var updates = {};
+    var fresh = [];
+    for (var m = 0; m < incoming.length; m++) {
+      var row = incoming[m];
+      var rid = String(row.id);
+      var prev = oldById[rid];
+      if (!prev) {
+        var added = {};
+        for (var ak in row) if (Object.prototype.hasOwnProperty.call(row, ak)) added[ak] = row[ak];
+        added.added_by = me;                 // 서버가 추가한 관리자를 기록(클라이언트가 위조 불가)
+        fresh.push(added);
+        continue;
+      }
+      if (aasOwnerRowSame_(prev, row)) continue;   // 그대로인 기존 행
+      if (String(prev.added_by || '').toLowerCase() !== me) {
+        return cardJson_({ ok: false, reason: 'forbidden_update', id: rid });
+      }
+      var upd = {};
+      for (var uk in row) if (Object.prototype.hasOwnProperty.call(row, uk)) upd[uk] = row[uk];
+      upd.added_by = me;
+      updates[rid] = upd;
+    }
+    /* 저장 순서: 기존 행은 서버 원본 그대로(본인 수정분만 교체), 신규 행은 뒤에 붙입니다. */
+    var merged = [];
+    for (var n = 0; n < list.length; n++) {
+      var oldRow = list[n];
+      var mid = oldRow && oldRow.id ? String(oldRow.id) : '';
+      if (mid && Object.prototype.hasOwnProperty.call(updates, mid)) merged.push(updates[mid]);
+      else merged.push(oldRow);
+    }
+    for (var p = 0; p < fresh.length; p++) merged.push(fresh[p]);
+    return aasWriteOwnerContacts_(old && old.schema ? old.schema : json.schema,
+      old && old.source_note != null ? old.source_note : json.source_note, merged);
+  } finally { aasUnlock_(lock); }
+}
+
+/* 두 점주 연락처 행의 값이 같은지 비교합니다(키 순서와 무관). */
+function aasOwnerRowSame_(a, b) { return aasOwnerRowKey_(a) === aasOwnerRowKey_(b); }
+function aasOwnerRowKey_(v) {
+  if (v === null) return 'null';
+  if (v === undefined) return 'undefined';
+  if (v instanceof Array) {
+    var arr = [];
+    for (var i = 0; i < v.length; i++) arr.push(aasOwnerRowKey_(v[i]));
+    return '[' + arr.join(',') + ']';
   }
-  var file = aasFileOrNull_('ap-owner-contacts.json');
-  if (!file) return null;
-  var old = null;
-  try { old = JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (err) { old = null; }
-  var list = (old && old.contacts) || [];
-  for (var j = 0; j < list.length; j++) {
-    var id = list[j] && list[j].id;
-    if (id && !have[String(id)]) return cardJson_({ ok: false, reason: 'forbidden_delete', id: String(id) });
+  if (typeof v === 'object') {
+    var keys = Object.keys(v).sort();
+    var out = [];
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      if (v[k] === undefined) continue;
+      out.push(JSON.stringify(k) + ':' + aasOwnerRowKey_(v[k]));
+    }
+    return '{' + out.join(',') + '}';
   }
-  /* 연동 키가 없는 기기(관리자·휴대폰)의 저장은 여기서 직접 처리합니다. */
-  if (!cardKeyOk_(body.key)) return aasSaveOwnerContacts_(body);
-  return null;
+  return JSON.stringify(v);
 }
 
 /* 점주 연락처 DB 저장 — 연동 키 없이 세션 토큰으로 온 요청을 처리합니다. */
@@ -735,30 +810,36 @@ function aasSaveOwnerContacts_(body) {
   if (!json || typeof json !== 'object' || !(json.contacts instanceof Array)) {
     return cardJson_({ ok: false, reason: 'bad_data' });
   }
-  var folder = cardFolder_();
-  if (!folder) return cardJson_({ ok: false, reason: 'folder_unavailable' });
+  if (!cardFolder_()) return cardJson_({ ok: false, reason: 'folder_unavailable' });
   var lock = aasLock_();
   try {
-    var out = {
-      schema: json.schema || 'ap-owner-contacts/1',
-      updated_at: new Date().toISOString(),
-      source_note: json.source_note || '',
-      contacts: json.contacts
-    };
-    var text = JSON.stringify(out, null, 2);
-    var file = ownerContactsFile_();
-    var fileId, updated;
-    if (file) {
-      file.setContent(text);
-      fileId = file.getId();
-      updated = file.getLastUpdated().toISOString();
-    } else {
-      var created = folder.createFile('ap-owner-contacts.json', text, 'application/json');
-      fileId = created.getId();
-      updated = created.getLastUpdated().toISOString();
-    }
-    return cardJson_({ ok: true, count: out.contacts.length, fileId: fileId, updated: updated });
+    return aasWriteOwnerContacts_(json.schema, json.source_note, json.contacts);
   } finally { aasUnlock_(lock); }
+}
+
+/* 점주 연락처 DB 파일(ap-owner-contacts.json)에 contacts 배열을 씁니다. 잠금은 호출 쪽에서 잡습니다. */
+function aasWriteOwnerContacts_(schema, sourceNote, contacts) {
+  var folder = cardFolder_();
+  if (!folder) return cardJson_({ ok: false, reason: 'folder_unavailable' });
+  var out = {
+    schema: schema || 'ap-owner-contacts/1',
+    updated_at: new Date().toISOString(),
+    source_note: sourceNote || '',
+    contacts: contacts
+  };
+  var text = JSON.stringify(out, null, 2);
+  var file = ownerContactsFile_();
+  var fileId, updated;
+  if (file) {
+    file.setContent(text);
+    fileId = file.getId();
+    updated = file.getLastUpdated().toISOString();
+  } else {
+    var created = folder.createFile('ap-owner-contacts.json', text, 'application/json');
+    fileId = created.getId();
+    updated = created.getLastUpdated().toISOString();
+  }
+  return cardJson_({ ok: true, count: out.contacts.length, fileId: fileId, updated: updated });
 }
 
 function aasFileOrNull_(name) { return aasDriveFile_(name); }
