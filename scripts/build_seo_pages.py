@@ -40,7 +40,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-28"
+PAGE_UPDATED = "2026-12-30"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -94,7 +94,8 @@ PAGE_UPDATED = "2026-12-28"
 # 2026122002 — 홈 '💰 내 예산으로 가능한 매물 찾기'(슬림 버튼+모달) · 모바일 매물 상세 하단 고정 바(전화 우선 + 카톡) · 캐시 갱신
 # 2026122802 — 첫 화면 조건 태그 칩·TODAY PICK(홈 index.html) · 주력 3개 브랜드(메가커피·컴포즈커피·투썸플레이스) 사진 4장 순환 풀 · 캐시 갱신
 # 2026122803 — 주력 3개 브랜드 순환 풀 중 메뉴 단독 사진 3장을 간판·로고가 보이는 매장 사진으로 교체(4장 모두 매장 사진 → 혼합 캡션 제거) · 캐시 갱신
-ASSET_VERSION = "2026122803"  # 2026-12-28 — 메뉴 사진 3장→매장 사진 교체(사진 버전 2026122803), 캐시 갱신
+# 2026123001 — 저해상 대표 사진 5장(메가커피·빽다방·배스킨라빈스·이디야커피·서브웨이) 1000×625 간판·로고 사진으로 교체 · 목구멍 공식 매장 사진 추가 · 플랜에이스터디카페 사진 alias · 유입 5종 브리징 · 오후 카톡 유도 · 등록일·최신화일 필드 · 캐시 갱신
+ASSET_VERSION = "2026123001"  # 2026-12-30 — 사진 5장 교체·브리징·오후 카톡·날짜 필드, 캐시 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -972,7 +973,8 @@ def risk_checklist_html(heading: str, intro: str = "") -> str:
     )
 
 
-def profit_basis_html(as_of: str, scope: str = "store") -> str:
+def profit_basis_html(as_of: str, scope: str = "store",
+                      registered_at: str = "", verified_at: str = "") -> str:
     """예상 순수익·매출 수치의 산정 기준 안내.
 
     확인된 범위만 적습니다 — 포스·카드 대조는 상담·실사에서 하고,
@@ -1006,6 +1008,12 @@ def profit_basis_html(as_of: str, scope: str = "store") -> str:
     rows.append(("기준 시점",
                  f"수치는 목록 갱신일 {as_of}에 정리한 값입니다. 그 뒤 매출·비용·영업 조건은 달라질 수 있으므로 "
                  "계약 전에 최신 자료로 다시 확인합니다."))
+    if registered_at:
+        rows.append(("사이트 등재일",
+                     f"이 매물은 {registered_at}에 사이트에 처음 공개한 매물입니다."))
+    if verified_at:
+        rows.append(("점주 확인일",
+                     f"{verified_at}에 점주 확인·조건 최신화 내용을 반영했습니다."))
     items = "".join(
         f"<li><b>{esc(head)}</b><span>{esc(body)}</span></li>" for head, body in rows
     )
@@ -1709,7 +1717,7 @@ def default_brand_tone() -> tuple[str, str]:
 # 사진이 없는 브랜드는 카드의 브랜드 컬러 띠로 그대로 보여 줍니다(가짜 사진·빈 칸을 넣지 않습니다).
 PHOTO_TAG = "브랜드 매장 참고 이미지"
 # 브랜드 사진 파일 갱신용 쿼리 (?v=). 사진을 새로 올리면 app.js 의 BRAND_PHOTO_VER 과 함께 올립니다.
-BRAND_PHOTO_VER = "2026122803"
+BRAND_PHOTO_VER = "2026123001"
 # 본사가 배포한 사진이 아니라 에이피파트너가 직접 촬영한 브랜드(캡션 문구를 바꿔 씁니다).
 OWN_SHOT_BRANDS = {"BBQ치킨"}
 # 브랜드 본사 공식 사진이 아닌 업종 참고 이미지로 받은 건(캡션을 본사 공식으로 단정하지 않습니다).
@@ -1730,6 +1738,10 @@ REFERENCE_ONLY_BRANDS = {
 }
 # 브랜드 본사 제공이 아니라 언론 보도 사진을 쓴 브랜드(캡션에 언론 보도 사진임을 밝힙니다).
 PRESS_PHOTO_BRANDS = {"신전떡볶이", "미카도스시", "버거킹", "에그드랍", "크린토피아", "GS25"}
+# 2026-12-30 — 브랜드 전체가 아니라 특정 사진 파일만 언론 보도 사진인 경우(사진 슬러그 기준).
+#   mega-coffee.jpg = 한국경제 기자 촬영 명동입구점 외관 · paikdabang.jpg = 아시아타임즈 기자 촬영 매장 외관
+#   (같은 브랜드의 다른 순환 사진은 본사 제공 사진이라 기본 캡션을 그대로 씁니다)
+PRESS_PHOTO_SLUGS = {"mega-coffee", "paikdabang"}
 # 매장 외관 대신 본사 공식 메뉴·제품 이미지를 쓴 브랜드(매장 사진이라고 단정하지 않습니다).
 MENU_PHOTO_BRANDS = {
     "목돈72", "친신마라탕", "노모어피자", "고향옥얼큰순대국",
@@ -1760,6 +1772,8 @@ BRAND_PHOTO_ALIASES = {
     "두잇스터디카페": "study-cafe",
     "엘림스터디카페": "study-cafe",
     # 2026-12-27 — 2차 팀원 등록분: 소규모 스터디카페 13개(업종 참고 이미지 풀) + 골프존 계열 2개(golfzon-park 공용)
+    # 2026-12-30 — 플랜에이스터디카페(AP-6740): 페이지 슬러그(plana-study-cafe)와 사진 파일(plan-a-study-cafe.jpg)이 어긋나 누락 → 기존 사진 연결
+    "플랜에이스터디카페": "plan-a-study-cafe",
     "초월스터디카페": "study-cafe",
     "단향스터디카페수유센터": "study-cafe",
     "위넌스터디카페": "study-cafe",
@@ -1778,10 +1792,12 @@ BRAND_PHOTO_ALIASES = {
 }
 
 
-def photo_caption(brand: str) -> str:
+def photo_caption(brand: str, key: str | None = None) -> str:
     if brand in OWN_SHOT_BRANDS:
         return PHOTO_CAPTION_OWN
     if brand in PRESS_PHOTO_BRANDS:
+        return PHOTO_CAPTION_PRESS
+    if brand_photo_slug(brand, key) in PRESS_PHOTO_SLUGS:
         return PHOTO_CAPTION_PRESS
     if brand in MENU_PHOTO_BRANDS:
         return PHOTO_CAPTION_MENU
@@ -1846,7 +1862,7 @@ def photo_band(brand: str, key: str | None = None) -> str:
         '\n  <div class="wrap sx-photo-wrap">\n    <figure class="sx-photo">\n'
         f'      <img src="{esc(src)}" alt="{esc(brand)} 매장 참고 이미지" width="1000" height="625" loading="lazy" decoding="async" />\n'
         f'      <span class="photo-tag">{PHOTO_TAG}</span>\n'
-        f'      <figcaption>{esc(photo_caption(brand))}</figcaption>\n'
+        f'      <figcaption>{esc(photo_caption(brand, key))}</figcaption>\n'
         '    </figure>\n  </div>'
     )
 
@@ -2056,7 +2072,8 @@ def group_by_brand(listings: list) -> dict:
 
 # ---------------------------------------------------------------- layout
 def webpage_ld(canonical: str, name: str, description: str, as_of: str,
-               about_name: str | None = None, page_type: str = "CollectionPage") -> dict:
+               about_name: str | None = None, page_type: str = "CollectionPage",
+               date_published: str = "") -> dict:
     """페이지 자체의 구조화 데이터 — 갱신일·소속 사이트·발행 주체·주제 브랜드.
 
     2026-12-17 네이버 검색 노출 보강: 화면(HTML)에는 보이고 머리말 메타·사이트맵에는
@@ -2076,6 +2093,9 @@ def webpage_ld(canonical: str, name: str, description: str, as_of: str,
     }
     if about_name:
         ld["about"] = {"@type": "Brand", "name": about_name}
+    if date_published:
+        # 실제 기록으로 확인된 사이트 최초 등재일만 싣습니다(없으면 생략 — 날짜를 지어내지 않습니다).
+        ld["datePublished"] = date_published
     return ld
 
 
@@ -2131,6 +2151,12 @@ def kakao_copy_script() -> str:
   Array.prototype.forEach.call(document.querySelectorAll("[data-copy-kakao]"), function(btn){{
     btn.addEventListener("click", onCopy);
   }});
+  /* 2026-12-30 — 오후 12~18시(KST)에는 모바일 하단 바의 카톡 버튼을 강조합니다(전화 비율 유지). */
+  var mcta = document.querySelector(".mcta");
+  if (mcta) {{
+    var kstHour = new Date(Date.now() + 9 * 3600000).getUTCHours();
+    if (kstHour >= 12 && kstHour < 18) mcta.setAttribute("data-pm", "1");
+  }}
 }})();
 </script>
 """
@@ -2622,8 +2648,73 @@ def payback_calculator_html(brand: str, cost_med: int, profit_med: int) -> str:
 
 
 
+# ---------------------------------------------------------------- 유입 5종 → 핵심 10종 브리징 (2026-12-30)
+# 현율님 현장 피드백: 엽떡·설빙·크린토피아·편의점·버거킹은 유입용이고, 문의가 오면 같은 예산·순수익의
+# 클로징 10종 실제 공개 매물 2곳으로 이어 준다. 공개 문구에는 "계약이 어렵다" 같은 비방·과장을 쓰지 않고
+# "같은 예산대로 함께 비교해 볼 수 있는 매물"이라는 중립 표현만 씁니다. (올리브영은 완전 제외)
+CORE_CLOSING_BRANDS = [
+    "메가커피", "투썸플레이스", "컴포즈커피", "우지커피", "배스킨라빈스",
+    "롯데리아", "맘스터치", "파리바게뜨", "서브웨이", "빽다방",
+]
+FUNNEL_BAIT_BRANDS = {
+    "동대문엽기떡볶이", "설빙", "크린토피아", "크린토피아코인워시",
+    "버거킹", "CU", "GS25", "세븐일레븐", "이마트24",
+}
+BRIDGE_HEADING = "비슷한 예산·순수익으로 함께 비교할 수 있는 추천 매물"
+BRIDGE_INTRO = ("같은 예산대로 인수할 수 있는 공개 매장 2곳을 골랐습니다. "
+                "권리금·월 평균 매출·예상 순수익을 나란히 비교해 보세요.")
+
+
+def is_funnel_bait_brand(brand: str) -> bool:
+    return str(brand or "") in FUNNEL_BAIT_BRANDS
+
+
+def bridge_reco_listings(pool: list, base_premium: int, *, region: str = "", district: str = "",
+                         exclude_ids: set | None = None, limit: int = 2) -> list:
+    """같은 예산대 핵심 10종 공개 매물 — |권리금 차| → 같은 지역 → 순수익 높은 순 → 고유번호 순."""
+    exclude_ids = exclude_ids or set()
+    cands = [L for L in pool
+             if L.get("brand") in CORE_CLOSING_BRANDS
+             and L.get("id") not in exclude_ids
+             and L.get("status") != "closed" and L.get("visible") is not False]
+
+    def sort_key(L: dict):
+        prem = premium_of(L)
+        same = 0 if (district and L.get("district") == district) else (
+            1 if (region and L.get("region") == region) else 2)
+        return (abs(prem - base_premium), same, -profit_of(L), str(L.get("code") or ""))
+
+    return sorted(cands, key=sort_key)[:limit]
+
+
+def bridge_section_html(recos: list) -> str:
+    if not recos:
+        return ""
+    return (
+        '<section class="sx-bridge" data-bridge="1" aria-labelledby="bridgeTitle">'
+        f'<h2 id="bridgeTitle">{esc(BRIDGE_HEADING)}</h2>'
+        f'<p class="sx-para">{esc(BRIDGE_INTRO)}</p>'
+        f'<div class="sx-card-grid">{"".join(store_card(S) for S in recos)}</div>'
+        '</section>'
+    )
+
+
+def listing_date(value) -> str:
+    """YYYY-MM-DD 형식의 실제 날짜만 통과(아니면 빈 문자열). 없는 날짜를 지어내지 않습니다."""
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", value):
+        return ""
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return ""
+    return value
+
+
 def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
-                     robots: str = "index,follow") -> str:
+                     robots: str = "index,follow", bridge_pool: list | None = None) -> str:
     code = L["code"]
     brand = L["brand"]
     area = L["area"]
@@ -2664,6 +2755,8 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
     # 페이지 성격에 맞는 WebPage(갱신일·발행 주체·주제 브랜드)와 Service(양도양수 상담 안내),
     # BreadcrumbList(이미 ld)만 사실대로 둡니다. 화면에 공개된 지역·브랜드·설명만 씁니다.
     area_served = f"{L['region']} {L['district']}".strip()
+    reg_at = listing_date(L.get("registered_at"))
+    ver_at = listing_date(L.get("verified_at"))
     ld_web = webpage_ld(
         canonical,
         f"{brand} 양도양수 · {area} ({code})",
@@ -2671,6 +2764,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
         as_of,
         about_name=brand,
         page_type="WebPage",
+        date_published=reg_at,
     )
     ld_service = {
         "@context": "https://schema.org",
@@ -2721,6 +2815,12 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
         (f"{brand} 양도양수", f"../brands/{slug_for(brand)}.html"),
         (f"No. {code}", None),
     ])
+    bridge_html = ""
+    if is_funnel_bait_brand(brand) and bridge_pool:
+        bridge_html = bridge_section_html(bridge_reco_listings(
+            bridge_pool, premium_of(L), region=L.get("region", ""), district=L.get("district", ""),
+            exclude_ids={L.get("id")}, limit=2))
+
     html_out += f"""
 <main id="main">
   <section class="sx-hero">
@@ -2756,7 +2856,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
       <p class="sx-note">공개 화면에는 권리금만 표시합니다. 임대 조건과 항목별 지출은 연락처를 남기면 사이트 상세 내역에서 확인하실 수 있고, 정확한 조건은 상담에서 안내합니다. 표시 금액은 점주 제시 자료를 기준으로 정리한 값이며 협의 과정에서 달라질 수 있습니다. 프랜차이즈 본사 비용(교육비·가맹비 등)은 매장에 따라 별도일 수 있습니다.</p>
 
       <h2>매출·순수익 산정 기준</h2>
-      {profit_basis_html(as_of, 'store')}
+      {profit_basis_html(as_of, 'store', registered_at=reg_at, verified_at=ver_at)}
 
       <h2>매장 특징</h2>
       <ul class="sx-list">{points_html}</ul>
@@ -2778,6 +2878,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
         <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
       </div>
 
+      {bridge_html}
       {same_section}
     </div>
 
@@ -3756,7 +3857,7 @@ def brand_request_modal_html(brand: str, category: str, st: dict) -> str:
 # ---------------------------------------------------------------- brand page
 def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as_of: str,
                      total: int = 0, area_links: list | None = None,
-                     robots: str = "index,follow") -> str:
+                     robots: str = "index,follow", bridge_pool: list | None = None) -> str:
     slug = slug_for(brand)
     n = len(items)
     st = brand_stats(items)
@@ -3879,6 +3980,14 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     )
     cta_html = brand_cta_html(brand, st)
     req_modal_html = brand_request_modal_html(brand, categories[0] if categories else "", st)
+    # 2026-12-30 — 유입 5종 브랜드관: 히어로·사진 띠 바로 아래에 같은 예산대 핵심 10종 공개 매물 2곳을 브리징합니다.
+    bridge_html = ""
+    if is_funnel_bait_brand(brand) and bridge_pool:
+        recos = bridge_reco_listings(bridge_pool, st["prem_med"], region=items[0].get("region", ""),
+                                     district=items[0].get("district", ""), limit=2)
+        if recos:
+            bridge_html = ('\n  <div class="wrap sx-bridge-wrap">\n    '
+                           + bridge_section_html(recos) + '\n  </div>')
     html_out = page_head(title, description, keywords, canonical, [ld_web, ld, ld_faq, ld_crumb], rss_link=True,
                          extra_head=BRAND_CTA_HEAD_EXTRA, robots=robots)
     html_out += crumbs([("홈", "../index.html"), ("브랜드별 보기", "index.html"), (f"{brand} 양도양수", None)])
@@ -3909,6 +4018,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
     </div>
   </section>
 {photo_band(brand)}
+{bridge_html}
 {sise_block_html(brand, items, as_of)}
 {payback_calculator_html(brand, st['prem_med'], st['profit_med'])}
   <div class="wrap sx-body">
@@ -12417,6 +12527,8 @@ def main() -> int:
 
     listings = public_safe_listings(load_listings())
     groups = group_by_brand(listings)
+    # 유입 5종 → 핵심 10종 브리징 후보 풀(공개 매물만)
+    core_bridge_pool = [L for L in listings if L.get("brand") in CORE_CLOSING_BRANDS]
     # 거래완료(closed) 매물 — 목록·통계에서는 빠지지만 안내 페이지는 남깁니다.
     closed_listings = load_closed_listings()
     global SOLD_OUT_BRANDS
@@ -12472,7 +12584,8 @@ def main() -> int:
     for brand, items in groups.items():
         outputs[BRANDS_DIR / f"{slug_for(brand)}.html"] = build_brand_page(
             brand, items, store_links, pairs, page_as_of, len(listings),
-            area_by_brand.get(brand, []), robots=robots_for(items))
+            area_by_brand.get(brand, []), robots=robots_for(items),
+            bridge_pool=core_bridge_pool)
     for B in GUIDE_BRANDS:
         outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_guide_page(
             B, store_links, GUIDE_BRANDS, page_as_of, len(listings))
@@ -12485,7 +12598,7 @@ def main() -> int:
         for L in items:
             store_robots = "index,follow" if indexable.get(L.get("id")) else "noindex,follow"
             outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_store_page(
-                L, brand_links, items, page_as_of, robots=store_robots)
+                L, brand_links, items, page_as_of, robots=store_robots, bridge_pool=core_bridge_pool)
     # 거래완료 매물 — 정적 페이지를 지우지 않고 '거래완료 안내 + 대체 매물' 페이지로 만듭니다.
     for L in closed_listings:
         outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_closed_store_page(

@@ -26,6 +26,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date as _date
 from pathlib import Path
 
 FORBIDDEN = [
@@ -60,6 +61,31 @@ def texts(listing: dict):
     yield "check_note", listing.get("check_note", "")
     for i, p in enumerate(listing.get("points") or []):
         yield f"points[{i}]", p
+
+
+def check_dates(listing: dict) -> list[str]:
+    """2026-12-30 — 날짜 필드(registered_at·verified_at): YYYY-MM-DD 또는 null 만 허용."""
+    code = listing.get("code", "?")
+    errors: list[str] = []
+    parsed = {}
+    for key in ("registered_at", "verified_at"):
+        if key not in listing:
+            errors.append(f"{code}: 날짜 필드 {key} 없음")
+            continue
+        val = listing.get(key)
+        if val is None or val == "":
+            continue
+        if not isinstance(val, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", val):
+            errors.append(f"{code}: {key} 형식 오류 → {val!r} (YYYY-MM-DD 또는 null)")
+            continue
+        try:
+            parsed[key] = _date.fromisoformat(val)
+        except ValueError:
+            errors.append(f"{code}: {key} 실제 날짜 아님 → {val!r}")
+    if "registered_at" in parsed and "verified_at" in parsed:
+        if parsed["verified_at"] < parsed["registered_at"]:
+            errors.append(f"{code}: verified_at({listing.get('verified_at')}) 이 registered_at({listing.get('registered_at')}) 보다 앞섬")
+    return errors
 
 
 def check_listing(listing: dict) -> tuple[list[str], list[str]]:
@@ -127,6 +153,7 @@ def main() -> int:
         e, w = check_listing(listing)
         errors += e
         warnings += w
+        errors += check_dates(listing)
 
     for w in dict.fromkeys(warnings):
         print(f"확인: {w}")

@@ -237,6 +237,14 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 
 /* ---------- store / brand cards ---------- */
 .sx-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+/* 2026-12-30 — 유입 5종 브랜드·점포 페이지: 같은 예산대 핵심 10종 공개 매물 2곳 브리징 블록 */
+.sx-bridge { margin: 10px 0 6px; }
+.sx-bridge > h2 { font-size: clamp(19px, 2.2vw, 23px); line-height: 1.4; letter-spacing: -0.03em; color: var(--navy); margin: 0 0 8px; word-break: keep-all; }
+.sx-bridge .sx-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+.sx-bridge-wrap { padding-top: 26px; padding-bottom: 6px; }
+@media (max-width: 768px) {
+  .sx-bridge .sx-card-grid { grid-template-columns: 1fr; }
+}
 .sx-store-card {
   display: block; padding: 0; border: 1px solid var(--line); border-radius: 10px;
   background: #fff; overflow: hidden;
@@ -567,6 +575,8 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mcta-btn.is-solid { background: var(--navy, #0F1F38); color: #fff; border-color: var(--navy, #0F1F38); }
+  /* 오후 12~18시(KST) — 정적 페이지 하단 바에서도 카톡 버튼을 카카오 옐로로 살짝 강조(전화 비율 유지) */
+  .mcta[data-pm="1"] .mcta-btn[data-copy-kakao] { background: #FEE500; border-color: #E5CF00; color: #1B1B1B; font-weight: 700; }
   .mcta-btn svg { flex: none; }
   /* 1줄 바 높이(약 56px) + 여유 — 본문 끝이 바 아래로 가리지 않게 합니다. */
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }

@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026122803';
+  var BRAND_PHOTO_VER = '2026123001';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -35,6 +35,7 @@
     '이삭토스트': 'isaac-toast',
     'BHC치킨': 'bhc',
     '백소정': 'baeksojeong',
+    '목구멍': 'mokgumeong',
     '동대문엽기떡볶이': 'yeopgi-tteokbokki',
     '역전할머니맥주': 'halmaebeer',
     '본우리반상': 'bonwooribansang',
@@ -3829,18 +3830,86 @@
     try { return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''); } catch (e) { return false; }
   }
 
+  /* 2026-12-30 — 오후 12~18시(KST) 카톡 보조 유도 · 유입 5종 → 핵심 10종 브리징.
+     · 전화 버튼(1.6fr)은 그대로 메인 비중을 유지하고, 오후에만 카톡 버튼을 강조합니다.
+     · 유입 5종(엽떡·설빙·크린토피아·편의점·버거킹) 매물 상세에 같은 예산대 핵심 10종 공개 매물 2곳을 안내합니다(중립 문구). */
+  var CORE_CLOSING_BRANDS = ['메가커피', '투썸플레이스', '컴포즈커피', '우지커피', '배스킨라빈스', '롯데리아', '맘스터치', '파리바게뜨', '서브웨이', '빽다방'];
+  var FUNNEL_BAIT_BRANDS = ['동대문엽기떡볶이', '설빙', '크린토피아', '크린토피아코인워시', '버거킹', 'CU', 'GS25', '세븐일레븐', '이마트24'];
+  function isKstAfternoon(nowMs) {
+    var h = new Date((typeof nowMs === 'number' ? nowMs : Date.now()) + RECO_KST_OFFSET).getUTCHours();
+    return h >= 12 && h < 18;
+  }
+  function isFunnelBaitBrand(brand) {
+    return FUNNEL_BAIT_BRANDS.indexOf(String(brand || '')) !== -1;
+  }
+  function detailPmHintText() {
+    return isKstAfternoon()
+      ? ('오후 12~6시에는 카톡으로 남겨 주시면 확인하는 대로 바로 답장드립니다 · 카카오톡 ' + KAKAO_ID)
+      : '오전에는 전화 상담이 가장 빠릅니다 · 010-2885-5553';
+  }
+  function bridgeRecoListings(L, limit) {
+    limit = limit || 2;
+    var base = costPartsOf(L).premiumManwon || 0;
+    var pool = (state.listings || []).filter(function (x) {
+      return x && x.visible !== false && x.status !== 'closed' && CORE_CLOSING_BRANDS.indexOf(x.brand) !== -1;
+    });
+    function sameRank(x) {
+      if (L.district && x.district === L.district) return 0;
+      if (L.region && x.region === L.region) return 1;
+      return 2;
+    }
+    pool.sort(function (a, b) {
+      var da = Math.abs((costPartsOf(a).premiumManwon || 0) - base);
+      var db = Math.abs((costPartsOf(b).premiumManwon || 0) - base);
+      if (da !== db) return da - db;
+      var sa = sameRank(a), sb = sameRank(b);
+      if (sa !== sb) return sa - sb;
+      var pa = (a.profit && a.profit.avg_manwon) || 0, pb = (b.profit && b.profit.avg_manwon) || 0;
+      if (pa !== pb) return pb - pa;
+      return String(codeOf(a)).localeCompare(String(codeOf(b)));
+    });
+    return pool.slice(0, limit);
+  }
+  function bridgeRecoHTML(x) {
+    var c = costPartsOf(x);
+    return '<button type="button" class="closed-rec" data-bridge-open="' + esc(x.id) + '">' +
+        '<span class="closed-rec-body">' +
+          '<span class="closed-rec-top"><span class="closed-rec-why">비슷한 예산</span>' +
+            '<span class="closed-rec-code">No. ' + esc(codeOf(x)) + '</span></span>' +
+          '<b>' + esc(x.brand) + ' · ' + esc(x.district || x.region) + '</b>' +
+          '<em>' + esc(x.area) + '</em>' +
+        '</span>' +
+        '<span class="closed-rec-meta">' + (c.noPremium ? '무권리' : esc(c.premiumLabel)) +
+          '<em>' + esc(x.profit && x.profit.label ? x.profit.label : '') + '</em></span>' +
+        '<span class="closed-rec-go" aria-hidden="true">›</span>' +
+      '</button>';
+  }
+  function bridgeSectionHTML(L) {
+    if (!isFunnelBaitBrand(L.brand)) return '';
+    var recos = bridgeRecoListings(L, 2);
+    if (!recos.length) return '';
+    return '<section class="modal-section bridge-sec" data-bridge="1">' +
+        '<h4>비슷한 예산·순수익으로 함께 비교할 수 있는 추천 매물</h4>' +
+        '<p class="section-mini">같은 예산대로 인수할 수 있는 공개 매장 2곳을 골랐습니다. 누르면 상세 안내가 열립니다.</p>' +
+        '<div class="closed-rec-list">' + recos.map(bridgeRecoHTML).join('') + '</div>' +
+      '</section>';
+  }
+
   /* 모바일(≤768px) 상세 뷰 하단 고정 바(1줄 · 전화 우선).
      전화번호는 매물 담당 컨설턴트 번호 → 없으면 대표 번호(기존 문자·상담 로직 그대로). */
   function updateDetailBar(L) {
     var bar = $('#detailBar');
     if (!bar) return;
-    if (!L) { bar.hidden = true; return; }
+    if (!L) { bar.hidden = true; bar.removeAttribute('data-pm'); return; }
     var call = $('#detailBarCall', bar);
     var phoneText = formatPhone(listingOwnerPhone(L));
     if (call) {
       call.setAttribute('href', 'tel:' + phoneText);
       call.setAttribute('aria-label', '전화 상담 ' + phoneText);
     }
+    /* 오후 12~18시(KST)에만 data-pm="1" — 카톡 버튼 강조·한 줄 안내 표시(전화 비율 1.6fr 유지). */
+    if (isKstAfternoon()) bar.setAttribute('data-pm', '1');
+    else bar.removeAttribute('data-pm');
     bar.hidden = false;
   }
 
@@ -3887,7 +3956,7 @@
         '<a class="btn btn-navy" href="tel:' + esc(listingOwnerPhone(L)) + '"><span class="emo" aria-hidden="true">📞</span> 전화 상담</a>' +
         '<button class="btn btn-gold" type="button" data-request="' + esc(L.id) + '"><span class="emo" aria-hidden="true">📋</span> 내역서 요청</button>' +
       '</div>' +
-      '<p class="modal-kakao-line modal-sms-line">전화가 부담스러우시면 · ' +
+      '<p class="modal-kakao-line modal-sms-line">' + (isKstAfternoon() ? '오후엔 카톡이 더 빠릅니다 · ' : '전화가 부담스러우시면 · ') +
         '<button class="modal-link" type="button" data-copy-kakao>카톡 상담</button> · ' +
         '<a class="modal-link" href="' + esc(listingSmsHref(L)) + '" data-sms-listing="' + esc(codeOf(L)) + '">문자 바로 보내기</a></p>';
   }
@@ -4091,6 +4160,8 @@
       '</div>',
       body +
       '<div class="modal-consult-inline">' + modalConsultHTML(L, unlocked) + '</div>' +
+      bridgeSectionHTML(L) +
+      '<p class="detail-pm-hint">' + detailPmHintText() + '</p>' +
       '<div class="privacy-box">' +
         '<strong>상세 자료와 정확한 위치는 상담에서 안내합니다</strong>' +
         '인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있으며, 상세 원자료와 정확한 위치는 유선·미팅 상담 시 공개됩니다.' +
@@ -4583,6 +4654,15 @@
     $all('[data-closed-open]', body).forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-closed-open');
+        var next = state.listings.filter(function (x) { return x.id === id; })[0];
+        if (next && !isClosedListing(next) && next.visible !== false) openModal(next, 'detail');
+      });
+    });
+
+    /* 유입 5종 브리징 카드 — 누르면 그 핵심 매물의 상세 모달이 열립니다. */
+    $all('[data-bridge-open]', body).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-bridge-open');
         var next = state.listings.filter(function (x) { return x.id === id; })[0];
         if (next && !isClosedListing(next) && next.visible !== false) openModal(next, 'detail');
       });
