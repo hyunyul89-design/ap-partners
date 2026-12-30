@@ -96,7 +96,7 @@ PAGE_UPDATED = "2026-12-30"
 # 2026122803 — 주력 3개 브랜드 순환 풀 중 메뉴 단독 사진 3장을 간판·로고가 보이는 매장 사진으로 교체(4장 모두 매장 사진 → 혼합 캡션 제거) · 캐시 갱신
 # 2026123001 — 저해상 대표 사진 5장(메가커피·빽다방·배스킨라빈스·이디야커피·서브웨이) 1000×625 간판·로고 사진으로 교체 · 목구멍 공식 매장 사진 추가 · 플랜에이스터디카페 사진 alias · 유입 5종 브리징 · 오후 카톡 유도 · 등록일·최신화일 필드 · 캐시 갱신
 # 2026123002 — AP-359 스시이안앤(대구 달서구)·AP-360 빽다방(대구 수성구) 신규 등록 · 스시이안앤 공식 매장 사진(간판) 추가 · 캐시 갱신
-ASSET_VERSION = "2026123003"  # 2026-12-30 — 네이버 SEO TOP 3: 점포 제목·H1·FAQ, 브랜드 승인·재납부 답 박스·FAQ, 신선도 서명
+ASSET_VERSION = "2026123004"  # 2026-12-30 — 거래완료 4곳 전환 + 손님 첫 질문형 익명 계약 사례 7건(메인 섹션·가이드)
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -3231,7 +3231,7 @@ def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, 
         <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
       </div>
 
-      <p class="sx-more"><a href="../brands/{esc(slug)}.html">{esc(brand)} 매장 전체 보기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a></p>
+      <p class="sx-more"><a href="../brands/{esc(slug)}.html">{esc(brand)} 매장 전체 보기 →</a> · <a href="../stores/index.html">전체 점포 색인 →</a> · <a href="../index.html#cases">익명 계약 사례 {DEAL_CASE_COUNT}건 보기 →</a></p>
     </div>
 
     <aside class="sx-side">
@@ -6548,7 +6548,7 @@ GUIDE_ARTICLES = [
         "slug": "verified-cases-guide",
         "nav": "익명 실거래 사례",
         "tag": "실거래 사례",
-        "card": "지점명·상세 위치는 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 성사 사례입니다.",
+        "card": "지점명·상세 위치는 공개하지 않고, 직접 계약한 7건을 손님이 먼저 묻는 질문과 권리금·월매출·예상 월 순수익·검증 포인트로 정리한 익명 계약 사례입니다.",
     },
     {
         "slug": "gyeonggi-transfer-guide",
@@ -6803,7 +6803,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "no-premium-guide": f"무권리 {len(nop)}곳 ({as_of} 기준)",
         "seoul-transfer-guide": f"서울 {len(seoul)}곳 · 권리금 중앙값 {fmt_manwon(sst['prem_med'])}",
         "acquisition-checklist-guide": "교차 검증 5단계 · 체크리스트 8항목 · 수수료 안내",
-        "verified-cases-guide": "익명 성사 사례 3건 · 브랜드·권역별",
+        "verified-cases-guide": f"익명 계약 사례 {DEAL_CASE_COUNT}건 · 손님이 먼저 묻는 질문",
         "gyeonggi-transfer-guide": f"경기 {len(gg)}곳 · 권리금 중앙값 {fmt_manwon(gst['prem_med'])}",
         "cafe-vs-chicken-guide": f"카페·디저트 {len(cafe_all)}곳 vs 치킨 {len(chicken_all)}곳 vs 주점 {len(pub_all)}곳",
         "contract-caution-guide": "특약 10항목 · 본사 승인 5단계",
@@ -7702,80 +7702,305 @@ def build_acquisition_checklist_guide(listings: list, groups: dict, brand_links:
     return html_out
 
 
+# ---------------------------------------------------------------- 익명 계약 사례 7건 (2026-12-30)
+# 현율님이 직접 계약한 7건(AP-003·005·010·041·144·149 + 미등재 서울 강남구 메가커피)을
+# 손님이 처음 던진 질문을 제목으로 세운 익명 계약 사례로 정리합니다.
+# · 지점명·동명·역명·상세 주소·보증금·월세·평수·층수·점주/손님 이름·연락처는 쓰지 않습니다.
+# · 세부 경비 항목(인건비·재료비·월세·관리비·기타잡비)과 지출 내역은 공개하지 않습니다.
+# · 예상 월 순수익은 점주 제시 자료 기준, 회수 기간은 권리금 ÷ 예상 월 순수익을 올림한 값입니다.
+DEAL_CASES = [
+    {
+        "no": "사례 1",
+        "code": "AP-003",
+        "brand": "메가커피",
+        "area": "서울 금천구",
+        "question": "바쁠 때만 나가도 매장이 돌아갈까요?",
+        "body": (
+            "매니저 한 명이 오픈부터 오후 4시까지 매장을 맡고, 점주는 바쁠 때만 잠깐 나오는 구조였습니다. "
+            "배달 비중이 62%로 높아 배달 수수료가 수익에 미치는 영향이 커서, 배달 지출과 카드·부가세를 함께 넣어 "
+            "순수익을 다시 계산했습니다. 2024년 2월 인수한 뒤 2년 운영한 매장이고, 제빙기와 아이스크림 제조기 등 "
+            "시설도 인수 범위에 포함돼 있었습니다."
+        ),
+        "premium": "2억 3,000만 원",
+        "premium_note": "",
+        "sales": "월 7,000만 원대",
+        "profit": "약 1,898만 원",
+        "payback": "약 13개월",
+        "payback_min": 13,
+        "point": "배달 비중 62% · 배달 수수료·카드·부가세까지 넣어 순수익 재계산",
+    },
+    {
+        "no": "사례 2",
+        "code": "AP-005",
+        "brand": "우지커피",
+        "area": "서울 서초구",
+        "question": "퇴근 후에만 맡겨도 될까요?",
+        "body": (
+            "직원 1명과 아르바이트 10명이 돌아가고 점주는 발주와 관리만 보는 구조여서, ‘점주가 없어도 운영이 되는지’가 "
+            "첫 질문이었습니다. 배달 비중 31.7%에 따른 수수료와 총경비에 빠져 있던 본사 로열티까지 넣어 순수익을 다시 봤고, "
+            "1년 된 매장의 시설 상태와 실제 근무표를 실사에서 확인했습니다."
+        ),
+        "premium": "2억 2,500만 원",
+        "premium_note": "",
+        "sales": "월 5,000만 원대",
+        "profit": "약 1,326만 원",
+        "payback": "약 17개월",
+        "payback_min": 17,
+        "point": "배달 비중 31.7% · 총경비 밖 로열티 · 직원 1명+아르바이트 10명 근무표 확인",
+    },
+    {
+        "no": "사례 3",
+        "code": "AP-010",
+        "brand": "메가커피",
+        "area": "서울 강동구",
+        "question": "제시한 권리금에서 얼마까지 조정됐나요?",
+        "body": (
+            "제시 금액은 1억 9,000만 원이었고, 협의 끝에 1억 5,500만 원대에 계약이 마무리됐습니다. "
+            "배달 비중이 5% 미만인 홀 중심 매장이라 매출 대부분이 매장에서 나왔고, 시설 등급 A와 16석 규모의 홀, "
+            "키오스크 운영 조건을 확인했습니다. 계약 기간 2년과 전기·수도 요금이 따로 나가는 점도 조건에 함께 정리했습니다."
+        ),
+        "premium": "1억 5,500만 원대",
+        "premium_note": "제시 1억 9,000만 원",
+        "sales": "월 3,000만 원대",
+        "profit": "약 952만 원",
+        "payback": "약 17개월",
+        "payback_min": 17,
+        "point": "제시 1억 9,000만 원 → 1억 5,500만 원대 · 배달 5% 미만 홀 중심 · 시설 등급 A",
+    },
+    {
+        "no": "사례 4",
+        "code": "AP-041",
+        "brand": "투썸플레이스",
+        "area": "인천 미추홀구",
+        "question": "권리금 1억 2,000만 원인 대형 매장, 월매출이 진짜일까요?",
+        "body": (
+            "디저트와 홀 중심의 대형 매장이면서 권리금이 1억 2,000만 원으로 정리돼 있어, 표시된 월매출 5,300만 원이 "
+            "실제인지부터 확인했습니다. 점주 제시 자료 기준 예상 월 순수익은 약 950만 원이었고, 최근 월별 매출 추이와 "
+            "인력 운영표, 시설 상태를 실사에서 함께 대조했습니다."
+        ),
+        "premium": "1억 2,000만 원",
+        "premium_note": "",
+        "sales": "월 5,000만 원대",
+        "profit": "약 950만 원",
+        "payback": "약 13개월",
+        "payback_min": 13,
+        "point": "대형 홀 매장 · 최근 월별 매출 추이·인력 운영표·시설 상태 확인",
+    },
+    {
+        "no": "사례 5",
+        "code": "AP-144",
+        "brand": "투썸플레이스",
+        "area": "서울 중구",
+        "question": "월 매출 9,000만 원대, 로열티까지 넣으면 순수익이 얼마 남을까요?",
+        "body": (
+            "2026년 1~9월 월 매출이 7,900만~10,350만 원(평균 9,250만 원)이고 2025년 12월은 12,470만 원까지 올라 "
+            "연말 변동이 컸습니다. 계절 변동을 감안해 12개월 기준으로 다시 정리했고, 본사 로열티 3%가 점주 제시 총경비에 "
+            "이미 들어 있는지가 인수 뒤 비용을 가르는 핵심이라 계약 전 확인 항목으로 남겼습니다. 매니저 2명과 아르바이트 "
+            "13명이 근무하고 점주는 주 1~2회 방문하는 구조로, 2016년 오픈 뒤 2025년 4월 인수 때 키오스크·냉장고·오븐 등을 "
+            "교체했습니다."
+        ),
+        "premium": "4억 7,500만 원",
+        "premium_note": "",
+        "sales": "월 9,000만 원대",
+        "profit": "약 2,118만 원",
+        "payback": "약 23개월",
+        "payback_min": 23,
+        "point": "2026년 1~9월 평균 9,250만 원 · 연말 편차 · 로열티 3% 포함 여부 확인",
+    },
+    {
+        "no": "사례 6",
+        "code": "AP-149",
+        "brand": "메가커피",
+        "area": "서울 구로구",
+        "question": "본사 예치금·가맹비·교육비는 인수하면 누가 낼까요?",
+        "body": (
+            "좌석 64석과 창고를 갖춘 대형 매장으로, 배달 비중이 3% 미만인 홀 중심 매장이었습니다. "
+            "2026년 1~11월 월 매출은 3,550만~5,550만 원(평균 4,750만 원)으로 2025년보다 2.3% 낮았고, 순수익은 원본 자료에 "
+            "비어 있어 경비를 하나씩 더해 약 1,415만 원으로 산정했습니다. 계약 기간이 1년이라 재계약 조건과 함께 본사 "
+            "예치금·가맹비·교육비 부담 주체를 확인 항목으로 정리했습니다."
+        ),
+        "premium": "2억 5,000만 원",
+        "premium_note": "",
+        "sales": "월 4,000만 원대",
+        "profit": "약 1,415만 원",
+        "payback": "약 18개월",
+        "payback_min": 18,
+        "point": "좌석 64석 대형 · 배달 3% 미만 · 계약 1년 재계약 조건·본사 비용 확인",
+    },
+    {
+        "no": "사례 7",
+        "code": "",
+        "brand": "메가커피",
+        "area": "서울 강남구",
+        "question": "배달을 거의 안 하는 오피스 상권 매장, 홀 매출만으로 될까요?",
+        "body": (
+            "평일 07~20시, 주말 08~19시로 운영한 오피스 상권 매장입니다. 점심·저녁 피크에 손님이 몰리고 배달 비중은 "
+            "5% 미만(쿠팡만 사용)인 홀 중심 운영이었습니다. 2026년 1~11월 홀 매출은 월 3,050만~5,300만 원(평균 4,150만 원, 50만 원 단위 올림) "
+            "이었고(자료 기재 4,200만 원), 여기에 배달 매출이 월 100만~120만 원가량 더해졌습니다. 인수할 때 그라인더와 "
+            "소모품을 교체하는 조건이었습니다."
+        ),
+        "premium": "2억 9,000만 원",
+        "premium_note": "",
+        "sales": "월 4,000만 원대",
+        "profit": "약 1,200만 원 안팎",
+        "payback": "약 24~25개월",
+        "payback_min": 24,
+        "point": "오피스 상권 점심·저녁 피크 · 배달 5% 미만(쿠팡만) · 홀 매출 11개월 평균 4,150만 원",
+    },
+]
+DEAL_CASE_COUNT = len(DEAL_CASES)
+DEAL_CASES_START = "<!-- SEO:DEAL-CASES:START -->"
+DEAL_CASES_END = "<!-- SEO:DEAL-CASES:END -->"
+
+
+def _deal_case_area_summary() -> str:
+    """사례 지역 요약 — '서울 6개 구 · 인천 1개 구' (시·구까지만)."""
+    seoul = set()
+    other: dict[str, set] = {}
+    for c in DEAL_CASES:
+        parts = str(c.get("area", "")).split()
+        if len(parts) < 2:
+            continue
+        if parts[0] == "서울":
+            seoul.add(parts[1])
+        else:
+            other.setdefault(parts[0], set()).add(parts[1])
+    bits = []
+    if seoul:
+        bits.append(f"서울 {len(seoul)}개 구")
+    for reg, units in other.items():
+        bits.append(f"{reg} {len(units)}개 구")
+    return " · ".join(bits)
+
+
+def _deal_case_price(c: dict) -> str:
+    if c.get("premium_note"):
+        return f'{c["premium"]} ({c["premium_note"]})'
+    return c["premium"]
+
+
+def deal_cases_section_html() -> str:
+    """메인 index.html 의 '익명 계약 사례' 섹션 — 모바일 우선 카드 7장."""
+    cards = []
+    for i, c in enumerate(DEAL_CASES, 1):
+        code_html = (f'<span class="dc-code">No. {esc(c["code"])}</span>' if c.get("code")
+                     else f'<span class="dc-code">계약 사례 {i}</span>')
+        note = f'<small>{esc(c["premium_note"])}</small>' if c.get("premium_note") else ""
+        cards.append(
+            '      <li class="dc-item">\n'
+            '        <article class="dc-card">\n'
+            '          <div class="dc-top">\n'
+            '            <span class="dc-badge">거래 완료</span>\n'
+            f'            <span class="dc-where">{esc(c["area"])} · {esc(c["brand"])}</span>\n'
+            f'            {code_html}\n'
+            '          </div>\n'
+            f'          <h3 class="dc-q">“{esc(c["question"])}”</h3>\n'
+            f'          <p class="dc-body">{esc(c["body"])}</p>\n'
+            '          <dl class="dc-figs">\n'
+            f'            <div><dt>권리금</dt><dd>{esc(c["premium"])}{note}</dd></div>\n'
+            f'            <div><dt>월매출</dt><dd>{esc(c["sales"])}</dd></div>\n'
+            f'            <div><dt>예상 월 순수익</dt><dd>{esc(c["profit"])}<small>회수 {esc(c["payback"])}</small></dd></div>\n'
+            '          </dl>\n'
+            f'          <p class="dc-point"><span>확인 포인트</span>{esc(c["point"])}</p>\n'
+            '        </article>\n'
+            '      </li>'
+        )
+    cards_html = "\n".join(cards)
+    summary = _deal_case_area_summary()
+    min_payback = min(c["payback_min"] for c in DEAL_CASES)
+    return f"""<section class="section section-cases" id="cases" aria-labelledby="casesTitle">
+    <div class="wrap">
+      <header class="section-head center">
+        <p class="eyebrow dark"><span class="eyebrow-line"></span>DEALS · 실제 계약 사례</p>
+        <h2 id="casesTitle">계약까지 간 손님은 <em>무엇을 먼저 물었을까요?</em></h2>
+        <p class="section-lead">직접 계약으로 마무리된 매장 {DEAL_CASE_COUNT}곳을 손님이 처음 던진 질문과 함께 정리했습니다. 지점명·상세 주소·연락처는 적지 않고, 시·구와 브랜드, 공개 가능한 숫자만 담았습니다.</p>
+      </header>
+      <p class="dc-summary"><b>계약 사례 {DEAL_CASE_COUNT}건</b><span>{esc(summary)}</span><span>가장 짧은 회수 기간 약 {min_payback}개월</span></p>
+      <ol class="dc-list">
+{cards_html}
+      </ol>
+      <div class="dc-foot">
+        <p class="dc-note">실제로 계약이 끝난 매장만 싣습니다. 예상 월 순수익은 점주 제시 자료 기준이고, 회수 기간은 권리금 ÷ 예상 월 순수익을 올림해 계산했습니다. 새 사례는 확인되는 대로 추가합니다.</p>
+        <a class="dc-more" href="guides/verified-cases-guide.html">익명 실거래 사례 자세히 보기 →</a>
+      </div>
+    </div>
+  </section>"""
+
+
+def update_index_deal_cases() -> bool:
+    """메인 index.html 의 익명 계약 사례 섹션(마커 사이)을 다시 씁니다."""
+    if not INDEX_FILE.exists():
+        return False
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    if DEAL_CASES_START not in source or DEAL_CASES_END not in source:
+        return False
+    block = f"{DEAL_CASES_START}\n  {deal_cases_section_html()}\n  {DEAL_CASES_END}"
+    new_source = re.sub(
+        re.escape(DEAL_CASES_START) + r".*?" + re.escape(DEAL_CASES_END),
+        lambda _m: block, source, count=1, flags=re.S,
+    )
+    if new_source != source:
+        INDEX_FILE.write_text(new_source, encoding="utf-8")
+        return True
+    return False
+
+
 def build_verified_cases_guide(listings: list, groups: dict, brand_links: list, as_of: str, total: int) -> str:
-    """익명 실거래 사례 가이드(2026-12-21 신설) — 지점명·상세 위치 없이 브랜드·권역·구간·검증 포인트만."""
+    """익명 실거래 사례 가이드 — 직접 계약 7건을 손님이 먼저 묻는 질문과 함께(2026-12-30 갱신)."""
     slug = "verified-cases-guide"
-    title = "익명 실거래 사례 — 브랜드·권역·비용 구간으로 보는 양도양수 성사 매장 | 에이피파트너"
+    n = DEAL_CASE_COUNT
+    min_payback = min(c["payback_min"] for c in DEAL_CASES)
+    summary = _deal_case_area_summary()
+    title = f"익명 실거래 사례 — 손님이 먼저 묻는 질문으로 보는 양도양수 계약 {n}건 | 에이피파트너"
     description = (
-        "지점명·상세 위치를 공개하지 않고 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 실거래 사례입니다. "
-        f"서울 강동구 역세권 메가커피 1억 5,500만 원대 성사 사례 포함, {as_of} 기준."
+        "지점명·상세 위치를 공개하지 않고, 직접 계약한 "
+        f"{n}건을 손님의 첫 질문·권리금·월매출·예상 월 순수익·검증 포인트로 정리한 익명 계약 사례입니다. "
+        f"{as_of} 기준."
     )
     keywords = ",".join([
-        "익명 실거래 사례", "프랜차이즈 양도양수 사례", "메가커피 양도양수 사례", "카페 양도양수 성사",
-        "우지커피 양도양수", "양도양수 계약 사례", "서울 카페 양도 사례", "양도양수 성사 사례",
+        "익명 실거래 사례", "프랜차이즈 양도양수 사례", "계약 사례", "메가커피 양도양수 사례",
+        "카페 양도양수 성사", "우지커피 양도양수", "투썸플레이스 양도양수", "양도양수 계약 사례",
+        "양도양수 성사 사례",
     ])
-    cases = [
-        {
-            "no": "사례 1",
-            "brand": "메가커피",
-            "area": "서울 강동구 역세권",
-            "premium": "1억 5,500만 원대",
-            "sales": "월 3,000만 원대",
-            "profit": "월 약 950만 원 · 약 17개월",
-            "points": "배달 비중 5% 미만인 홀 중심 매장 · 시설 등급 A · 역세권 유동 수요 · 부가세 신고서와 POS·카드 정산 대조 우선",
-        },
-        {
-            "no": "사례 2",
-            "brand": "메가커피",
-            "area": "서울 종로구 대학가 상권",
-            "premium": "2억 원대 (2억 2,000만 원)",
-            "sales": "월 3,000만 원대",
-            "profit": "월 약 1,240만 원 · 약 18개월",
-            "points": "학기·방학 인건비 차이(학기 월 520만 원 → 방학 140~220만 원) · 주말 1인 운영 · 배달 비중 13%",
-        },
-        {
-            "no": "사례 3",
-            "brand": "우지커피",
-            "area": "서울 서초구 주거 상권",
-            "premium": "2억 원대 (2억 2,500만 원)",
-            "sales": "월 5,000만 원대",
-            "profit": "월 약 1,320만 원 · 약 17개월",
-            "points": "단지 안 2면 코너 상가 · 배달 비중 31.7%와 배달 수수료 부담 · 다수 인력 운영 구조 → 배달 정산서와 실제 근무표 확인",
-        },
-    ]
     case_rows = "".join(
         f'<tr><th scope="row">{esc(c["no"])}</th>'
+        f'<td data-label="첫 질문">“{esc(c["question"])}”</td>'
         f'<td data-label="브랜드·권역">{esc(c["brand"])} · {esc(c["area"])}</td>'
-        f'<td data-label="권리금 구간">{esc(c["premium"])}</td>'
+        f'<td data-label="권리금 구간">{esc(_deal_case_price(c))}</td>'
         f'<td data-label="월매출 구간">{esc(c["sales"])}</td>'
-        f'<td data-label="예상 월 순수익·회수">{esc(c["profit"])}</td>'
-        f'<td data-label="검증 포인트">{esc(c["points"])}</td></tr>'
-        for c in cases
+        f'<td data-label="예상 월 순수익·회수">{esc(c["profit"])} · {esc(c["payback"])}</td>'
+        f'<td data-label="검증 포인트">{esc(c["point"])}</td></tr>'
+        for c in DEAL_CASES
     )
     case_table = (
         '<div class="sx-compare-wrap"><table class="sx-compare sx-case-table">'
-        f'<caption>익명 성사 사례 3건 · {esc(as_of)} 기준</caption>'
-        '<thead><tr><th scope="col">사례</th><th scope="col">브랜드 · 권역</th><th scope="col">권리금 구간</th>'
-        '<th scope="col">월매출 구간</th><th scope="col">예상 월 순수익 · 회수 기간</th><th scope="col">검증 포인트</th></tr></thead>'
+        f'<caption>익명 계약 사례 {n}건 · {esc(as_of)} 기준</caption>'
+        '<thead><tr><th scope="col">사례</th><th scope="col">손님이 먼저 묻는 질문</th>'
+        '<th scope="col">브랜드 · 권역</th><th scope="col">권리금 구간</th>'
+        '<th scope="col">월매출 구간</th><th scope="col">예상 월 순수익 · 회수 기간</th>'
+        '<th scope="col">검증 포인트</th></tr></thead>'
         f"<tbody>{case_rows}</tbody></table></div>"
-        '<p class="sx-note">사례 1의 협의 전 제시 금액은 1억 9,000만 원이며, 협의 후 1억 5,500만 원대에 성사됐습니다. '
-        '사례 2·3은 거래 완료 당시 공개된 권리금 기준의 구간입니다. 예상 월 순수익은 점주 제시 자료 기준이고, '
+        '<p class="sx-note">사례 3(서울 강동구 메가커피)은 협의 전 제시 금액 1억 9,000만 원에서 1억 5,500만 원대로 조정돼 계약이 마무리됐습니다. '
+        '나머지 사례는 거래 완료 당시 공개된 권리금 기준입니다. 예상 월 순수익은 점주 제시 자료 기준이고, '
         '회수 기간은 권리금 ÷ 예상 월 순수익을 올림해 계산했습니다. 금액은 모두 권리금 기준이며 본사 승계 비용·교육비·'
-        '시설 보완비는 포함하지 않았습니다.</p>'
+        '시설 보완비는 포함하지 않았습니다. 지점명·상세 주소·연락처는 공개하지 않습니다.</p>'
     )
     faqs = [
         ("익명 실거래 사례의 금액은 어떤 기준인가요?",
          "금액은 권리금 기준입니다. 본사 승계 비용·교육비·시설 보완비는 권리금에 포함되지 않습니다. "
          "공개 목록의 제시 금액과 실제 협의 금액은 다를 수 있습니다."),
-        ("서울 강동구 역세권 메가커피는 얼마에 성사됐나요?",
-         "협의 전 제시 금액은 1억 9,000만 원이었고, 협의 후 1억 5,500만 원대에 성사됐습니다. "
-         "월매출은 월 3,000만 원대, 예상 월 순수익은 월 약 950만 원으로 회수 기간은 약 17개월입니다."),
+        ("계약 사례는 몇 건인가요?",
+         f"{as_of} 기준 직접 계약이 확인된 매장 {n}곳을 손님이 먼저 묻는 질문과 함께 정리했습니다. "
+         "거래 완료 매장은 금액과 조건을 구간으로만 싣고, 새 사례는 확인되는 대로 추가합니다."),
+        ("서울 강동구 메가커피는 얼마에 성사됐나요?",
+         "제시 금액은 1억 9,000만 원이었고, 협의 후 1억 5,500만 원대에 성사됐습니다. "
+         "월매출은 월 3,000만 원대, 예상 월 순수익은 약 952만 원으로 회수 기간은 약 17개월입니다."),
         ("왜 지점명과 상세 위치를 공개하지 않나요?",
-         "점주 보호를 위해 공개 화면에는 브랜드와 시·구·상권 수준의 권역만 씁니다. "
+         "점주 보호를 위해 공개 화면에는 브랜드와 시·구 수준의 권역만 씁니다. "
          "지점명, 상세 주소, 점주 연락처는 공개하지 않고 상담에서 안내합니다."),
-        ("실거래 사례는 몇 건인가요?",
-         f"{as_of} 기준 성사·거래 완료가 확인된 매장 3곳을 브랜드·권역·구간으로만 정리했습니다. "
-         "거래 완료 매장은 금액과 조건을 범위로만 싣고, 새 사례는 확인되는 대로 추가합니다."),
+        ("서울 서초구 우지커피는 어떤 조건이었나요?",
+         "직원 1명과 아르바이트 10명이 운영하고 점주는 발주·관리만 보는 구조였습니다. "
+         "권리금 2억 2,500만 원, 월매출 5,000만 원대, 예상 월 순수익 약 1,326만 원으로 회수 기간은 약 17개월입니다."),
         ("본사 양도 게시판이나 타사에서 본 매물도 검증해 주나요?",
          "네. 메가커피 등 본사 양도 게시판이나 타사에서 보신 매물도 실매출·점포 조건을 함께 교차 검증해 드립니다. "
          "게시 번호나 캡처를 카톡으로 보내 주시면 어떤 자료를 확인해야 하는지부터 정리해 드립니다."),
@@ -7784,9 +8009,9 @@ def build_verified_cases_guide(listings: list, groups: dict, brand_links: list, 
          "부가세 신고서·POS·카드·배달 정산으로 직접 교차 검증해야 합니다. 매출 교차 검증 순서는 인수 전 체크리스트 가이드에서 볼 수 있습니다."),
     ]
     qa_html = guide_quick_answer([
-        "지점명·상세 위치는 공개하지 않고 <b>브랜드·권역·권리금 구간·월매출 구간·검증 포인트</b>만 정리했습니다.",
-        "서울 강동구 역세권 메가커피는 <b>권리금 1억 5,500만 원대</b>(협의 전 제시 1억 9,000만 원)에 성사됐습니다.",
-        f"{esc(as_of)} 기준 성사·거래 완료가 확인된 매장 <b>3곳</b>을 정리했습니다. 금액은 권리금 기준입니다.",
+        "지점명·상세 위치는 공개하지 않고 <b>손님이 먼저 묻는 질문과 브랜드·권역·권리금·월매출·예상 월 순수익</b>만 정리했습니다.",
+        "서울 강동구 메가커피는 <b>권리금 1억 5,500만 원대</b>(협의 전 제시 1억 9,000만 원)에 성사됐습니다.",
+        f"{esc(as_of)} 기준 직접 계약이 확인된 매장 <b>{n}곳</b>을 정리했습니다. 금액은 권리금 기준입니다.",
     ])
     faq_html = hub_faq_html(faqs)
 
@@ -7797,28 +8022,28 @@ def build_verified_cases_guide(listings: list, groups: dict, brand_links: list, 
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>GUIDE · CASES</p>
-      <h1>익명 실거래 사례<br /><em>브랜드·권역·비용 구간으로 보는 성사 매장</em></h1>
-      <p class="sx-lead">점주 보호를 위해 지점명과 상세 위치는 공개하지 않습니다. 대신 브랜드·권역·권리금 구간·월매출 구간·검증 포인트를
-        같은 형식으로 정리해, 실제 성사된 매장이 어떤 조건과 숫자로 움직였는지 비교해 볼 수 있게 했습니다.</p>
+      <h1>익명 실거래 사례<br /><em>손님이 먼저 묻는 질문으로 보는 계약 {n}건</em></h1>
+      <p class="sx-lead">점주 보호를 위해 지점명과 상세 위치는 공개하지 않습니다. 대신 손님이 처음 던진 질문과 함께 브랜드·권역·권리금 구간·월매출 구간·검증 포인트를
+        같은 형식으로 정리해, 실제 계약으로 이어진 매장이 어떤 조건과 숫자로 움직였는지 비교해 볼 수 있게 했습니다.</p>
       {qa_html}
       {trust_strip_html(total, as_of)}
       <div class="sx-tags">
-        <span>익명 사례 3건</span>
+        <span>계약 사례 {n}건</span>
         <span>지점명·상세 위치 비공개</span>
         <span>권리금 기준</span>
         <span>확인 기준일 {esc(as_of)}</span>
       </div>
       <div class="sx-facts sx-facts-four">
-        <div class="sx-fact"><span>성사 사례</span><b class="gold">3건</b></div>
-        <div class="sx-fact"><span>가장 짧은 회수 기간</span><b>약 17개월</b></div>
-        <div class="sx-fact"><span>지역</span><b>서울 3개 구</b></div>
+        <div class="sx-fact"><span>계약 사례</span><b class="gold">{n}건</b></div>
+        <div class="sx-fact"><span>가장 짧은 회수 기간</span><b>약 {min_payback}개월</b></div>
+        <div class="sx-fact"><span>지역</span><b>{esc(summary)}</b></div>
         <div class="sx-fact"><span>확인 기준일</span><b>{esc(as_of)}</b></div>
       </div>
     </div>
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
-      <h2>익명 성사 사례 3건</h2>
+      <h2>익명 계약 사례 {n}건</h2>
       {guide_asof_line(as_of)}
       {case_table}
 
@@ -11930,7 +12155,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
             "no-premium-guide": "권리금 0원 무권리 매장의 뜻과 무권리여도 확인해야 할 비용·시설·승계 항목을 정리했습니다.",
             "seoul-transfer-guide": "서울 공개 실사 매장의 구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간을 정리했습니다.",
             "acquisition-checklist-guide": "부가세 신고서·POS·카드·배달 정산 교차 검증 5단계와 인수 전 체크리스트, 본사 승인 거절 시 계약금 안전장치, 상담·수수료 안내를 정리했습니다.",
-            "verified-cases-guide": "지점명·상세 위치 없이 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 익명 성사 사례 3건입니다.",
+            "verified-cases-guide": f"지점명·상세 위치 없이 손님이 먼저 묻는 질문과 권리금·월매출·예상 월 순수익·검증 포인트로 정리한 익명 계약 사례 {DEAL_CASE_COUNT}건입니다.",
             "incheon-transfer-guide": "인천 공개 실사 매장의 군·구별·브랜드별 권리금 중앙값과 예상 순수익, 회수 기간, 서울·경기 비교를 정리했습니다.",
             "brand-payback-guide": "공개 실사 매장을 브랜드별로 묶어 권리금 중앙값과 예상 월 순수익, 회수 기간, 12개월 이하 회수 비율을 비교했습니다.",
             "budget-transfer-guide": "권리금 예산 구간별 매장 수와 권리금 중앙값, 회수 기간, 많은 업종을 정리했습니다.",
@@ -12550,7 +12775,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [무권리 매장 가이드]({BASE_URL}/guides/no-premium-guide.html) — 권리금 0원 매장의 뜻과 확인할 것",
         f"- [서울 양도양수 시세 가이드]({BASE_URL}/guides/seoul-transfer-guide.html) — 서울 구별·브랜드별 권리금 중앙값과 회수 기간",
         f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html) — 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 계약금 안전장치, 수수료 안내",
-        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html) — 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
+        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html) — 손님이 먼저 묻는 질문과 권리금·월매출·검증 포인트로 정리한 익명 계약 사례 {DEAL_CASE_COUNT}건",
         f"- [경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html) — 경기 시·군별·브랜드별 권리금 중앙값과 회수 기간, 서울·인천 비교",
         f"- [카페 vs 치킨·주점 업종 비교]({BASE_URL}/guides/cafe-vs-chicken-guide.html) — 업종별 양도양수 권리금·예상 순수익·회수 기간과 공정위 정보공개서 신규 창업비용",
         f"- [계약·본사승인·특약 체크포인트]({BASE_URL}/guides/contract-caution-guide.html) — 계약서 특약 10항목·본사 가맹 승인 5단계·계약금 안전장치",
@@ -12762,7 +12987,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천",
         f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ {len(GUIDE_ARTICLES) + 1}편 (질문·답변, {updated_at} 기준)",
         f"- [인수 전 체크리스트·교차 검증]({BASE_URL}/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내",
-        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html): 브랜드·권역·권리금 구간·월매출 구간·검증 포인트로 정리한 성사 사례 3건",
+        f"- [익명 실거래 사례]({BASE_URL}/guides/verified-cases-guide.html): 손님이 먼저 묻는 질문과 권리금·월매출·검증 포인트로 정리한 익명 계약 사례 {DEAL_CASE_COUNT}건",
         f"- [경기도 양도양수 시세 가이드]({BASE_URL}/guides/gyeonggi-transfer-guide.html): 경기 시·군별·브랜드별 권리금 중앙값·회수 기간",
         f"- [카페 vs 치킨·주점 업종 비교]({BASE_URL}/guides/cafe-vs-chicken-guide.html): 업종별 창업비용·회수 기간·공정위 정보공개서 신규 창업비용",
         f"- [계약·본사승인·특약 체크포인트]({BASE_URL}/guides/contract-caution-guide.html): 특약 10항목·본사 가맹 승인 5단계·계약금 안전장치",
@@ -13137,6 +13362,8 @@ def main() -> int:
         print("index.html 점포 수 초기값 갱신")
     if update_index_region_board(rgs):
         print("index.html 지역 허브 링크 갱신")
+    if update_index_deal_cases():
+        print("index.html 익명 계약 사례 갱신")
     if update_index_rss_link():
         print("index.html RSS 자동 발견 링크 추가")
     if missing:

@@ -4238,3 +4238,84 @@ body.budget-open { overflow: hidden; }
   .tp-rec { font-size: 10.5px; padding: 2px 7px; }
   .tp-go { font-size: 22px; }
 }
+
+/* ==========================================================================
+   2026-12-30 — 익명 계약 사례 (직접 계약 7건 · 손님이 먼저 묻는 질문) — 모바일 우선
+   · 섹션 마커 `SEO:DEAL-CASES` 안의 카드를 꾸밉니다. 카드 본문은 build_seo_pages.py 의 DEAL_CASES.
+   · 모바일: 한 줄 카드(질문 → 본문 → 숫자 3칸 → 확인 포인트), 760px 이상 2열.
+   ========================================================================== */
+.section-cases {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7F8FA 100%);
+  padding: 52px 0 56px;
+}
+.section-cases h2 em { font-style: normal; color: var(--gold-deep); }
+.section-cases .section-head { margin-bottom: 18px; }
+.dc-summary {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  margin: 0 auto 18px; max-width: 780px; font-size: 11.5px; color: #5B6577; text-align: center;
+}
+.dc-summary > * {
+  display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
+  background: #fff; border: 1px solid var(--line); white-space: nowrap; line-height: 1.25;
+}
+.dc-summary b { color: var(--navy); background: #F7F1E3; border-color: #E7D6B0; font-weight: 700; }
+.dc-list { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dc-item { list-style: none; min-width: 0; }
+.dc-card {
+  display: flex; flex-direction: column; height: 100%; min-width: 0;
+  padding: 17px 16px 15px; background: #fff;
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm);
+}
+.dc-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }
+.dc-badge {
+  display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 5px;
+  background: var(--navy); color: var(--gold-soft);
+  font-size: 10px; font-weight: 800; letter-spacing: .05em; line-height: 1.2;
+}
+.dc-where { font-size: 12.5px; font-weight: 700; color: var(--navy); letter-spacing: -0.01em; }
+.dc-code { margin-left: auto; font-size: 10.5px; font-weight: 700; color: #8A94A6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dc-q {
+  margin-top: 11px; font-size: 16.5px; font-weight: 800; line-height: 1.4;
+  color: var(--navy); letter-spacing: -0.035em; word-break: keep-all;
+}
+.dc-body { margin-top: 7px; font-size: 12.5px; line-height: 1.72; color: #4A5568; word-break: keep-all; }
+.dc-figs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line-soft);
+}
+.dc-figs > div { padding: 0 7px; border-left: 1px solid var(--line-soft); min-width: 0; }
+.dc-figs > div:first-child { padding-left: 0; border-left: 0; }
+.dc-figs dt { font-size: 10px; color: #8A94A6; letter-spacing: .01em; white-space: nowrap; }
+.dc-figs dd { margin-top: 2px; font-size: 12.5px; font-weight: 700; color: var(--navy); line-height: 1.35; letter-spacing: -0.02em; word-break: keep-all; }
+.dc-figs dd small { display: block; margin-top: 1px; font-size: 10px; font-weight: 600; color: #8A6D3B; }
+.dc-point {
+  margin-top: 11px; padding: 7px 9px; border-radius: 8px;
+  background: #FBF8F1; border: 1px solid #EEE2C8;
+  font-size: 11px; line-height: 1.55; color: #6E5B36; word-break: keep-all;
+}
+.dc-point span {
+  display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 4px;
+  background: #F2E6CC; color: #8C6F32; font-size: 9.5px; font-weight: 700; letter-spacing: .03em;
+  vertical-align: 1px;
+}
+.dc-foot { margin-top: 16px; display: flex; flex-direction: column; gap: 9px; align-items: flex-start; }
+.dc-note { font-size: 11.5px; line-height: 1.65; color: var(--muted); word-break: keep-all; }
+.dc-more { font-size: 12.5px; font-weight: 700; color: var(--navy); border-bottom: 1px solid var(--gold); padding-bottom: 1px; }
+
+@media (min-width: 760px) {
+  .section-cases { padding: 68px 0 72px; }
+  .section-cases .section-head { margin-bottom: 20px; }
+  .dc-summary { font-size: 12px; margin-bottom: 22px; }
+  .dc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .dc-card { padding: 22px 22px 20px; }
+  .dc-q { font-size: 18px; }
+  .dc-body { font-size: 13.5px; }
+  .dc-figs > div { padding: 0 12px; }
+  .dc-figs dt { font-size: 11px; }
+  .dc-figs dd { font-size: 14.5px; }
+  .dc-figs dd small { font-size: 11px; }
+  .dc-point { font-size: 12px; }
+  .dc-foot { flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; }
+  .dc-note { max-width: 62ch; font-size: 12px; }
+  .dc-more { white-space: nowrap; font-size: 13px; }
+}

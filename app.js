@@ -398,7 +398,7 @@
     {
       "id": "ap-003",
       "code": "AP-003",
-      "status": "live",
+      "status": "closed",
       "region": "서울",
       "district": "금천구",
       "area": "서울 금천구 주거상권",
@@ -439,7 +439,7 @@
         "아파트",
         "고매출"
       ],
-      "visible": true,
+      "visible": false,
       "size_band": "소형",
       "store_size": "소형 매장",
       "premium_manwon": 23000

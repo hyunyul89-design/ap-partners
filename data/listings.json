@@ -1,6 +1,6 @@
 {
  "updated_at": "2026-12-30",
- "version": "3.32-ap359-360-1328",
+ "version": "3.33-closed-1321",
  "notice": "공개 화면에는 권리금·매출·순수익·매장 규모 구분만 싣습니다. 점포 조건과 세부 내역은 내역서 요청 후 안내합니다.",
  "date_fields": "registered_at = data/listings.json에 처음 등재된 Git 커밋 날짜(사이트 공개 등록일, YYYY-MM-DD) · verified_at = 점주 확인·조건 최신화 커밋으로 기록이 확인된 날짜만(없으면 null). 실제 확인 없이 날짜를 바꾸지 않습니다.",
  "listings": [
@@ -111,7 +111,7 @@
   {
    "id": "ap-003",
    "code": "AP-003",
-   "status": "live",
+   "status": "closed",
    "region": "서울",
    "district": "금천구",
    "area": "서울 금천구 주거상권",
@@ -152,7 +152,7 @@
     "아파트",
     "고매출"
    ],
-   "visible": true,
+   "visible": false,
    "size_band": "소형",
    "store_size": "소형 매장",
    "premium_manwon": 23000,
@@ -2078,7 +2078,7 @@
   {
    "id": "ap-041",
    "code": "AP-041",
-   "status": "live",
+   "status": "closed",
    "region": "인천",
    "district": "미추홀구",
    "area": "인천 미추홀구 상권",
@@ -2117,7 +2117,7 @@
     "프랜차이즈",
     "미추홀구"
    ],
-   "visible": true,
+   "visible": false,
    "size_band": "대형",
    "store_size": "대형 매장",
    "premium_manwon": 12000,
@@ -7090,7 +7090,7 @@
   {
    "id": "ap-144",
    "code": "AP-144",
-   "status": "live",
+   "status": "closed",
    "region": "서울",
    "district": "중구",
    "area": "서울 중구 대로변 대형 매장 상권",
@@ -7136,7 +7136,7 @@
     "대형매장",
     "키오스크"
    ],
-   "visible": true,
+   "visible": false,
    "size_band": "대형",
    "store_size": "대형 매장",
    "premium_manwon": 47500,
@@ -7380,7 +7380,7 @@
   {
    "id": "ap-149",
    "code": "AP-149",
-   "status": "live",
+   "status": "closed",
    "region": "서울",
    "district": "구로구",
    "area": "서울 구로구 주거·학군 상권",
@@ -7432,7 +7432,7 @@
     "창고",
     "좌석"
    ],
-   "visible": true,
+   "visible": false,
    "size_band": "대형",
    "store_size": "대형 매장",
    "seats": 64,
