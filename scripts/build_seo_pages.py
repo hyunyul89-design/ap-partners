@@ -96,7 +96,7 @@ PAGE_UPDATED = "2026-12-30"
 # 2026122803 — 주력 3개 브랜드 순환 풀 중 메뉴 단독 사진 3장을 간판·로고가 보이는 매장 사진으로 교체(4장 모두 매장 사진 → 혼합 캡션 제거) · 캐시 갱신
 # 2026123001 — 저해상 대표 사진 5장(메가커피·빽다방·배스킨라빈스·이디야커피·서브웨이) 1000×625 간판·로고 사진으로 교체 · 목구멍 공식 매장 사진 추가 · 플랜에이스터디카페 사진 alias · 유입 5종 브리징 · 오후 카톡 유도 · 등록일·최신화일 필드 · 캐시 갱신
 # 2026123002 — AP-359 스시이안앤(대구 달서구)·AP-360 빽다방(대구 수성구) 신규 등록 · 스시이안앤 공식 매장 사진(간판) 추가 · 캐시 갱신
-ASSET_VERSION = "2026123002"  # 2026-12-30 — AP-359·360 신규 · 스시이안앤 브랜드 사진, 캐시 갱신
+ASSET_VERSION = "2026123003"  # 2026-12-30 — 네이버 SEO TOP 3: 점포 제목·H1·FAQ, 브랜드 승인·재납부 답 박스·FAQ, 신선도 서명
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -2719,6 +2719,177 @@ def listing_date(value) -> str:
     return value
 
 
+# ---------------------------------------------------------------- 점포 제목·H1·FAQ (2026-12-30 네이버 SEO TOP 3)
+# 검색어 어순([시/구] [브랜드] [업종] 양도양수 매물) + 실수치(월 순수익)를 제목·H1에 세웁니다.
+# 상위 노출 중인 타사 매물 페이지들이 공통으로 쓰는 형식이고, 우리 1,328개 제목에는
+# '매물'·'순수익'이 한 번도 없었습니다(2026-12-30 대조 분석).
+def store_region_label(L: dict) -> str:
+    """'대구 달서구' — 제목·H1 검색어 어순용 시·도 + 시·군·구(중복·빈칸 없이)."""
+    region = str(L.get("region") or "").strip()
+    district = str(L.get("district") or "").strip()
+    if district and district != region:
+        return f"{region} {district}".strip()
+    return region or str(L.get("area") or "").strip()
+
+
+def store_title_figure(L: dict) -> str:
+    """제목·H1에 붙는 대표 수치 — 예상 순수익 → 권리금 → 월 매출 순.
+
+    빈칸·None·'0원'이 나오지 않게, 쓸 수 있는 값이 하나도 없으면 빈 문자열을 돌려줍니다.
+    """
+    p = profit_of(L)
+    if p > 0:
+        return f"월 순수익 {fmt_manwon(p)}"
+    prem = premium_of(L)
+    if prem > 0:
+        return f"권리금 {fmt_manwon(prem)}"
+    try:
+        sales = int(round(float((L.get("monthly_sales") or {}).get("avg_manwon") or 0)))
+    except (TypeError, ValueError):
+        sales = 0
+    if sales > 0:
+        return f"월 매출 {fmt_manwon(sales)}"
+    return ""
+
+
+def store_title(L: dict) -> str:
+    """점포 <title> — `{시·도 시·구} {브랜드} {업종} 양도양수 매물 | 월 순수익 {금액} | No. {코드} | 에이피파트너`."""
+    parts = [f"{store_region_label(L)} {L['brand']} {L['category']} 양도양수 매물".strip()]
+    figure = store_title_figure(L)
+    if figure:
+        parts.append(figure)
+    parts.append(f"No. {L['code']}")
+    parts.append("에이피파트너")
+    return " | ".join(parts)
+
+
+def prem_str(S: dict) -> str:
+    """다른 매장 소개용 짧은 권리금 표기 — '권리금 1억 3,500만 원' / '무권리'."""
+    if is_no_premium(S):
+        return "무권리"
+    v = premium_of(S)
+    return f"권리금 {fmt_manwon(v)}" if v > 0 else "권리금 상담 안내"
+
+
+def store_faqs(L: dict, siblings: list | None = None) -> list:
+    """점포 페이지 고유 FAQ 3문항 — 매물별 실제 공개 수치·브랜드 시세를 답변에 넣습니다.
+
+    창업세상·창업해 등 상위 매물 페이지는 모두 매물마다 Q&A를 두고, 네이버 AI 브리핑이
+    인용할 수 있는 사실 문장을 갖고 있습니다. 우리 점포 페이지에는 FAQ가 없었습니다.
+    상세 위치·임대 조건 비공개 원칙은 그대로 두고, 공개 수치(권리금·월 매출·예상 순수익·
+    회수 기간·매장 규모·수익률·권리금 구성·같은 브랜드 시세·키워드·등재일)만 인용해
+    페이지마다 문장이 달라지게 합니다(유사문서 완화).
+    """
+    code = L["code"]
+    brand = L["brand"]
+    cat = L["category"]
+    loc = store_region_label(L)
+    prem = premium_of(L)
+    prof = profit_of(L)
+    try:
+        sales_avg = int(round(float((L.get("monthly_sales") or {}).get("avg_manwon") or 0)))
+    except (TypeError, ValueError):
+        sales_avg = 0
+    sales_label = str((L.get("monthly_sales") or {}).get("label") or "").strip()
+    sales_label = re.sub(r"^월\s*평균\s*", "", sales_label)
+    prof_label = re.sub(r"^월\s*약\s*", "", profit_label(L)) if prof > 0 else ""
+    spec = public_spec(L)
+    spec_sentence = f"매장 규모는 {spec}입니다." if spec != "규모 상담 안내" else "매장 규모는 상담에서 안내합니다."
+    note = public_area_note(L.get("area_note", ""))
+
+    if is_no_premium(L):
+        prem_text = "없음(무권리)"
+    elif prem > 0:
+        prem_text = fmt_manwon_any(prem)
+    else:
+        prem_text = "상담 안내"
+    sales_text = sales_label or "유선 상담 안내"
+
+    cost_items = [
+        f"{str(it.get('label')).strip()} {str(it.get('value')).strip()}"
+        for it in (L.get("initial_cost") or {}).get("items", [])
+        if str(it.get("label") or "").strip() and str(it.get("value") or "").strip()
+    ]
+    cost_sentence = f"공개된 권리금 구성 항목은 {', '.join(cost_items)}입니다. " if cost_items else ""
+    ratio_sentence = ""
+    if prof > 0 and sales_avg > 0:
+        ratio_sentence = f"예상 월 순수익은 월 평균 매출의 약 {prof / sales_avg * 100:.1f}% 수준입니다. "
+
+    if prof > 0:
+        money = (
+            f"권리금은 {prem_text}, 월 평균 매출은 {sales_text}(50만 원 단위 올림), "
+            f"예상 월 순수익은 {prof_label}입니다. {ratio_sentence}권리금 기준 회수 기간은 "
+            f"{payback_label(prem, prof)}이고, {spec_sentence} {cost_sentence}"
+        )
+    else:
+        money = (
+            f"권리금은 {prem_text}, 월 평균 매출은 {sales_text}이고, 예상 월 순수익은 "
+            f"{PROFIT_EMPTY_NOTE}입니다. {spec_sentence} {cost_sentence}"
+        )
+    st = brand_stats(siblings) if siblings else None
+    rank_sentence = ""
+    if st and st["n"] > 1:
+        rank = 1 + sum(1 for S in siblings if S.get("id") != L.get("id") and premium_of(S) > prem)
+        rank_sentence = f"같은 {brand} 공개 매장 {st['n']}곳 가운데 권리금이 {rank}번째로 높은 편입니다. "
+    q1 = f"{loc} {brand} {cat} 매물(No. {code})의 권리금과 예상 순수익은 얼마인가요?"
+    a1 = (
+        f"{loc} {brand} {cat} 양도양수 매물(No. {code})의 {money}"
+        f"{rank_sentence}수치는 점주 제시 자료를 기준으로 정리한 값이라 계약 전 최신 자료로 다시 확인합니다."
+    )
+
+    kws = public_keywords(L)[:6]
+    kw_sentence = f"매장 키워드는 {', '.join(kws)}입니다. " if kws else ""
+    cmp_sentence = ""
+    if st:
+        if st["n"] > 1:
+            if prem > st["prem_med"]:
+                pos = "높은 편"
+            elif prem < st["prem_med"]:
+                pos = "낮은 편"
+            else:
+                pos = "같은 수준"
+            cmp_sentence = (
+                f"같은 {brand} 공개 매장 {st['n']}곳의 권리금 중앙값은 {fmt_manwon(st['prem_med'])}, "
+                f"예상 순수익 중앙값은 {profit_text(st['profit_med'])}으로, "
+                f"이 매장의 권리금은 중앙값보다 {pos}입니다. "
+            )
+            # 같은 브랜드의 다른 공개 매장 — 같은 지역을 앞에 두고 최대 3곳
+            others = [S for S in siblings if S.get("id") != L.get("id")]
+            others.sort(key=lambda S: (0 if S.get("region") == L.get("region") else 1,
+                                       0 if S.get("district") == L.get("district") else 1,
+                                       premium_of(S), S.get("code", "")))
+            if others:
+                sibs_txt = ", ".join(
+                    " · ".join(x for x in (f"No. {S['code']}", str(S.get("district") or "").strip(), prem_str(S)) if x)
+                    for S in others[:3]
+                )
+                cmp_sentence += f"같은 브랜드의 다른 공개 매장으로는 {sibs_txt} 등이 있습니다. "
+        else:
+            cmp_sentence = f"현재 {brand} 공개 매장은 이 매장 1곳입니다. "
+    q2 = f"{loc} {brand} 매장의 위치와 영업 조건은 어떻게 되나요?"
+    a2 = (
+        f"매장은 {loc} 상권에 있습니다. "
+        + (f"공개 가능한 영업 조건은 '{note}'입니다. " if note else "")
+        + f"{kw_sentence}{cmp_sentence}"
+        "지점명과 상세 위치, 점포 사용료·관리비·공과금과 임대 조건은 점주 보호를 위해 "
+        "공개하지 않고 상담에서 안내합니다."
+    )
+
+    reg_at = listing_date(L.get("registered_at"))
+    ver_at = listing_date(L.get("verified_at"))
+    date_sentence = f"이 매물의 사이트 등재일은 {reg_at}입니다. " if reg_at else ""
+    if ver_at:
+        date_sentence += f"점주 확인일은 {ver_at}입니다. "
+    q3 = f"No. {code} {brand} 매물, 계약 전 확인할 항목과 상세 내역서는 어떻게 요청하나요?"
+    a3 = (
+        f"계약 전에는 ① 최근 매출 자료(포스·카드 정산)와 실제 근무표 ② 권리금 {prem_text}의 구성 항목 "
+        f"③ 본사 가맹 승계·명의변경 조건 ④ 점포 사용료·관리비·공과금과 임대 조건을 확인해야 합니다. "
+        f"{date_sentence}항목별 지출 내역서와 상세 자료는 이 페이지의 '상세 지출 보기(No. {code})'에서 "
+        f"희망 업종·지역·예산·연락처를 남기거나, 전화 {PHONE} 또는 카카오톡 {KAKAO}로 요청하시면 안내합니다."
+    )
+    return [(q1, a1), (q2, a2), (q3, a3)]
+
+
 def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
                      robots: str = "index,follow", bridge_pool: list | None = None) -> str:
     code = L["code"]
@@ -2728,16 +2899,30 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
     sales = L["monthly_sales"]
     profit = L["profit"]
 
-    title = f"{brand} 양도양수·창업 · {area} {L['category']} (No. {code}) | 에이피파트너"
+    title = store_title(L)
+    faqs = store_faqs(L, siblings)
+    faq_html = "".join(
+        f'<div class="sx-faq-item"><h3>{esc(q)}</h3><p>{esc(a)}</p></div>' for q, a in faqs
+    )
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q,
+             "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faqs
+        ],
+    }
     shorts = shorts_url(L)
     shorts_note = " 30초 영상으로도 볼 수 있습니다." if shorts else ""
     description = (
-        f"{area} {brand} {L['category']} 실사 매장. {premium_sentence(L)}, "
+        f"{area} {brand} {L['category']} 양도양수 매물. {premium_sentence(L)}, "
         f"{sales['label']}, 예상 순수익 {profit_label(L)}. "
         f"{public_spec(L)}.{shorts_note} 상세 지출과 정확한 위치는 상담에서 안내합니다."
     )
     keywords = ",".join(unique([
-        f"{brand} 양도양수", f"{brand} 창업", f"{brand} {L['category']} 창업",
+        f"{brand} 양도양수", f"{brand} 양도양수 매물", f"{brand} 창업", f"{brand} {L['category']} 창업",
+        f"{store_region_label(L)} {brand} 양도양수",
         f"{L['region']} {L['category']} 창업", f"{L['district']} {L['category']} 양도양수",
         f"{brand} 인수", code,
     ]))
@@ -2810,7 +2995,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
             '<a href="../stores/index.html">전체 점포 색인 →</a></p>'
         )
 
-    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_service, ld], robots=robots)
+    html_out = page_head(title, description, keywords, canonical, [ld_web, ld_service, ld, ld_faq], robots=robots)
     profit_note_html = (
         f'\n      <p class="sx-note">{esc(profit_note(L))}</p>'
         if profit_of(L) <= 0 else ""
@@ -2832,7 +3017,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>STORE DETAIL · NO. {esc(code)}</p>
-      <h1>{esc(brand)} 양도양수 · {esc(L['category'])}<br /><em>{esc(area)}</em></h1>
+      <h1>{esc(store_region_label(L))} {esc(brand)} <span class="nowrap">양도양수 매물</span><br /><em>{esc(L['category'])}{(' · ' + esc(store_title_figure(L))) if store_title_figure(L) else ''}</em></h1>
       <p class="sx-lead">{esc(brand)}{(' · ' + esc(L['brand_note'])) if L.get('brand_note') else ''} 매장을 현장 실사한 뒤, 공개 가능한 수치만 정리했습니다. 인수 전에 확인할 항목과 상담 연결까지 한 페이지에 담았습니다.</p>
       <div class="sx-tags">
         <span>현장 실사 완료</span>
@@ -2870,6 +3055,9 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
 
       <h2>상권과 규모</h2>
       <p class="sx-para">{esc(area)} · {esc_keep_parens(public_area_note(L.get('area_note', '')) )}</p>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
 
       {risk_checklist_html('계약 전 리스크 체크리스트', '아래 네 가지는 계약서에 서명하기 전에 직접 확인해야 할 항목입니다. 확인한 자료는 날짜와 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다.')}
 
@@ -3362,7 +3550,89 @@ def brand_faqs_extra(brand: str, items: list, st: dict) -> list:
         answer += " 이 페이지의 '양도양수 실사 체크포인트'에 브랜드 구조에 맞춘 항목을 정리해 두었습니다."
         out.append((f"{brand} 매장 인수 전에 가장 먼저 확인할 것은 무엇인가요?", answer))
 
+    out += brand_transfer_faqs(brand, st)
     return out
+
+
+def brand_transfer_faqs(brand: str, st: dict) -> list:
+    """양도양수 본사 승인·재납부·명의변경 FAQ (2026-12-30 신설).
+
+    네이버 AI 브리핑이 '빽다방 양도양수' 질문에서 뽑아 쓴 사실(양도 신청 5주 전·20일 내 승인 통지·
+    양수인 교육비·본사 예치금 재납부·정보공개서로 확인)에 대응합니다.
+    공정위 정보공개서(FTC_DATA) 실값과 공정위 표준가맹계약서의 일반 원칙만 쓰고,
+    브랜드별 승인 기간·수수료 금액은 지어내지 않습니다.
+    """
+    n = st["n"]
+    ftc = FTC_DATA.get(brand)
+    q1 = f"{brand} 양도양수 때 본사 승인은 언제까지 요청하나요?"
+    a1 = (
+        "공정거래위원회 표준가맹계약서는 가맹점사업자가 계약상 지위를 양도하려는 경우 계약 체결 예정일 "
+        "5주 전까지 본사에 승인을 요청하고, 본사는 요청일로부터 20일 이내에 승인 여부를 통지하도록 정하고 있습니다. "
+        f"실제 신청 기한과 서류는 {brand} 가맹계약서와 본사 절차에 따라 다를 수 있습니다. "
+        f"공개 매장 {n}곳의 권리금 중앙값은 {fmt_manwon(st['prem_med'])}이며, 매장을 정한 뒤에는 권리금 계약보다 "
+        "본사 양도 승인을 먼저 받는 순서로 진행합니다."
+    )
+    q2 = f"{brand} 양도양수 후 양수인이 다시 내는 비용은 무엇인가요?"
+    if ftc:
+        regdate, year, stores, _nnew, _nend, _nterm, sales, cost, fee, interior, _note = ftc
+        fee_text = f"가맹금 {fmt_thousand(fee)} 포함" if fee else "가맹금 없음"
+        sales_text = f", 가맹점 연평균 매출 {fmt_thousand(sales)}" if sales else ""
+        a2 = (
+            "양수인은 본사와 신규 가맹계약을 체결하면서 교육비·본사 예치금 등 가맹금을 다시 내는 경우가 있습니다. "
+            "재납부 항목과 범위는 브랜드·시점에 따라 다릅니다. "
+            f"공정위 정보공개서({regdate} 등록, {year}년 실적)상 {brand} 신규 창업비용 합계는 "
+            f"{fmt_thousand(cost)}({fee_text}, 인테리어 {fmt_thousand(interior)})이고, 가맹점은 {stores:,}곳"
+            f"{sales_text}입니다. 양도 시 재납부 범위와 명의변경 비용은 본사에 서면 견적으로 확인합니다."
+        )
+    else:
+        a2 = (
+            "양수인은 본사와 신규 가맹계약을 체결하면서 교육비·본사 예치금 등 가맹금을 다시 내는 경우가 있습니다. "
+            f"{brand}{josa(brand, '은', '는')} 이 페이지에 공개한 공정위 정보공개서 수치가 없어 금액을 단정하지 않습니다. "
+            "최신 정보공개서와 본사 서면 견적으로 재납부 범위를 확인합니다. "
+            f"공개 매장 {n}곳의 권리금은 {prem_range(st)}입니다."
+        )
+    q3 = f"{brand} 명의변경·가맹 승계는 어떤 순서로 진행하나요?"
+    a3 = (
+        "① 매장·조건 확인과 상담 ② 본사 양도 승인 신청 ③ 승인 여부 통지 확인 ④ 신규 가맹계약·명의변경과 "
+        "양수인 교육 ⑤ 권리금 지급과 시설·비품 인수 순서로 진행합니다. "
+        "명의변경·승인 관련 구체적 비용과 서류는 최신 견적과 정보공개서, "
+        f"{brand} 가맹계약서로 확인해야 합니다."
+    )
+    return [(q1, a1), (q2, a2), (q3, a3)]
+
+
+def brand_transfer_answer_html(brand: str, st: dict) -> str:
+    """브랜드 페이지 '양도양수 본사 승인 · 재납부 · 명의변경' 한눈에 답 박스 (2026-12-30 신설)."""
+    ftc = FTC_DATA.get(brand)
+    n = st["n"]
+    if ftc:
+        regdate, year, stores, _nnew, _nend, _nterm, sales, cost, fee, interior, _note = ftc
+        fee_text = f"가맹금 {fmt_thousand(fee)} 포함" if fee else "가맹금 없음"
+        ftc_line = (
+            f"정보공개서({regdate} 등록, {year}년 실적)상 가맹점 {stores:,}곳 · 신규 창업비용 합계 "
+            f"{fmt_thousand(cost)}({fee_text}, 인테리어 {fmt_thousand(interior)}) · 가맹점 연평균 매출 "
+            f"{fmt_thousand(sales) if sales else '–'}"
+        )
+    else:
+        ftc_line = (
+            f"이 페이지에 공개한 공정위 정보공개서 수치가 없는 브랜드입니다. 공개 실사 매장 {n}곳, "
+            f"권리금 {prem_range(st)}만 확인합니다"
+        )
+    return (
+        '<div class="sx-quick-answer sx-transfer-answer" aria-label="양도양수 본사 승인·재납부·명의변경">'
+        '<p class="sx-qa-title">양도양수 본사 승인 · 재납부 · 명의변경</p>'
+        '<ul>'
+        '<li><b>본사 승인</b> — 공정거래위원회 표준가맹계약서는 양도 승인 요청을 계약 체결 예정일 5주 전까지, '
+        '본사는 요청일로부터 20일 이내 승인 여부를 통지하도록 정하고 있습니다. 실제 기한·서류는 브랜드 가맹계약서에 따라 다릅니다.</li>'
+        '<li><b>재납부</b> — 양수인은 본사와 신규 가맹계약을 체결하며 교육비·본사 예치금 등 가맹금을 다시 내는 경우가 있습니다. '
+        '항목과 금액은 브랜드·시점에 따라 다르므로 본사 서면 견적으로 확인합니다. ' + esc(ftc_line) + '.</li>'
+        '<li><b>명의변경</b> — 권리금 계약을 먼저 맺고 본사 승인을 나중에 받는 방식은 피하고, '
+        '승인·명의변경 조건을 서면으로 확인한 뒤 계약합니다.</li>'
+        '</ul>'
+        f'<p class="sx-note">출처 — 공정거래위원회 정보공개서(franchise.ftc.go.kr) · 공정위 표준가맹계약서 · {esc(FTC_CHECKED)} 원문 확인. '
+        '브랜드·시점에 따라 달라질 수 있으므로 계약 전 최신 정보공개서와 가맹계약서로 확인합니다.</p>'
+        '</div>'
+    )
 
 
 
@@ -3985,6 +4255,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
         '</ul></div>'
     )
     cta_html = brand_cta_html(brand, st)
+    transfer_html = brand_transfer_answer_html(brand, st)
     req_modal_html = brand_request_modal_html(brand, categories[0] if categories else "", st)
     # 2026-12-30 — 유입 5종 브랜드관: 히어로·사진 띠 바로 아래에 같은 예산대 핵심 10종 공개 매물 2곳을 브리징합니다.
     bridge_html = ""
@@ -4006,6 +4277,7 @@ def build_brand_page(brand: str, items: list, store_links: list, pairs: list, as
       {vat}
       {cta_html}
       {qa_html}
+      {transfer_html}
       {trust_strip_html(total or n, as_of)}
       <div class="sx-tags">
         <span>{esc(', '.join(categories))}</span>
@@ -10267,7 +10539,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
     slug = rg["slug"]
     canonical = f"{BASE_URL}/regions/{slug}.html"
     has_units_title = any(du["unit"] != region for du in rg["units"])
-    title = (f"{region} 프랜차이즈 양도양수 창업 — 실사 점포 {n}곳 시세"
+    title = (f"{region} 프랜차이즈 양도양수 매물 — 실사 점포 {n}곳 시세"
              + ("·구별 현황" if has_units_title else "") + " | 에이피파트너")
     description = (
         f"{region}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
@@ -10382,7 +10654,7 @@ def build_region_page(rg: dict, rgs: list, brand_links: list, as_of: str, total:
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(region)}</p>
-      <h1>{esc(region)} 양도양수 창업<br /><em>실사 점포 {n}곳{esc(' · 구·시별 시세' if has_units else ' 시세')}</em></h1>
+      <h1>{esc(region)} 양도양수 매물<br /><em>실사 점포 {n}곳{esc(' · 구·시별 시세' if has_units else ' 시세')}</em></h1>
       <p class="sx-lead">{esc(full)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳을 한 페이지에 모았습니다.
         권리금은 {esc(prem_range(st))}(중앙값 {esc(fmt_manwon(st['prem_med']))})입니다.
         지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
@@ -10443,7 +10715,7 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
     label = district_hub_label(region, unit)
     short = district_hub_title(region, unit)
     canonical = f"{BASE_URL}/regions/{du['slug']}.html"
-    title = f"{label} 양도양수 창업 — 실사 점포 {n}곳 권리금 시세 | 에이피파트너"
+    title = f"{label} 양도양수 매물 — 실사 점포 {n}곳 권리금 시세 | 에이피파트너"
     description = (
         f"{label}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {n}곳. "
         f"권리금은 {prem_range(st)}(중앙값 {fmt_manwon(st['prem_med'])})입니다. {as_of} 기준입니다."
@@ -10514,7 +10786,7 @@ def build_district_page(rg: dict, du: dict, rgs: list, brand_links: list, as_of:
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>REGION · {esc(label)}</p>
-      <h1>{esc(label)} 양도양수 창업<br /><em>실사 점포 {n}곳 시세</em></h1>
+      <h1>{esc(label)} 양도양수 매물<br /><em>실사 점포 {n}곳 시세</em></h1>
       <p class="sx-lead">{esc(label)}에서 현장 실사를 마친 프랜차이즈 점포 {n}곳의 권리금과 임대 조건,
         예상 순수익을 정리했습니다.{esc(lead_extra)}
         지점명과 상세 위치는 점주 보호를 위해 공개하지 않습니다.</p>
@@ -11235,28 +11507,59 @@ AS_OF_PATTERNS = [
     (re.compile(r"(집계 시점:\s*)\d{4}-\d{2}-\d{2}"), r"\1{{AS_OF}}"),
     (re.compile(r"\d{4}-\d{2}-\d{2}(\s*기준)"), r"{{AS_OF}}\1"),
 ]
-GLOBAL_TOKEN_PATTERNS = [
-    (re.compile(r"\?v=[0-9A-Za-z._-]+"), "?v={{ASSET}}"),
-    # 푸터 전체(로고·전체 메뉴·브랜드 목록·지역 목록·공식 채널) — 모든 페이지에 똑같이 박히는 전역 블록이라
-    # 브랜드·지역이 늘거나 점포 수가 바뀌어도 각 페이지의 lastmod 를 올리지 않습니다.
-    (re.compile(r'<footer class="site-footer">.*?</footer>', re.S), "{{FOOTER}}"),
-    (re.compile(r'<div class="sx-foot-brands[^"]*">.*?</div>', re.S),
-     '<div class="sx-foot-brands">{{FOOTER_BRANDS}}</div>'),
-    # 사이트 전체 점포 수 배지(모든 허브 페이지 동일) · 지역 이동 칩 목록(지역 페이지마다 동일)
-    (re.compile(r'<div class="sx-trust"[^>]*>.*?</div>', re.S),
-     '<div class="sx-trust">{{SITE_TRUST}}</div>'),
-    (re.compile(r'<a class="sx-chip"[^>]*>.*?</a>', re.S), '{{REGION_CHIP}}'),
+# 2026-12-30 — '실질 내용 서명'을 페이지 고유 본문으로 좁힙니다.
+#   기존에는 HTML 전체에서 푸터·자산 버전만 가렸기 때문에, 헤더·모바일 하단 바·인라인 스크립트·
+#   CSS 클래스·data-pm 같은 '모든 페이지 공통 템플릿' 한 줄만 바뀌어도 2,000여 페이지 해시가
+#   한꺼번에 달라져 sitemap lastmod 가 전부 실행일로 튀었습니다(2026-12-30 실측: 2,064페이지 전량 12-30).
+#   이제 서명 재료는 그 페이지의 매물·시세 데이터로만 결정되는 것만 씁니다:
+#     · <title>, meta description, meta robots, canonical
+#     · <main> 안의 보이는 글자(태그·클래스·속성·스크립트·스타일·상담 사이드카드는 뺌)
+#   → 공통 CSS·JS·헤더·푸터·모바일 바 패치는 서명을 바꾸지 않아 날짜가 움직이지 않습니다.
+CORE_META_PATTERNS = [
+    (re.compile(r"<title>(.*?)</title>", re.S | re.I), "T"),
+    (re.compile(r'<meta name="description" content="(.*?)"', re.S | re.I), "D"),
+    (re.compile(r'<meta name="robots" content="(.*?)"', re.S | re.I), "R"),
+    (re.compile(r'<link rel="canonical" href="(.*?)"', re.S | re.I), "C"),
+]
+CORE_MAIN_DROP = [
+    (re.compile(r"<script\b.*?</script>", re.S | re.I), " "),
+    (re.compile(r"<style\b.*?</style>", re.S | re.I), " "),
+    (re.compile(r"<noscript\b.*?</noscript>", re.S | re.I), " "),
+    (re.compile(r"<!--.*?-->", re.S), " "),
+    # 오른쪽 상담 카드(사이드카드) — 페이지마다 제목만 다르고 문구는 공통 템플릿입니다.
+    (re.compile(r'<aside class="sx-side">.*?</aside>', re.S), "{{ASIDE}}"),
 ]
 
 
 def content_signature(body: str) -> str:
-    """전역 토큰(푸터 브랜드 목록·갱신일·자산 버전)을 가린 본문 — 그 페이지 자체 내용이 바뀌었는지 판단용."""
-    text = body
-    for rx, rep in GLOBAL_TOKEN_PATTERNS:
-        text = rx.sub(rep, text)
+    """페이지 '고유 본문'만 남긴 서명 재료 — 이 값이 같으면 페이지 내용은 바뀌지 않았습니다.
+
+    헤더·푸터·모바일 상담 바·인라인 스크립트·JSON-LD·스타일 링크·og 메타 등 전 페이지 공통
+    템플릿은 빼고, 페이지의 매물·시세 데이터로만 결정되는 title·description·robots·canonical 과
+    <main> 안의 보이는 글자를 남깁니다. CSS 클래스·속성(data-pm 등)·스크립트가 바뀌어도
+    글자가 그대로면 서명이 그대로입니다.
+    """
+    parts = []
+    for rx, tag in CORE_META_PATTERNS:
+        m = rx.search(body)
+        parts.append(f"{tag}:{m.group(1) if m else ''}")
+    main = re.search(r"<main\b[^>]*>(.*?)</main>", body, re.S | re.I)
+    if main:
+        inner = main.group(1)
+    else:
+        inner = re.sub(r'<footer class="site-footer">.*?</footer>', " ", body, flags=re.S)
+        inner = re.sub(r"<header\b.*?</header>", " ", inner, flags=re.S | re.I)
+        inner = re.sub(r"<script\b.*?</script>", " ", inner, flags=re.S | re.I)
+    for rx, rep in CORE_MAIN_DROP:
+        inner = rx.sub(rep, inner)
+    text = re.sub(r"<[^>]+>", " ", inner)
+    text = html.unescape(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    parts.append("M:" + text)
+    out = "\n".join(parts)
     for rx, rep in AS_OF_PATTERNS:
-        text = rx.sub(rep, text)
-    return text
+        out = rx.sub(rep, out)
+    return out
 
 
 def _load_date_ledger_doc() -> dict:
@@ -11535,8 +11838,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
     stores.sort(key=lambda L: L.get("id", ""), reverse=True)
     for rank, L in enumerate(stores):
         url = f"{BASE_URL}/stores/{L['id'].lower()}.html"
-        title = (f"{L['brand']} 양도양수·창업 · {L['area']} {L['category']} "
-                 f"(No. {L['code']}) | 에이피파트너")
+        title = store_title(L)
         desc = (
             f"{L['area']} {L['brand']} {L['category']} 실사 매장. {premium_sentence(L)} · "
             f"{rss_amount_label('월 매출', L['monthly_sales'].get('avg_manwon'))} · "
@@ -11574,7 +11876,7 @@ def build_rss(groups: dict, rgs: list, areas: list, lastmod_by_url: dict,
         st = hub_stats(rg["items"])
         url = f"{BASE_URL}/regions/{rg['slug']}.html"
         brand_names = " · ".join(list(st["brands"])[:3])
-        title = f"{rg['region']} 프랜차이즈 양도양수 창업 — 실사 점포 {st['n']}곳 시세 | 에이피파트너"
+        title = f"{rg['region']} 프랜차이즈 양도양수 매물 — 실사 점포 {st['n']}곳 시세 | 에이피파트너"
         desc = (
             f"{rg['region']}에서 현장 실사를 마친 프랜차이즈 양도양수 점포 {st['n']}곳. "
             f"권리금 {prem_range(st)} · "
@@ -12740,7 +13042,20 @@ def main() -> int:
         url_by_rel[rel] = url
 
     # 2) 브랜드·지역·지역+브랜드·색인 — 자기 날짜와 담고 있는 점포의 최신 등록일 중 늦은 쪽
-    floors = hub_date_floors(groups, rgs, areas, store_dates)
+    # 2026-12-30 — 허브 바닥 날짜를 '점포 페이지 lastmod'가 아니라 매물 데이터의 날짜(사이트 등재일·
+    #   점주 확인일)로 정합니다. 점포 제목·FAQ를 전 매물 한 번에 바꾸는 공통 개편 때, 내용은 그대로인
+    #   허브(특히 지역+브랜드) 날짜까지 따라 올라가지 않게 하기 위함입니다. 새 매물 등록·조건 최신화 때만 오릅니다.
+    listing_floor_dates: dict[str, str] = {}
+    for L in listings:
+        lid = L.get("id")
+        if not lid:
+            continue
+        data_date = max(
+            [x for x in (listing_date(L.get("registered_at")), listing_date(L.get("verified_at"))) if x],
+            default="",
+        )
+        listing_floor_dates[lid] = data_date or store_dates.get(lid, "")
+    floors = hub_date_floors(groups, rgs, areas, listing_floor_dates)
     for path, body in outputs.items():
         if path.parent not in page_dirs or (path.parent == STORES_DIR and path.name != "index.html"):
             continue

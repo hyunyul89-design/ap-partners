@@ -763,6 +763,12 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 }
 .sx-quick-answer b { color: var(--navy); font-weight: 700; }
 
+/* 2026-12-30 — 브랜드관 '양도양수 본사 승인 · 재납부 · 명의변경' 답 박스(한눈에 답 아래 두 번째 박스) */
+.sx-quick-answer + .sx-quick-answer { margin-top: 12px; }
+.sx-transfer-answer { border-left-color: var(--navy); }
+.sx-transfer-answer .sx-qa-title { color: var(--navy); }
+.sx-transfer-answer .sx-note { margin-top: 8px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+
 .rep-qa {
   display: grid; gap: 1px; border: 1px solid var(--line); border-radius: 12px;
   overflow: hidden; background: var(--line);
