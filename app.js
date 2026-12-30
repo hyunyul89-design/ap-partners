@@ -14,7 +14,7 @@
      슬러그는 scripts/build_seo_pages.py 의 BRAND_SLUGS 와 같습니다.
      목록에 없는 브랜드는 컬러 띠로 보여 줍니다. */
   /* 사진 파일을 새로 올릴 때 이 값을 올리면 브라우저·서비스워커 캐시가 한 번에 갱신됩니다. */
-  var BRAND_PHOTO_VER = '2026123002';
+  var BRAND_PHOTO_VER = '2026123003';
   var BRAND_PHOTOS = {
     '메가커피': 'mega-coffee',
     '컴포즈커피': 'compose-coffee',
@@ -1167,7 +1167,33 @@
     return s;
   }
   function storeLineText(L) {
-    return [storeSpecText(L), storeNoteText(L)].filter(Boolean).join(' · ') || '상담 시 안내';
+    var spec = storeSpecText(L);
+    var note = storeNoteText(L);
+    /* 2026-12-30 QA — 상권 한 줄(area_note)에 이미 규모 표기('대형 매장' 등)가 들어 있어
+       규모 줄과 같은 말이 두 번 찍히던 것(예: '대형 매장 · … · 저녁 피크 · 대형 매장 · 회전초밥')을 없앱니다. */
+    if (note) {
+      function _norm(s) { return String(s || '').replace(/\s+/g, ''); }
+      var seen = {}, specParen = [];
+      (spec ? spec.split(/\s*·\s*/) : []).forEach(function (p) {
+        var n = _norm(p);
+        if (!n) return;
+        seen[n] = 1;
+        var b = n.replace(/\([^)]*\)/g, '');
+        if (b) seen[b] = 1;
+        (String(p).match(/\([^)]*\)/g) || []).forEach(function (g) { var gv = _norm(g).replace(/[()]/g, ''); if (gv) specParen.push(gv); });
+      });
+      note = note.split(/\s*·\s*/).filter(function (p) {
+        var n = _norm(p);
+        if (!n) return false;
+        if (seen[n]) return false;
+        if (specParen.indexOf(n) !== -1) return false;
+        var bare = n.replace(/\([^)]*\)/g, '');
+        if (bare && seen[bare]) return false;
+        seen[n] = 1;
+        return true;
+      }).join(' · ');
+    }
+    return [spec, note].filter(Boolean).join(' · ') || '상담 시 안내';
   }
   /* 한 줄 설명의 괄호 표기('(고객 1시간 무료)', '(138.84㎡)')가 줄 중간에서 끊기지 않도록
      한 덩어리로 묶어 출력합니다. 예: '건물 주차장 유료(고객 1 / 시간 무료)'로 꺾이던 줄을 막습니다. */
