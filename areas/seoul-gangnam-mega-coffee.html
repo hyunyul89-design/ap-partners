@@ -570,12 +570,16 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-copy-kakao]"), function(btn){
     btn.addEventListener("click", onCopy);
   });
-  /* 2026-12-30 — 오후 12~18시(KST)에는 모바일 하단 바의 카톡 버튼을 강조합니다(전화 비율 유지). */
-  var mcta = document.querySelector(".mcta");
-  if (mcta) {
+  /* 2026-12-30 — 오후 12~18시(KST)에는 모바일 하단 바의 카톡 버튼을 강조합니다(전화 비율 유지).
+     이 스크립트는 page_foot 안에서 .mcta 보다 먼저 실행되므로 DOMContentLoaded 뒤에 찾습니다. */
+  function applyMctaPm(){
+    var mcta = document.querySelector(".mcta");
+    if (!mcta) return;
     var kstHour = new Date(Date.now() + 9 * 3600000).getUTCHours();
     if (kstHour >= 12 && kstHour < 18) mcta.setAttribute("data-pm", "1");
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyMctaPm);
+  else applyMctaPm();
 })();
 </script>
 
