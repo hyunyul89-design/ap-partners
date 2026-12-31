@@ -4331,3 +4331,80 @@ body.budget-open { overflow: hidden; }
   .listing-more .btn { min-height: 44px; }
   .hero-search-btn { min-height: 44px; }
 }
+
+/* ==========================================================================
+   2026-12-31 — /admin QA P1 수정
+   ① 탭 바를 방문자 통계 위로 올리고 헤더 바로 아래 sticky 고정
+   ② 모바일(≤820px) 터치 영역 최소 44px
+   ③ 연동 키 1회성 안내 띠 · 목록 더보기 · 양도 의뢰 '이 기기에만' 배지
+   ========================================================================== */
+.admin-tabs {
+  position: sticky; top: calc(69px + var(--ab-band-h, 0px)); z-index: 50;
+  background: #F4F6F9;
+}
+.admin-key-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 10px;
+  background: #FFF8E6; border: 1px solid #EAD9A8; color: #6E5B32;
+  font-size: 12.5px; line-height: 1.55;
+}
+.admin-key-banner[hidden] { display: none; }
+.admin-key-banner > span { flex: 1 1 240px; min-width: 0; word-break: keep-all; }
+.admin-key-banner b { color: #5B4A2A; }
+.admin-key-banner .btn { flex: none; }
+.admin-key-banner-close {
+  flex: none; border: 0; background: none; color: #8C6F32;
+  font-size: 15px; line-height: 1; padding: 8px; cursor: pointer;
+  min-width: 44px; min-height: 44px;
+}
+.admin-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 8px 0 4px; }
+.admin-more .btn { min-width: 200px; }
+.sell-local-badge {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid #E7D6AE; background: #FCF8EE; color: #7A5A18;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  /* 헤더 높이 62px(+1 테두리) — 그 바로 아래에 탭 바를 고정. 알림 띠가 뜨면 그 높이(--ab-band-h)만큼 내립니다. */
+  .admin-tabs { top: calc(63px + var(--ab-band-h, 0px)); }
+}
+@media (max-width: 560px) {
+  /* 헤더 높이 58px(+1 테두리) */
+  .admin-tabs { top: calc(59px + var(--ab-band-h, 0px)); }
+}
+
+@media (max-width: 820px) {
+  .btn { min-height: 44px; }
+  .admin-header-links { gap: 6px; }
+  .admin-header-links button,
+  .admin-header-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 2px; }
+  /* hidden 속성(로그인 전 숨긴 버튼)이 display:inline-flex 에 밀리지 않게 */
+  .admin-header-links button[hidden],
+  .admin-header-links a[hidden] { display: none !important; }
+  .admin-site-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .admin-tab { min-height: 44px; }
+  .apv-period-btn, .apv-refresh { min-height: 44px; }
+  .admin-filters select, .admin-filters .btn-filter-reset,
+  .oc-filters select, .oc-filters .btn-filter-reset,
+  .filter-search, .filter-search input,
+  .oc-brand-select select, .bg-filters select, .bg-filters .btn-filter-reset { min-height: 44px; }
+  .chips .chip, .oc-chips .chip, .bg-tab, .oc-actions button,
+  .ab-close, .ab-link, .abm-contact .inf-copy, .alp-call .inf-copy { min-height: 44px; }
+  .oc-call { min-height: 44px; }
+  .oc-no { display: inline-flex; align-items: center; min-height: 44px; }
+  .store-status, .row-actions button, .admin-more .btn { min-height: 44px; }
+  .admin-grid input, .admin-grid select, .admin-form textarea,
+  .oc-grid input, .oc-memo textarea, .admin-login input, .admin-modal input,
+  .admin-modal-close { min-height: 44px; }
+  .admin-modal-close { min-width: 44px; }
+  .admin-login label.login-remember { min-height: 44px; }
+  /* 체크박스는 22×22 로 보이게 두고, 터치 영역은 위 label 행(308×44)이 맡습니다. */
+  .admin-login input#loginRemember { width: 22px; height: 22px; min-height: 0; flex: 0 0 22px; }
+  .admin-key-banner .btn { min-height: 44px; }
+}
+/* 헤더 터치 영역(44px)을 위해 .admin-header-links a 를 inline-flex 로 바꿨지만, 좁은 화면(≤720px)에서는
+   기존처럼 '사이트 보기' 링크를 숨깁니다(위 @media (max-width:720px) 규칙보다 뒤에 와서 덮이지 않게). */
+@media (max-width: 720px) {
+  .admin-header-links > a { display: none; }
+}

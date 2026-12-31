@@ -688,7 +688,7 @@ function aasDoGet_(p, cb) {
     return cardOut_(apwGetSellResponse_(), cb);
   }
 
-  if (action === 'getBlogDrafts' || action === 'getBlogImage' || action === 'getAdminAccessLogs' || action === 'getBranches') {
+  if (action === 'getBlogDrafts' || action === 'getBlogImage' || action === 'getBlogVideo' || action === 'getAdminAccessLogs' || action === 'getBranches') {
     if (role !== 'master') return cardOut_({ ok: false, reason: 'forbidden_role' }, cb);
     return null;   // 아래 기존(연동 키) 처리로 넘깁니다.
   }

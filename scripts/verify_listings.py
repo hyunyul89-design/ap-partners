@@ -33,7 +33,7 @@ FORBIDDEN = [
     ("보증금", re.compile("보증금")),
     ("월세", re.compile("월세")),
     ("임대료", re.compile("임대료")),
-    ("예치금", re.compile(r"(?<!본사 )예치금")),
+    ("예치금", re.compile("예치금")),
     ("점포 예치금", re.compile(r"점포\s*예치금")),
     ("중개", re.compile("중개")),
     ("㎡", re.compile("㎡")),
@@ -96,8 +96,10 @@ def check_listing(listing: dict) -> tuple[list[str], list[str]]:
     for field, text in texts(listing):
         if not text:
             continue
+        # 2026-12-31 — admin.js scanPublicText 와 동일: '본사 예치금'('본사예치금'·'본사  예치금' 포함)은 허용하고 나머지만 검사합니다.
+        scrubbed = re.sub(r"본사\s*예치금", "", text)
         for name, rx in FORBIDDEN:
-            m = rx.search(text)
+            m = rx.search(scrubbed)
             if m:
                 errors.append(f"{code} {field}: 금지어 '{name}' → {m.group(0)}")
         m = RENT_AMOUNT.search(text)

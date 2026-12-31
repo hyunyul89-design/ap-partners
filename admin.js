@@ -60,6 +60,18 @@
   var CARD_MAX_SIDE = 1600;
   var CARD_CACHE_MS = 60000;
   var cardSecretPrompted = false;
+  /* 2026-12-31 — /admin QA P1: 목록은 초기 일부만 렌더 + '더보기'로 늘림, 검색 입력은 200ms 디바운스.
+     · PC(>820px): 초기 50건·더보기 50건
+     · 모바일(≤820px): 초기 20건·더보기 20건 — 모바일 DOM 노드를 ~3,000개 이하로 맞추기 위해(실측 카드당 31노드). */
+  var LIST_PAGE_SIZE = 50;
+  var LIST_PAGE_SIZE_MOBILE = 20;
+  var SEARCH_DEBOUNCE_MS = 200;
+  var CARD_KEY_BANNER_KEY = 'apCardKeyBannerDismissed';
+  function listPageSize() {
+    try {
+      return (window.matchMedia && window.matchMedia('(max-width: 820px)').matches) ? LIST_PAGE_SIZE_MOBILE : LIST_PAGE_SIZE;
+    } catch (e) { return LIST_PAGE_SIZE; }
+  }
 
   var state = {
     accounts: [],
@@ -84,6 +96,9 @@
     alertDismissed: false,
     /* 매장 DB 필터 — mine: null(자동) | true(내 매물) | false(전체 매물). 최종관리자는 consultant 칩을 씁니다. */
     storeFilters: { q: '', region: '', category: '', status: '', consultant: '', mine: null },
+    /* 목록 렌더 상한 — 0 이면 아직 안 정한 것(기기 폭에 맞는 기본값 listPageSize()), '더보기'를 누를 때마다 늘립니다 */
+    storeLimit: 0,
+    ownerLimit: 0,
     /* 텔레그램 알림의 admin.html?id=AP-xxx 딥링크 */
     deepCode: '',
     /* 물건카드: 고유번호별 조회 결과 캐시 · 모달 상태 · 새 매장 폼에서 고른 이미지 */
@@ -1002,6 +1017,8 @@
     /* 저장된 로그인·자동 로그인으로 화면을 열 때도 세션당 한 번 기록합니다. */
     accessLogOnce(account, 'enter');
     applyRoleVisibility();
+    /* 2026-12-31 — 로그인 뒤 연동 키 없는 기기에 1회성 안내 띠를 띄우기 위해 다시 읽습니다. */
+    loadCardSettings();
     initAlertBand();
     selectTab(0);
     renderAccounts();
@@ -1180,11 +1197,39 @@
       setAuthed(null);
       writeSession(ACCESS_SESSION_KEY, null);
       clearRemember();
+      clearSensitiveCachesOnLogout();
       if ($('#bulkPanel')) closeBulk();
       closePwModal();
       showLogin();
       toast('로그아웃했습니다.');
     });
+  }
+
+  /* 2026-12-31 — 공용 기기에서 이전 계정 데이터가 남지 않도록 로그아웃 매 민감 캐시를 지웁니다.
+     · 지점명·원가(apAdminBranches·apAdminBranchInfo) · 계정 캐시 · 손님·대기 손님 캐시 · 양도 의뢰 캐시(연락처 포함)
+     · 매장 목록(apPartnerCatalog: 비공개 금액 포함)은 서버에 못 올린 수정(_pending)이 있으면 그 항목만 남깁니다.
+     · 물건카드 연동 설정·텔레그램 설정은 이 기기의 연결 설정이라 그대로 둡니다. */
+  function clearSensitiveCachesOnLogout() {
+    [ACCOUNTS_CACHE_KEY, BRANCH_KEY, BRANCH_INFO_KEY, BRANCH_SYNC_KEY,
+      LEAD_ALL_KEY, LEAD_ONE_KEY, LEAD_STATUS_KEY, 'apWaitlistCache',
+      SELL_KEY, SELL_CACHE_KEY].forEach(function (k) { removeStore(k); });
+    try {
+      var cat = safeParse(readStore(CATALOG_KEY));
+      var pending = !!(cat && cat.listings instanceof Array && cat.listings.some(function (L) { return L && L._pending; }));
+      if (!pending) {
+        removeStore(CATALOG_KEY);
+      } else {
+        cat.listings = cat.listings.filter(function (L) { return L && L._pending; });
+        writeStore(CATALOG_KEY, JSON.stringify(cat));
+      }
+    } catch (e) { /* 무시 */ }
+    state.accounts = [];
+    state.listings = [];
+    state.leads = [];
+    state.sell = [];
+    state.owner.contacts = [];
+    state.blog.drafts = [];
+    state.access.entries = [];
   }
 
   /* ---------------- 계정 · 권한 패널 (최종관리자 전용) ---------------- */
@@ -1646,8 +1691,9 @@
       if (deleted[c]) { removed += 1; return; }
       var S = fulls[c] || pubs[c] || null;
       if (!S) { out.push(L); return; }
-      /* 이 기기에서 저장에 실패해 서버보다 더 최신인 수정은 덮지 않습니다. */
-      if (L._pending && L._saved_at && times[c] && String(L._saved_at) > String(times[c])) { out.push(L); return; }
+      /* 2026-12-31 — 저장에 실패해 _pending 이 남은 기기 수정은 서버 사본으로 덮지 않습니다.
+         retryPendingSync()가 서버 저장에 성공한 뒤에만 서버본으로 바뀝니다. */
+      if (L._pending) { out.push(L); return; }
       var merged = {};
       Object.keys(L).forEach(function (k) { if (k.charAt(0) === '_') merged[k] = L[k]; });
       Object.keys(S).forEach(function (k) { merged[k] = S[k]; });
@@ -1716,6 +1762,7 @@
       if (!L || !codeOf(L)) return;
       if (!canEditListing(L)) return;
       L._pending = true;
+      L._saved_at = new Date().toISOString();
       changes.push({ code: codeOf(L), listing: syncPayload(L) });
     });
     if (!changes.length) return Promise.resolve(false);
@@ -2390,6 +2437,14 @@
     return { leads: leads, sells: sells };
   }
 
+  /* 2026-12-31 — sticky 탭 바가 상단 알림 띠에 가리지 않도록, 띠 높이를 CSS 변수(--ab-band-h)로 넘깁니다. */
+  function setAlertBandOffset(band) {
+    try {
+      var h = (band && !band.hidden) ? Math.round(band.getBoundingClientRect().height) + 1 : 0;
+      document.documentElement.style.setProperty('--ab-band-h', h + 'px');
+    } catch (e) { /* 무시 */ }
+  }
+
   function renderAlertBand() {
     var band = $('#adminAlertBand');
     if (!band) return;
@@ -2397,6 +2452,7 @@
     if (state.alertDismissed || (!c.leads && !c.sells)) {
       band.hidden = true;
       band.innerHTML = '';
+      setAlertBandOffset(null);
       return;
     }
     var parts = [];
@@ -2409,6 +2465,7 @@
     band.innerHTML = '<span class="ab-live">확인할 새 문의</span>' + parts.join('') +
       '<button type="button" class="ab-close" title="이번 접속 동안 숨기기" aria-label="이번 접속 동안 숨기기">✕</button>';
     band.hidden = false;
+    setAlertBandOffset(band);
     $all('[data-alert-tab]', band).forEach(function (a) {
       a.addEventListener('click', function (ev) {
         if (ev) ev.preventDefault();
@@ -2421,6 +2478,7 @@
         state.alertDismissed = true;
         writeSession(ALERT_HIDE_KEY, '1');
         band.hidden = true;
+        setAlertBandOffset(null);
       });
     }
   }
@@ -2452,6 +2510,9 @@
   function initAlertBand() {
     state.alertDismissed = readSession(ALERT_HIDE_KEY) === '1';
     renderAlertBand();
+    try {
+      window.addEventListener('resize', function () { setAlertBandOffset($('#adminAlertBand')); });
+    } catch (e) { /* 무시 */ }
   }
 
   /* ---------------- 탭 · 권한별 화면 ---------------- */
@@ -2499,6 +2560,19 @@
     });
     state.tabIndex = index;
     var curTab = (TABS[index] && TABS[index].tab) || '';
+    /* 2026-12-31 — 모바일 가로 스와이프 탭 바에서 지금 고른 탭이 보이도록 가로 위치만 맞춥니다.
+       (세로 scrollIntoView 는 페이지를 튀게 해서 탭 바 컨테이너만 가로로 스크롤합니다) */
+    var curEl = curTab ? $(curTab) : null;
+    if (curEl && curEl.parentElement) {
+      var bar = curEl.parentElement;
+      if (bar.scrollWidth > bar.clientWidth + 1) {
+        var br = bar.getBoundingClientRect();
+        var cr = curEl.getBoundingClientRect();
+        var left = bar.scrollLeft + (cr.left - br.left) - Math.round((bar.clientWidth - curEl.offsetWidth) / 2);
+        left = Math.max(0, left);
+        try { bar.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { bar.scrollLeft = left; }
+      }
+    }
     if (curTab === '#tabAccounts') { renderAccounts(); refreshAccountsFromServer(); }
     /* 매장 DB로 돌아올 때마다 담당 컨설턴트·필터 선택지를 최신 계정 기준으로 다시 그립니다. */
     if (curTab === '#tabStores') renderStores();
@@ -4195,6 +4269,7 @@
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-store-region') || '';
         state.storeFilters.region = (v && cur === v) ? '' : v;
+        state.storeLimit = 0;
         renderStores();
       });
     });
@@ -4220,6 +4295,7 @@
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-store-status') || '';
         state.storeFilters.status = (v && cur === v) ? '' : v;
+        state.storeLimit = 0;
         renderStores();
       });
     });
@@ -4257,6 +4333,7 @@
         b.addEventListener('click', function () {
           state.storeFilters.mine = b.getAttribute('data-store-owner') === 'mine';
           if (state.storeFilters.mine) state.storeFilters.consultant = '';
+          state.storeLimit = 0;
           renderStores();
         });
       });
@@ -4289,6 +4366,7 @@
       b.addEventListener('click', function () {
         state.storeFilters.consultant = b.getAttribute('data-store-owner') || '';
         state.storeFilters.mine = null;
+        state.storeLimit = 0;
         renderStores();
       });
     });
@@ -4450,8 +4528,21 @@
           : '<strong>조건에 맞는 매장이 없습니다</strong><p>검색어나 필터를 비우면 전체 매장이 다시 보입니다.</p>';
       }
     }
-    wrap.innerHTML = list.map(storeCardHTML).join('');
+    /* 2026-12-31 — 전량 렌더 대신 초기 일부(모바일 20·PC 50건)만 그리고 '더보기'로 늘립니다.
+       1,328건 전량 렌더 시 모바일 DOM 노드 42,340개 → 초기 20건이면 ~3,000개. */
+    var page = listPageSize();
+    var limit = state.storeLimit > 0 ? state.storeLimit : page;
+    var shown = list.length > limit ? list.slice(0, limit) : list;
+    wrap.innerHTML = shown.map(storeCardHTML).join('') +
+      (list.length > shown.length
+        ? '<div class="admin-more"><button type="button" class="btn btn-quiet" id="storeMoreBtn">더보기 (' + shown.length + ' / ' + list.length + '곳)</button></div>'
+        : '');
     bindStoreCardActions(wrap);
+    var moreBtn = $('#storeMoreBtn', wrap);
+    if (moreBtn) moreBtn.addEventListener('click', function () {
+      state.storeLimit = (state.storeLimit > 0 ? state.storeLimit : page) + page;
+      renderStores();
+    });
   }
 
   function bindStoreCardActions(wrap) {
@@ -4521,9 +4612,15 @@
 
   function initStoreFilters() {
     var search = $('#storeSearch');
+    var searchTimer = null;
     if (search) search.addEventListener('input', function () {
-      state.storeFilters.q = String(search.value || '').trim();
-      renderStores();
+      /* 2026-12-31 — 입력할 때마다 전체 재렌더하지 않고 200ms 디바운스 후 한 번만 그립니다. */
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        state.storeFilters.q = String(search.value || '').trim();
+        state.storeLimit = 0;
+        renderStores();
+      }, SEARCH_DEBOUNCE_MS);
     });
     [['#storeFilterRegion', 'region'], ['#storeFilterCategory', 'category'],
       ['#storeFilterStatus', 'status'], ['#storeFilterConsultant', 'consultant']]
@@ -4532,12 +4629,14 @@
         if (!el) return;
         el.addEventListener('change', function () {
           state.storeFilters[pair[1]] = el.value;
+          state.storeLimit = 0;
           renderStores();
         });
       });
     var reset = $('#storeFilterReset');
     if (reset) reset.addEventListener('click', function () {
       state.storeFilters = { q: '', region: '', category: '', status: '', consultant: '', mine: null };
+      state.storeLimit = 0;
       if (search) search.value = '';
       renderStores();
     });
@@ -4574,15 +4673,29 @@
     if (!card) {
       /* 필터에 가려져 있으면 필터를 풀고 다시 찾습니다. */
       state.storeFilters = { q: '', region: '', category: '', status: '', consultant: '' };
+      state.storeLimit = 0;
       var searchEl = $('#storeSearch');
       if (searchEl) searchEl.value = '';
       renderStores();
       card = $('.store-card[data-code="' + code + '"]', wrap);
     }
     if (!card) {
+      /* 2026-12-31 — 초기 목록(모바일 20·PC 50건) 뒤에 있는 매장이면 그 위치까지 펼쳐서 찾습니다. */
+      var allNow = filteredListings();
+      for (var fi = 0; fi < allNow.length; fi++) {
+        if (codeOf(allNow[fi]) === code) {
+          var fpage = listPageSize();
+          state.storeLimit = Math.ceil((fi + 1) / fpage) * fpage;
+          renderStores();
+          card = $('.store-card[data-code="' + code + '"]', wrap);
+          break;
+        }
+      }
+    }
+    if (!card) {
       toast(code + ' 매장을 이 브라우저에서 찾지 못했습니다. 매장 DB에서 번호로 검색해 주세요.');
       var search = $('#storeSearch');
-      if (search) { search.value = code; state.storeFilters.q = code; renderStores(); }
+      if (search) { search.value = code; state.storeFilters.q = code; state.storeLimit = 0; renderStores(); }
       return;
     }
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4965,7 +5078,10 @@
     writeStore(SELL_DONE_KEY, JSON.stringify(ids.slice(-400)));
     renderSell();
     renderAlertBand();
-    toast(done ? '처리 완료로 옮겼습니다. 완료 탭에서 볼 수 있습니다.' : '미처리로 되돌렸습니다.');
+    /* 2026-12-31 — 서버(saveSellStatus) 배포 전까지는 이 기기에만 저장됩니다. 다름 기기와 공유 안 됨을 안내합니다. */
+    toast(done
+      ? '이 기기에서만 처리 완료로 옮겼습니다(다른 기기·PC에는 아직 미처리로 보입니다).'
+      : '이 기기에서만 미처리로 되돌렸습니다.');
   }
 
   function sellView() {
@@ -5018,7 +5134,8 @@
             writeStore(SELL_KEY, JSON.stringify(items));
           } catch (e) { /* 무시 */ }
           note.innerHTML = '<b>표시 범위 안내</b> · 접수 원본은 비공개 Google Drive(<code>ap-waitlist-sells.json</code>)에 저장됩니다. '
-            + '지금 <b>' + state.sell.length + '건</b>을 Drive에서 받았습니다 (' + esc(kst(state.sellSyncedAt, true)) + '). 텔레그램 알림도 함께 도착합니다.';
+            + '지금 <b>' + state.sell.length + '건</b>을 Drive에서 받았습니다 (' + esc(kst(state.sellSyncedAt, true)) + '). 텔레그램 알림도 함께 도착합니다. '
+            + '<b>처리 완료</b> 표시는 이 기기에만 저장됩니다.';
         } else {
           var why = (r && r.reason) || 'error';
           note.innerHTML = '<b>표시 범위 안내</b> · Drive에서 접수를 받지 못했습니다 (' + esc(wlReasonText(why)) + '). '
@@ -5074,6 +5191,9 @@
             '<span class="sell-no" title="' + esc(R.id) + '">' + esc(displayReceiptNo(R.id)) + '</span>' +
             '<span>' + esc(kst(R.submitted_at, true)) + '</span>' +
             '<span class="sell-tag' + (done ? ' is-done' : '') + '">' + (done ? '완료' : '미처리') + '</span>' +
+            (done && R.status !== 'done'
+              ? '<span class="sell-local-badge" title="이 브라우저에만 저장된 처리 완료입니다. 다른 기기·PC에서는 아직 미처리로 보입니다.">이 기기에만</span>'
+              : '') +
             (R.source === 'sell' ? '<span class="sell-tag">사이트 접수</span>' : '<span class="sell-tag is-quiet">' + esc(R.source || '-') + '</span>') +
           '</div>' +
         '</div>' +
@@ -5603,14 +5723,31 @@
       status.textContent = hasSecret ? '저장됨' : '미설정';
       status.className = 'status-badge ' + (hasSecret ? 'live' : 'sample');
     }
-    if (!cfg.secret && !cardSecretPrompted && isMaster()) {
-      cardSecretPrompted = true;
-      if (typeof toast === 'function') toast('물건카드 연동 키가 없습니다. 알림 설정의 [물건카드 연동]에 키를 입력하고 저장해 주세요.');
+    /* 2026-12-31 — 로그인할 때마다 뜨던 오류 토스트 대신, 탭 안에 1회성 안내 띠로 보여 줍니다.
+       (세션에서 닫거나 키를 저장하면 다시 뜨지 않습니다) */
+    var banner = $('#cardKeyBanner');
+    if (banner) {
+      var dismissed = readSession(CARD_KEY_BANNER_KEY) === '1';
+      banner.hidden = !(isMaster() && !cfg.secret && !dismissed);
+      if (isMaster() && !cfg.secret && !dismissed) cardSecretPrompted = true;
     }
   }
 
   function initCardSettings() {
     loadCardSettings();
+    var kbGo = $('#cardKeyBannerGo');
+    if (kbGo) kbGo.addEventListener('click', function () {
+      var idx = tabIndexOf('#tabNotify');
+      if (idx >= 0) selectTab(idx);
+      var panel = $('#panelNotify');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    var kbClose = $('#cardKeyBannerClose');
+    if (kbClose) kbClose.addEventListener('click', function () {
+      writeSession(CARD_KEY_BANNER_KEY, '1');
+      var b = $('#cardKeyBanner');
+      if (b) b.hidden = true;
+    });
     var form = $('#cardForm');
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -7072,7 +7209,19 @@
         ? '검색어나 지역·브랜드 필터를 비우면 전체 연락처가 다시 보입니다.'
         : '<b>+ 점주 연락처 추가</b>로 첫 연락처를 저장하면 비공개 Drive에 바로 기록됩니다.';
     }
-    box.innerHTML = list.map(ownerCardHtml).join('');
+    /* 2026-12-31 — 점주 연락처도 초기 일부만 렌더하고 '더보기'로 늘립니다(3,500+건 전량 렌더 방지). */
+    var page = listPageSize();
+    var limit = state.ownerLimit > 0 ? state.ownerLimit : page;
+    var shown = list.length > limit ? list.slice(0, limit) : list;
+    box.innerHTML = shown.map(ownerCardHtml).join('') +
+      (list.length > shown.length
+        ? '<div class="admin-more"><button type="button" class="btn btn-quiet" id="ownerMoreBtn">더보기 (' + ownerNum(shown.length) + ' / ' + ownerNum(list.length) + '곳)</button></div>'
+        : '');
+    var moreBtn = $('#ownerMoreBtn', box);
+    if (moreBtn) moreBtn.addEventListener('click', function () {
+      state.ownerLimit = (state.ownerLimit > 0 ? state.ownerLimit : page) + page;
+      ownerRender();
+    });
   }
 
   function ownerLoad(force) {
@@ -7402,7 +7551,15 @@
     var add = $('#btnOwnerNew');
     if (add) add.addEventListener('click', function () { ownerOpenForm(null, false); });
     var search = $('#ownerSearch');
-    if (search) search.addEventListener('input', ownerRender);
+    var ownerSearchTimer = null;
+    if (search) search.addEventListener('input', function () {
+      /* 2026-12-31 — 200ms 디바운스 + 초기 50건부터 다시 */
+      clearTimeout(ownerSearchTimer);
+      ownerSearchTimer = setTimeout(function () {
+        state.ownerLimit = 0;
+        ownerRender();
+      }, SEARCH_DEBOUNCE_MS);
+    });
     /* 원클릭 칩 — 같은 칩을 다시 누르거나 '전체'를 누르면 해제 */
     function bindOwnerChips(box, key) {
       if (!box) return;
@@ -7412,6 +7569,7 @@
         var val = btn.getAttribute('data-owner-chip') || '';
         if (!state.ownerFilters) state.ownerFilters = { region: '', brand: '' };
         state.ownerFilters[key] = state.ownerFilters[key] === val ? '' : val;
+        state.ownerLimit = 0;
         ownerRender();
       });
     }
@@ -7422,6 +7580,7 @@
     if (fBrand) fBrand.addEventListener('change', function () {
       if (!state.ownerFilters) state.ownerFilters = { region: '', brand: '' };
       state.ownerFilters.brand = fBrand.value || '';
+      state.ownerLimit = 0;
       ownerRender();
     });
     var reset = $('#ownerSearchReset');
@@ -7429,6 +7588,7 @@
       if (search) search.value = '';
       state.ownerFilters.region = '';
       state.ownerFilters.brand = '';
+      state.ownerLimit = 0;
       ownerRender();
       if (search) search.focus();
     });
@@ -7679,7 +7839,11 @@
   /* ---------------- 검수 배지 (금지어 · 비공개 지점명) ----------------
      원고를 눈으로 다 읽기 전에 카드에서 바로 걸러 내도록, 제목·본문·태그를
      금지어 목록과 비공개 지점명(로그인 뒤 받은 apAdminBranches)으로 검사합니다. */
-  var BLOG_FORBIDDEN_WORDS = ['부동산', '투자', '권리금', '보증금', '바닥권', '임대', '월세', '매매'];
+  /* 2026-12-31 — 저장 전 공개 문구 검사(scanPublicText)와 같은 기준으로 통일.
+     · 공개 용어인 권리금·매매는 빼고, PUBLIC_BANNED_WORDS(보증금·월세·임대·예치금·중개·확정·보장·무조건·풀오토·오토운영·실매물 등)를 그대로 씁니다.
+     · '본사 예치금'은 가맹본사에 내는 돈이라 허용(scanPublicText 와 동일).
+     · 100% 는 부분 문자열이 아니라 정규식으로 봅니다. */
+  var BLOG_FORBIDDEN_WORDS = PUBLIC_BANNED_WORDS.filter(function (w) { return w !== '100%'; });
 
   function blogDraftText(d) {
     return [d && d.title, d && d.body_text, d && d.body_html, d && d.tags]
@@ -7688,7 +7852,10 @@
 
   function blogForbiddenHits(d) {
     var text = blogDraftText(d);
-    return BLOG_FORBIDDEN_WORDS.filter(function (w) { return text.indexOf(w) !== -1; });
+    var cleaned = text.replace(/본사\s*예치금/g, '');
+    var hits = BLOG_FORBIDDEN_WORDS.filter(function (w) { return cleaned.indexOf(w) !== -1; });
+    if (/(?:^|[^0-9])100\s*%/.test(cleaned)) hits.push('100%');
+    return hits;
   }
 
   /* 지점명은 공백을 지우고 비교합니다('○○대점'과 '○○대 점'을 같은 이름으로).
@@ -7715,7 +7882,7 @@
     var branches = blogBranchHits(d);
     var out = '<div class="bg-checks">';
     out += bad.length
-      ? '<span class="bg-check warn" title="대체 표현: 권리금→시설·영업권, 보증금→점포 예치금, 월세→점포 사용료">⚠️ 금지어 ' + bad.length + '건 · ' + esc(bad.join('·')) + '</span>'
+      ? '<span class="bg-check warn" title="대체 표현: 보증금·예치금→초기 인수 비용 항목, 월세→점포 사용료, 100%→대부분, 확정·보장·무조건→일반적인 편, 풀오토→자동화, 중개→상담 안내">⚠️ 금지어 ' + bad.length + '건 · ' + esc(bad.join('·')) + '</span>'
       : '<span class="bg-check ok">✅ 금지어 0건</span>';
     if (branches === null) {
       out += '<span class="bg-check muted" title="관리자 로그인 직후 비공개 지점명을 받아옵니다.">💤 지점명 대조 전</span>';

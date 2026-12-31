@@ -209,7 +209,7 @@ function apcInRange_(acc, code) {
   if (!start) return false;
   var n = parseInt(String(code).replace(/[^0-9]/g, ''), 10) || 0;
   var span = (typeof AAS_CODE_SPAN === 'number' && AAS_CODE_SPAN > 0) ? AAS_CODE_SPAN : 3000;
-  return n >= start && n < start + span;
+  return n >= start && n < start + span - 1;   /* 2026-12-31 — aasPublic_.code_end(start+span-1)와 일치(빈 경계 번호 AP-6000·AP-9000 차단) */
 }
 
 function apcWho_(actor) {
