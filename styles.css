@@ -1404,6 +1404,14 @@ body.gate-open { overflow: hidden; }
 .unlock-line svg { width: 14px; height: 14px; color: #4C8A55; }
 .unlock-line span { font-weight: 400; color: #5E7A63; }
 
+/* 2026-12-31 — 실험 1: 내역서 요청 접수 직후 상세 화면 맨 위에 띄우는 회신 기준 안내 */
+.receipt-banner {
+  display: flex; flex-direction: column; gap: 3px; margin: 0 0 14px; padding: 12px 14px;
+  border: 1px solid rgba(200, 164, 93, .55); border-radius: 10px; background: #FFFBF2;
+  font-size: 13px; line-height: 1.6; color: var(--ink-2, #334155); word-break: keep-all;
+}
+.receipt-banner b { font-size: 14px; font-weight: 800; color: var(--navy, #0F1E36); letter-spacing: -0.01em; }
+
 .private-list { display: flex; flex-direction: column; gap: 8px; }
 .private-deal {
   display: flex; align-items: center; gap: 12px;

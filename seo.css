@@ -566,15 +566,18 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
   }
   .mcta.mcta--three { grid-template-columns: 1.25fr 1fr 1.05fr; gap: 6px; padding-left: 8px; padding-right: 8px; }
   .mcta.mcta--three .mcta-btn { font-size: 12.5px; padding: 0 4px; gap: 3px; }
+  /* 2026-12-31 — 실험 1: 점포 상세 모바일 바 = 전화(1순위·가장 넓게) · 내역서 요청 · 카톡 */
+  .mcta.mcta--store { grid-template-columns: 1.45fr 1.08fr 0.92fr; }
   .mcta-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    height: 42px; border-radius: 8px; font-family: inherit;
+    height: 44px; border-radius: 8px; font-family: inherit;
     font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em;
     border: 1px solid #D8DCE4; background: #fff; color: var(--navy, #0F1F38);
     text-decoration: none; cursor: pointer; padding: 0 8px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mcta-btn.is-solid { background: var(--navy, #0F1F38); color: #fff; border-color: var(--navy, #0F1F38); }
+  .mcta-btn.is-gold { background: #FFF6E2; border-color: var(--gold, #C8A45D); color: var(--navy, #0F1F38); }
   /* 오후 12~18시(KST) — 정적 페이지 하단 바에서도 카톡 버튼을 카카오 옐로로 살짝 강조(전화 비율 유지) */
   .mcta[data-pm="1"] .mcta-btn[data-copy-kakao] { background: #FEE500; border-color: #E5CF00; color: #1B1B1B; font-weight: 700; }
   .mcta-btn svg { flex: none; }
@@ -787,4 +790,30 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 }
 @media (max-width: 560px) {
   .rep-qa-row dd { flex-basis: 100%; text-align: left; }
+}
+
+/* ==========================================================================
+   2026-12-31 — 실험 1: 점포 상세 '내역서 요청' 블록(#inquiry)
+   블로그 글 하단 CTA(/stores/ap-0xx.html#inquiry)로 들어온 손님이 스크롤 없이 폼을 만난다.
+   ========================================================================== */
+.sx-inquiry { scroll-margin-top: 84px; }
+.sx-inquiry h3 { margin-bottom: 2px; }
+.sx-iq-form { margin-top: 16px; display: grid; gap: 10px; }
+.sx-iq-form[hidden] { display: none; }
+.sx-iq-form .gate-input { width: 100%; height: 48px; font-size: 16px; }
+.sx-iq-form .consent { margin-top: 0; font-size: 12.5px; }
+.sx-iq-form .form-error { margin-top: 0; }
+.sx-iq-label { font-size: 12.5px; font-weight: 700; color: var(--navy); letter-spacing: -0.01em; }
+.sx-iq-submit { width: 100%; min-height: 52px; font-size: 16px; }
+.sx-iq-note { margin-top: 10px; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); word-break: keep-all; }
+.sx-iq-note b { color: var(--navy); }
+.sx-iq-done { margin-top: 16px; padding: 16px 16px 14px; border: 1px solid rgba(200, 164, 93, .45); border-radius: 10px; background: #FFFBF2; }
+.sx-iq-done[hidden] { display: none; }
+.sx-iq-done-title { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); letter-spacing: -.01em; }
+.sx-iq-done p { margin-top: 6px; font-size: 13.5px; line-height: 1.7; color: var(--ink-2); word-break: keep-all; }
+.sx-iq-done p.sx-iq-done-std { color: var(--navy); font-weight: 700; }
+.sx-iq-done-no { display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--gold-deep); }
+.sx-iq-done .btn { margin-top: 12px; }
+@media (max-width: 760px) {
+  .sx-inquiry { scroll-margin-top: 70px; }
 }

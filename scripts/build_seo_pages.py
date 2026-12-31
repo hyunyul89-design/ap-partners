@@ -98,7 +98,7 @@ PAGE_UPDATED = "2026-12-30"
 # 2026123002 — AP-359 스시이안앤(대구 달서구)·AP-360 빽다방(대구 수성구) 신규 등록 · 스시이안앤 공식 매장 사진(간판) 추가 · 캐시 갱신
 # 2026123101 — 저해상 브랜드 사진 3장(굽네치킨·백소정·할리스커피) 1000×625 교체 · 모바일 터치 영역 44px(조건칩·비교 담기·더보기·히어로 검색) · 캐시 갱신
 # 2026123102 — /admin QA P1 수정(목록 50건+더보기·탭 바 sticky·모바일 44px·복붙함 금지어 통일) · 캐시 갱신
-ASSET_VERSION = "2026123102"  # 2026-12-31 /admin QA P1 — 관리자 화면 수정(목록 50건+더보기·탭 바 sticky·모바일 44px·복붙함 금지어 통일)에 따른 styles.css ?v= 갱신
+ASSET_VERSION = "2026123103"  # 2026-12-31 실험 1 — 점포 상세 내역서 요청 블록(#inquiry)·모바일 하단 바 3버튼(44px)·접수 직후 회신 기준 문구에 따른 styles.css·seo.css·app.js ?v= 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -107,6 +107,10 @@ KAKAO_TITLE = f"카카오톡 ID {KAKAO} 복사 — 친구 검색에서 메시지
 # 전 페이지 공통 응답 안내 — 전화·카톡 모두 같은 시간·회신 문구를 씁니다(2026-12-21).
 RESPONSE_HOURS_HTML = "평일·주말 <b>09:00~21:00</b> 상담 가능"
 RESPONSE_REPLY_TEXT = "부재 시 문자·카톡 남겨 주시면 확인하는 대로 바로 연락드립니다."
+# 2026-12-31 — 실험 1: 내역서 요청 접수 직후 회신 기준(과장·허위 약속 금지 — '보통'을 붙입니다).
+INQUIRY_REPLY_STD = "평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신해 드립니다"
+INQUIRY_REPLY_AFTER = "21시 이후 접수는 다음 날 오전에 순서대로 안내드립니다."
+INQUIRY_REPLY_FULL = f"{INQUIRY_REPLY_STD}. {INQUIRY_REPLY_AFTER}"
 MANAGER = "김현율 팀장"
 REGISTER_NO = "M-019448"
 
@@ -2252,26 +2256,45 @@ def mobile_consult_bar(code: str | None = None, base: str = "../", inline_reques
 
     2026-12-20 — 대표님 지시: 카톡 문의보다 전화 문의가 더 중요. 왼쪽/메인은
     '📞 전화 상담'(넓은 비율 · 네이비 메인 컬러), 오른쪽 서브는 '💬 카톡 상담'(ID 복사).
-    compare.html(inline_request)만 예외로 오른쪽에 '📋 내역서 요청'을 둡니다.
     2026-12-21 — 카톡 버튼 문구·스크립트를 페이지 공통 [data-copy-kakao] 처리로 통일했습니다.
+    2026-12-31 — 실험 1: 점포 상세 페이지(code 있음)는 첫 화면 고정 바에 '📋 내역서 요청'(#inquiry)
+      버튼을 추가합니다(전화 1.45fr 최우선 · 내역서 1.08fr · 카톡 0.92fr, 높이 44px).
+      compare.html(inline_request)은 오른쪽에 '📋 내역서 요청'(data-req="match") 그대로.
     데스크톱에서는 CSS 로 숨깁니다(seo.css .mcta).
     """
     kakao_btn = (f'<button class="mcta-btn" type="button" data-copy-kakao="{KAKAO}" '
                  f'title="{KAKAO_TITLE}" aria-label="카카오톡 상담 ID {KAKAO} 복사">'
                  f'<span class="mcta-label">💬 {KAKAO_LABEL}</span></button>')
-    third = ""
-    bar_cls = "mcta"
     if inline_request:
         bar_cls = "mcta mcta--three"
-        third = ('<button class="mcta-btn" type="button" data-req="match">'
-                 '<span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span></button>')
-    return f"""
+        return f"""
 <div class="{bar_cls}" aria-label="빠른 상담">
   <a class="mcta-btn is-solid" href="{PHONE_TEL}" aria-label="전화 상담 {PHONE}">
     <span>📞 전화 상담</span>
   </a>
   {kakao_btn}
-  {third}
+  <button class="mcta-btn" type="button" data-req="match"><span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span></button>
+</div>
+"""
+    if code:
+        return f"""
+<div class="mcta mcta--three mcta--store" aria-label="빠른 상담">
+  <a class="mcta-btn is-solid" href="{PHONE_TEL}" aria-label="전화 상담 {PHONE}">
+    <span>📞 전화 상담</span>
+  </a>
+  <a class="mcta-btn is-gold" href="#inquiry" data-mcta-req="1" aria-label="이 매장 내역서 요청">
+    <span class="mcta-ico" aria-hidden="true">📋</span> <span class="mcta-label">내역서 요청</span>
+  </a>
+  {kakao_btn}
+</div>
+"""
+    return f"""
+<div class="mcta" aria-label="빠른 상담">
+  <a class="mcta-btn is-solid" href="{PHONE_TEL}" aria-label="전화 상담 {PHONE}">
+    <span>📞 전화 상담</span>
+  </a>
+  {kakao_btn}
+  
 </div>
 """
 
@@ -2347,7 +2370,7 @@ def crumbs(items: list) -> str:
 
 def contact_card(title: str, code: str | None) -> str:
     detail_link = (
-        f'<a class="btn btn-gold" href="../?id={esc(code)}">사이트에서 상세 지출 보기</a>'
+        f'<a class="btn btn-gold" href="#inquiry">📋 내역서 요청 · No. {esc(code)}</a>'
         if code else
         f'<a class="btn btn-gold" href="../index.html#listings">점포 둘러보기</a>'
     )
@@ -2886,10 +2909,280 @@ def store_faqs(L: dict, siblings: list | None = None) -> list:
     a3 = (
         f"계약 전에는 ① 최근 매출 자료(포스·카드 정산)와 실제 근무표 ② 권리금 {prem_text}의 구성 항목 "
         f"③ 본사 가맹 승계·명의변경 조건 ④ 점포 사용료·관리비·공과금과 임대 조건을 확인해야 합니다. "
-        f"{date_sentence}항목별 지출 내역서와 상세 자료는 이 페이지의 '상세 지출 보기(No. {code})'에서 "
-        f"희망 업종·지역·예산·연락처를 남기거나, 전화 {PHONE} 또는 카카오톡 {KAKAO}로 요청하시면 안내합니다."
+        f"{date_sentence}항목별 지출 내역서와 상세 자료는 이 페이지의 '내역서 요청'(휴대폰 번호만 남기면 접수) "
+        f"또는 '사이트에서 상세 지출 보기(No. {code})'에서 희망 업종·지역·예산·연락처를 남기거나, 전화 {PHONE} 또는 카카오톡 {KAKAO}로 요청하시면 안내합니다."
     )
     return [(q1, a1), (q2, a2), (q3, a3)]
+
+
+# ---------------------------------------------------------------- 2026-12-31 실험 1: 점포 상세 '내역서 요청' 블록(#inquiry)
+# 블로그 3곳 매물 글 하단 CTA 를 /stores/ap-0xx.html#inquiry 로 바꿔 보내면,
+# 정적 점포 페이지의 #inquiry 블록에서 휴대폰 번호만 남기고 바로 내역서를 요청합니다.
+# 접수는 홈·브랜드관과 같은 Apps Script 문의 API(lead)로 보내고, 홈의 apPartnerLead 에도 저장해
+# 뒤이어 사이트(?id=AP-0xx)로 가면 상세 잠금이 풀린 상태로 이어집니다.
+_STORE_INQ_SCRIPT = """
+<script>
+(function () {
+  var ENDPOINT = '__ENDPOINT__';
+  var INFO = __INFO_JSON__;
+  var LEAD_STORAGE_KEY = 'apPartnerLead';
+  var LEAD_SESSION_KEY = 'apPartnerLeadSession';
+  var LEAD_ALL_KEY = 'apPartnerLeads';
+  var LEAD_QUEUE_KEY = 'apPartnerLeadQueue';
+  var form = document.getElementById('sxIqForm');
+  if (!form) { return; }
+  var phoneEl = document.getElementById('sxIqPhone');
+  var consentEl = document.getElementById('sxIqConsent');
+  var errEl = document.getElementById('sxIqError');
+  var submitEl = document.getElementById('sxIqSubmit');
+  var doneEl = document.getElementById('sxIqDone');
+  var noteEl = document.getElementById('sxIqNote');
+  var busy = false;
+
+  function digitsOf(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+  function formatPhone(v) {
+    var d = digitsOf(v).slice(0, 11);
+    if (d.length < 4) { return d; }
+    if (d.length < 8) { return d.slice(0, 3) + '-' + d.slice(3); }
+    if (d.length < 11) { return d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(d.length - 4); }
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+  function phoneProblem(d) {
+    d = digitsOf(d);
+    if (!/^01[016789]/.test(d)) { return '연락처를 정확히 입력해 주세요.'; }
+    if (/^010/.test(d)) { return d.length === 11 ? '' : '010 휴대폰 번호는 11자리로 입력해 주세요.'; }
+    return (d.length === 10 || d.length === 11) ? '' : '연락처를 정확히 입력해 주세요.';
+  }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>\"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c];
+    });
+  }
+  function apEvent(name, params) {
+    try {
+      if (window.apTrack && typeof window.apTrack.event === 'function') { window.apTrack.event(name, params || {}); }
+    } catch (e) { /* 무시 */ }
+  }
+  function pad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+  function newLeadId() {
+    var d = new Date();
+    return 'LEAD-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+  }
+  function receiptNo(id) {
+    var m = String(id || '').match(/^(LEAD|SELL|REQ)-(\\d{4})(\\d{2})(\\d{2})-(\\d+)$/);
+    if (!m) { return String(id || ''); }
+    return '상담-' + m[2] + '-' + m[3] + '-' + m[4] + '-' + m[5];
+  }
+  function saveLead(payload) {
+    try { localStorage.setItem(LEAD_STORAGE_KEY, JSON.stringify(payload)); } catch (e) { /* 무시 */ }
+    try { sessionStorage.setItem(LEAD_SESSION_KEY, JSON.stringify(payload)); } catch (e2) { /* 무시 */ }
+    try {
+      var all = null;
+      try { all = JSON.parse(localStorage.getItem(LEAD_ALL_KEY) || 'null'); } catch (e3) { all = null; }
+      if (!(all instanceof Array)) { all = []; }
+      all = all.filter(function (x) { return x && x.lead_id !== payload.lead_id; });
+      all.unshift(payload);
+      localStorage.setItem(LEAD_ALL_KEY, JSON.stringify(all.slice(0, 300)));
+    } catch (e4) { /* 무시 */ }
+  }
+  function queueLead(payload) {
+    try {
+      var q = null;
+      try { q = JSON.parse(localStorage.getItem(LEAD_QUEUE_KEY) || 'null'); } catch (e) { q = null; }
+      if (!(q instanceof Array)) { q = []; }
+      q = q.filter(function (x) { return !x || x.lead_id !== payload.lead_id; });
+      q.push(payload);
+      localStorage.setItem(LEAD_QUEUE_KEY, JSON.stringify(q.slice(-50)));
+    } catch (e2) { /* 무시 */ }
+  }
+  function sendLead(payload) {
+    if (!ENDPOINT) { return Promise.resolve(false); }
+    var body = JSON.stringify(payload);
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then(function (res) {
+      return !!(res && (res.ok || res.type === 'opaque'));
+    })['catch'](function () {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function () { return true; })['catch'](function () { return false; });
+    });
+  }
+  function buildPayload(phone) {
+    var now = new Date();
+    var nowIso = now.toISOString();
+    var payload = {
+      type: 'lead',
+      form_version: 'lead-store-v1',
+      lead_id: newLeadId(),
+      submitted_at: nowIso,
+      source: 'store_detail',
+      phone: phone,
+      brand: INFO.brand,
+      region: INFO.area,
+      name: '미입력',
+      store: {
+        id: INFO.id, code: INFO.code, label: INFO.label, area: INFO.area,
+        brand: INFO.brand, category: INFO.category, url: INFO.url
+      },
+      stores: [INFO.label],
+      store_codes: [INFO.code],
+      store_links: [INFO.url],
+      criteria: {
+        industry: INFO.category,
+        category: [INFO.category],
+        brand_text: INFO.brand,
+        region: INFO.area,
+        area: [INFO.region],
+        budget: INFO.budget
+      },
+      contact: { phone: phone, phone_digits: digitsOf(phone), consent: true, consent_at: nowIso },
+      message: '점포 페이지 내역서 요청 — ' + INFO.label,
+      detail_text: '📋 점포 페이지 내역서 요청\\n• 매물: ' + INFO.label + '\\n• 공개 금액: ' + INFO.figures + '\\n• 유입: 점포 상세(#inquiry)',
+      page: location.href
+    };
+    if (INFO.ownerId) {
+      payload.owner_id = INFO.ownerId;
+      payload.owner_name = INFO.ownerName || INFO.ownerId;
+    }
+    return payload;
+  }
+  function showDone(payload, sent) {
+    if (!doneEl) { return; }
+    var who = INFO.ownerName || '김현율';
+    var html = '<p class="sx-iq-done-title">✓ ' + (sent ? '내역서 요청이 접수됐습니다' : '내역서 요청을 이 기기에 저장했습니다') + '</p>'
+      + '<span class="sx-iq-done-no">접수번호 ' + esc(receiptNo(payload.lead_id)) + '</span>'
+      + '<p class="sx-iq-done-std">' + __REPLY_STD_JSON__ + '</p>'
+      + '<p>' + __REPLY_AFTER_JSON__ + '</p>'
+      + '<p>' + (sent
+        ? '접수 내용은 담당자에게 바로 전달됐습니다. ' + esc(who) + ' 팀장이 남겨 주신 번호로 연락드리고 항목별 지출 내역서를 정리해 보내 드립니다.'
+        : '지금 연결이 잠시 지연되어 이 기기에 먼저 저장해 두었습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화 주세요.') + '</p>'
+      + '<a class="btn btn-gold btn-lg" href="../?id=' + esc(INFO.code) + '">사이트에서 상세 지출 보기</a>';
+    doneEl.innerHTML = html;
+    doneEl.hidden = false;
+    form.hidden = true;
+    if (noteEl) { noteEl.hidden = true; }
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) { return; }
+    var phone = formatPhone(phoneEl ? phoneEl.value : '');
+    if (phoneEl) { phoneEl.value = phone; }
+    var problem = phoneProblem(phone);
+    var consentBad = !consentEl || !consentEl.checked;
+    if (problem) {
+      if (errEl) { errEl.textContent = problem; errEl.hidden = false; }
+      if (phoneEl) { phoneEl.classList.add('is-invalid'); try { phoneEl.focus({ preventScroll: true }); } catch (e2) { /* 무시 */ } }
+      return;
+    }
+    if (consentBad) {
+      if (errEl) { errEl.textContent = '번호 수집·이용에 동의해 주세요.'; errEl.hidden = false; }
+      var cw = consentEl ? consentEl.closest('label') : null;
+      if (cw) { cw.classList.add('is-invalid'); }
+      return;
+    }
+    if (errEl) { errEl.hidden = true; }
+    if (phoneEl) { phoneEl.classList.remove('is-invalid'); }
+    var cw2 = consentEl ? consentEl.closest('label') : null;
+    if (cw2) { cw2.classList.remove('is-invalid'); }
+    var payload = buildPayload(phone);
+    saveLead(payload);
+    busy = true;
+    if (submitEl) { submitEl.disabled = true; submitEl.textContent = '보내는 중…'; }
+    sendLead(payload).then(function (sent) {
+      busy = false;
+      if (submitEl) { submitEl.disabled = false; submitEl.textContent = '📋 내역서 요청하기 · No. ' + INFO.code; }
+      if (!sent) { queueLead(payload); }
+      apEvent('request_submit', { form: 'store', listing_code: INFO.code, listing_brand: INFO.brand, result: sent ? 'ok' : 'fail' });
+      showDone(payload, sent);
+    });
+  });
+  if (phoneEl) {
+    phoneEl.addEventListener('input', function () {
+      phoneEl.value = formatPhone(phoneEl.value);
+      phoneEl.classList.remove('is-invalid');
+    });
+  }
+  if (consentEl) {
+    consentEl.addEventListener('change', function () {
+      var cw = consentEl.closest('label');
+      if (cw) { cw.classList.remove('is-invalid'); }
+      if (errEl) { errEl.hidden = true; }
+    });
+  }
+  var reqLinks = document.querySelectorAll('[data-mcta-req]');
+  Array.prototype.forEach.call(reqLinks, function (a) {
+    a.addEventListener('click', function () {
+      apEvent('request_open', { form: 'store', listing_code: INFO.code, listing_brand: INFO.brand, source: 'store_bar' });
+    });
+  });
+})();
+</script>
+"""
+
+
+def store_inquiry_block(code: str) -> str:
+    """점포 상세의 #inquiry 블록 — 휴대폰 번호·동의만 받는 내역서 요청 폼."""
+    return f"""
+      <div class="sx-lock sx-inquiry" id="inquiry">
+        <p class="sx-lock-badge">내역서 요청</p>
+        <h3>항목별 지출 내역서를 보내 드립니다</h3>
+        <p>재료비·인건비·매장 고정비·기타잡비의 항목별 금액과 비율, 인력 운영 포인트를 정리한 내역서를 보내 드립니다. 휴대폰 번호만 남기면 됩니다.</p>
+        <form class="sx-iq-form" id="sxIqForm" novalidate>
+          <label for="sxIqPhone" class="sx-iq-label">휴대폰 번호</label>
+          <input class="gate-input" id="sxIqPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" aria-label="휴대폰 번호" />
+          <label class="consent gate-consent"><input type="checkbox" id="sxIqConsent" /><span><b>(필수)</b> 내역서 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 상담 목적으로만 사용합니다.</span></label>
+          <p class="form-error" id="sxIqError" hidden role="alert"></p>
+          <button type="submit" class="btn btn-gold btn-lg sx-iq-submit" id="sxIqSubmit">📋 내역서 요청하기 · No. {esc(code)}</button>
+        </form>
+        <div class="sx-iq-done" id="sxIqDone" hidden role="status"></div>
+        <p class="sx-iq-note" id="sxIqNote"><b>{esc(INQUIRY_REPLY_STD)}.</b> {esc(INQUIRY_REPLY_AFTER)}</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담 {PHONE}</a>
+          <a class="btn btn-ghost btn-lg" href="../?id={esc(code)}">사이트에서 상세 지출 보기</a>
+        </div>
+        <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
+      </div>"""
+
+
+def store_inquiry_script(L: dict) -> str:
+    """#inquiry 폼 스크립트 — 점포별 INFO 를 넣어 같은 Apps Script 문의 API 로 보냅니다."""
+    code = L["code"]
+    prem = premium_of(L)
+    if prem <= 0:
+        budget = "1억 미만"
+    elif prem < 20000:
+        budget = "1억대"
+    elif prem < 30000:
+        budget = "2억대"
+    else:
+        budget = "3억 이상"
+    figures = f"{premium_display(L)} · 월 매출 {L['monthly_sales']['label'].replace('월 평균 ', '')} · 예상 순수익 {profit_label(L)}"
+    info = {
+        "id": L.get("id") or code.lower(),
+        "code": code,
+        "label": f"[{code}] {L.get('brand', '')} · {L.get('area', '')}",
+        "brand": L.get("brand", ""),
+        "area": L.get("area", ""),
+        "region": L.get("region", ""),
+        "category": L.get("category", ""),
+        "budget": budget,
+        "figures": figures,
+        "url": f"{BASE_URL}/admin.html?id={code}",
+        "ownerId": L.get("consultant_id") or "hyunyul89",
+        "ownerName": L.get("consultant_name") or "김현율",
+    }
+    info_json = json.dumps(info, ensure_ascii=False).replace("</", "<\\/")
+    return (_STORE_INQ_SCRIPT
+            .replace("__ENDPOINT__", BRAND_LEAD_ENDPOINT)
+            .replace("__INFO_JSON__", info_json)
+            .replace("__REPLY_STD_JSON__", json.dumps(INQUIRY_REPLY_STD + ".", ensure_ascii=False))
+            .replace("__REPLY_AFTER_JSON__", json.dumps(INQUIRY_REPLY_AFTER, ensure_ascii=False)))
 
 
 def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
@@ -3063,16 +3356,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
 
       {risk_checklist_html('계약 전 리스크 체크리스트', '아래 네 가지는 계약서에 서명하기 전에 직접 확인해야 할 항목입니다. 확인한 자료는 날짜와 함께 남겨 두면 나중에 조건이 달라졌을 때 근거가 됩니다.')}
 
-      <div class="sx-lock">
-        <p class="sx-lock-badge">2단계 잠금</p>
-        <h3>항목별 지출은 4항목 입력 후 열립니다</h3>
-        <p>재료비·인건비·매장 고정비·기타잡비의 항목별 금액과 비율, 인력 운영 포인트는 메인 사이트에서 희망 업종·지역·예산·연락처를 한 번만 남기면 바로 확인하실 수 있습니다.</p>
-        <div class="sx-lock-actions">
-          <a class="btn btn-gold btn-lg" href="../?id={esc(code)}">상세 지출 보기 · No. {esc(code)}</a>
-          <a class="btn btn-outline-navy btn-lg" href="{PHONE_TEL}">전화 상담</a>
-        </div>
-        <p class="sx-note">정확한 위치와 원자료는 점주 보호를 위해 상담에서 안내합니다.</p>
-      </div>
+      {store_inquiry_block(code)}
 
       {bridge_html}
       {same_section}
@@ -3083,6 +3367,7 @@ def build_store_page(L: dict, brand_links: list, siblings: list, as_of: str,
     </aside>
   </div>
 </main>
+{store_inquiry_script(L)}
 """
     html_out += page_foot(brand_links, code)
     return html_out
@@ -3242,7 +3527,7 @@ def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, 
   </div>
 </main>
 """
-    html_out += page_foot(brand_links, L["code"])
+    html_out += page_foot(brand_links)
     return html_out
 
 
@@ -4015,7 +4300,7 @@ _BRAND_REQ_SCRIPT = r"""
     var html = '<span class="sx-done-mark">✓</span>'
       + '<h3>' + (sent ? '접수됐습니다' : '접수를 저장했습니다') + '</h3>'
       + '<p>' + (sent
-        ? '김현율 팀장이 남기신 번호로 영업일 기준 1일 안에(09:00~21:00) 연락드리고, ' + esc(INFO.brand) + ' 공개 매물의 내역서를 정리해 보내 드립니다.'
+        ? '김현율 팀장이 남기신 번호로 연락드리고, ' + esc(INFO.brand) + ' 공개 매물의 내역서를 정리해 보내 드립니다. 평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신해 드립니다.'
         : '지금 연결이 잠시 지연되어 이 기기에 먼저 저장해 두었습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.')
       + '</p>'
       + '<span class="sx-done-no">접수번호 ' + esc(receiptNo(payload.lead_id)) + '</span>'
@@ -4123,7 +4408,7 @@ def brand_request_modal_html(brand: str, category: str, st: dict) -> str:
           <button class="btn btn-gold" id="sxBreqSubmit" type="submit">무료로 내역서 받기</button>
           <a class="btn btn-outline-navy" href="{PHONE_TEL}">전화 상담</a>
         </div>
-        <p class="sx-breq-foot">내역서와 상담은 모두 무료입니다. 평일·주말 09:00~21:00 상담 · 접수하시면 김현율 팀장이 영업일 기준 1일 안에 연락드립니다.</p>
+        <p class="sx-breq-foot">내역서와 상담은 모두 무료입니다. 평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신해 드립니다. 21시 이후 접수는 다음 날 오전에 안내드립니다.</p>
       </form>
     </div>
     <div class="sx-breq-done" id="sxBreqDone" hidden></div>
@@ -5653,7 +5938,7 @@ COMPARE_JS = r"""
     var html = '<span class="cmp-done-mark">✓</span>'
       + '<h3>' + (sent ? '접수됐습니다' : '접수를 저장했습니다') + '</h3>'
       + '<p>' + (sent
-        ? '김현율 팀장이 남기신 번호로 영업일 기준 1일 안에(09:00~21:00) 연락드리고, 요청하신 내역서를 정리해 보내 드립니다.'
+        ? '김현율 팀장이 남기신 번호로 연락드리고, 요청하신 내역서를 정리해 보내 드립니다. 평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신해 드립니다.'
         : '지금 연결이 잠시 지연되어 이 기기에 먼저 저장해 두었습니다. 자동으로 다시 보내 드리며, 급하시면 010-2885-5553으로 전화해 주세요.')
       + (stores.length
         ? '<br />요청 매물 ' + esc(stores.slice(0, 3).join(' · ')) + (stores.length > 3 ? ' 외 ' + (stores.length - 3) + '곳' : '')
@@ -6160,7 +6445,7 @@ def build_compare_tool_page(listings: list, groups: dict, as_of: str, total: int
           <a class="btn btn-outline-navy" href="tel:010-2885-5553">전화로 바로 상담</a>
           {kakao_btn_html()}
         </div>
-        <p class="cmp-req-foot">내역서와 상담은 모두 무료입니다. {RESPONSE_HOURS_HTML} · {RESPONSE_REPLY_TEXT} 접수하시면 김현율 팀장이 영업일 기준 1일 안에 연락드립니다.</p>
+        <p class="cmp-req-foot">내역서와 상담은 모두 무료입니다. {RESPONSE_HOURS_HTML} · 보통 1시간 내 회신해 드립니다. 21시 이후 접수는 다음 날 오전에 안내드립니다.</p>
       </form>
     </div>
     <div class="cmp-req-done" id="cmpReqDone" hidden></div>
@@ -13047,7 +13332,8 @@ def scan_legal_terms(outputs: dict) -> list:
             if hit:
                 problems.append(f"{rel}: 금지어 '{name}' → {hit.group(0)}")
         for hit in PHONE_PATTERN.finditer(body):
-            if hit.group(0) != PHONE:
+            # 010-0000-0000 은 입력 예시 자리표시 번호(실제 연락처가 아님 · verify_static_site.py 와 같은 기준)
+            if hit.group(0) not in (PHONE, "010-0000-0000"):
                 problems.append(f"{rel}: 공식 번호가 아닌 전화번호 {hit.group(0)}")
     return problems
 

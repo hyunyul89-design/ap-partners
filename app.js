@@ -971,7 +971,8 @@
     compare: [],
     compareStores: [],
     details: {},
-    detailsFailed: {}
+    detailsFailed: {},
+    justRequested: ''
   };
 
   /* ---------------- utils ---------------- */
@@ -1660,7 +1661,8 @@
           '</div>' +
           '<div class="receipt-summary">' + gateSummaryRows(payload) + '</div>' +
         '</div>' +
-        '<p class="gate-foot">접수 내용은 이 브라우저에 저장되고 담당자에게도 전달됩니다. 남겨주신 번호로 김현율 팀장이 바로 확인합니다.</p>' +
+        '<p class="gate-foot">접수 내용은 이 브라우저에 저장되고 담당자에게도 전달됩니다. 남겨주신 번호로 김현율 팀장이 바로 확인합니다. ' +
+          esc(REPLY_STD_TEXT) + '. 21시 이후 접수는 다음 날 오전에 순서대로 안내드립니다.</p>' +
         '<div class="gate-actions">' +
           '<button type="button" class="btn btn-navy btn-lg" data-close-gate>닫기</button>' +
           '<button type="button" class="btn btn-quiet" data-gate-restart>조건 다시 입력</button>' +
@@ -3828,11 +3830,14 @@
   /* ---------------- modal ---------------- */
   var modal = null;
 
+  /* 접수 직후 회신 기준(2026-12-31 · 실험 1) — 과장·허위 약속 금지: '보통'·'순서대로'. */
+  var REPLY_STD_TEXT = '평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신해 드립니다';
+
   /* 모달 아래 고정 띠에 들어가는 담당자 안내 (프로필 · 상담 가능 시간) */
   var MODAL_HOURS = '<div class="modal-consultant">' +
       '<img src="assets/consultant-hyun.jpg" alt="" width="76" height="76" loading="lazy" />' +
       '<div><b>에이피파트너 김현율 팀장</b>' +
-        '<span>평일·주말 09:00~21:00 상담 가능</span></div>' +
+        '<span>평일·주말 09:00~21:00 상담 · 보통 1시간 내 회신</span></div>' +
       '<a href="' + PHONE_TEL + '">010-2885-5553</a>' +
     '</div>';
 
@@ -4163,7 +4168,10 @@
       : '';
     /* 잠금 상태에서는 CTA를 히어로 바로 아래에 두고, 요약 타일·블러 미리보기는 그 뒤에 이어 붙입니다. */
     var body = unlocked
-      ? tiles + shorts +
+      ? (state.justRequested && state.justRequested === codeOf(L)
+          ? '<div class="receipt-banner" role="status"><b>✓ 내역서 요청이 접수됐습니다</b>' +
+            '<span>' + esc(REPLY_STD_TEXT) + '. 21시 이후 접수는 다음 날 오전에 순서대로 안내드립니다.</span></div>'
+          : '') + tiles + shorts +
         '<div class="unlock-line">' + checkIcon() + '4항목 확인 완료 · 잠금 해제' +
           (leadLine ? '<span>· ' + esc(leadLine) + '</span>' : '') + '</div>' +
         detailSectionsHTML(L)
@@ -4574,6 +4582,7 @@
     $('#modalBody').innerHTML = '';
     updateDetailBar(null);
     state.currentListing = null;
+    state.justRequested = '';
     if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus({ preventScroll: true });
   }
 
@@ -4794,8 +4803,9 @@
         apEvent('request_submit', {
           form: 'request', listing_code: codeOf(L), listing_brand: L.brand || '', result: 'ok'
         });
+        state.justRequested = codeOf(L);
         openModal(L, 'detail');
-        toast('내역서 요청이 접수되었습니다. 임대 조건과 상세 내역이 열렸습니다.');
+        toast('내역서 요청이 접수됐습니다. ' + REPLY_STD_TEXT + '. 21시 이후 접수는 다음 날 오전에 안내드립니다.');
       }
 
       /* 전송 실패 — '접수되었습니다'로 끝내지 않고, 재시도와 전화 안내를 함께 내보입니다. */
@@ -5620,8 +5630,21 @@
     if (!L) return false;
     if (isClosedListing(L)) { openModal(L, 'closed'); return true; }
     if (L.visible === false) return false;
+    /* 2026-12-31 — 실험 1: #inquiry(또는 ?inquiry=1)로 들어오면 상세가 아니라 내역서 요청 폼을 바로 연다.
+       정적 점포 페이지의 '내역서 요청' 버튼과 블로그 CTA(/stores/ap-0xx.html#inquiry)가 같은 자리로 이어집니다. */
+    if (inquiryIntentInUrl()) { openModal(L, 'form', { source: 'store_detail' }); return true; }
     openModal(L, 'detail');
     return true;
+  }
+
+  function inquiryIntentInUrl() {
+    try {
+      var h = String(location.hash || '').toLowerCase();
+      if (h === '#inquiry' || h === '#request') return true;
+      var q = new URLSearchParams(location.search || '');
+      if (q.get('inquiry') === '1') return true;
+    } catch (e) { /* 무시 */ }
+    return false;
   }
 
   /* 주소에 ?id= 가 있는데 지금 목록에 없는 매물(예전에 내렸거나 삭제한 매물)이면
