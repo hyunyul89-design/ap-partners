@@ -4319,3 +4319,15 @@ body.budget-open { overflow: hidden; }
   .dc-note { max-width: 62ch; font-size: 12px; }
   .dc-more { white-space: nowrap; font-size: 13px; }
 }
+
+/* ==========================================================================
+   2026-12-31 — 모바일(390px) 터치 영역 최소 44px (손님 QA 잔여 4개 요소)
+   · 조건 태그 칩(34) · 카드 '비교 담기'(27) · 목록 더보기(41) · 히어로 검색(39)
+   · 시각 크기는 그대로 두고 min-height 만 44px 로 맞춥니다.
+   ========================================================================== */
+@media (max-width: 768px) {
+  .cond-chip { min-height: 44px; }
+  .compare-btn { min-height: 44px; }
+  .listing-more .btn { min-height: 44px; }
+  .hero-search-btn { min-height: 44px; }
+}
