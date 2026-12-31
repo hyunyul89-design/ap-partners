@@ -511,6 +511,15 @@ section[id], [id].scroll-target, .sx-hero[id], h2[id], h3[id] { scroll-margin-to
   font-size: 12px; font-weight: 600; color: #7C8494; letter-spacing: .01em;
 }
 .store-index-title .store-index-count { color: var(--gold-deep, #A9853F); font-weight: 700; }
+/* 2026-12-31 홈 HTML 다이어트 — 전체 매물 보기·브랜드·지역+브랜드·가이드 링크 줄 */
+.store-index-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; }
+.store-index-nav a { color: #33445E; text-decoration: none; border-bottom: 1px solid rgba(15, 30, 54, .15); padding: 2px 0; }
+.store-index-nav a b { color: var(--navy, #0F1F38); font-weight: 700; }
+.store-index-nav a:hover { color: var(--gold-deep, #A9853F); border-color: var(--gold, #C8A45D); }
+@media (max-width: 768px) {
+  .store-index-nav { gap: 0 16px; }
+  .store-index-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 .store-index-brands { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
 .store-index-brands a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;

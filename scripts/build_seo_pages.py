@@ -40,7 +40,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-30"
+PAGE_UPDATED = "2026-12-31"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -99,7 +99,8 @@ PAGE_UPDATED = "2026-12-30"
 # 2026123101 — 저해상 브랜드 사진 3장(굽네치킨·백소정·할리스커피) 1000×625 교체 · 모바일 터치 영역 44px(조건칩·비교 담기·더보기·히어로 검색) · 캐시 갱신
 # 2026123102 — /admin QA P1 수정(목록 50건+더보기·탭 바 sticky·모바일 44px·복붙함 금지어 통일) · 캐시 갱신
 # 2026123104 — 2026-12-31 푸터 사업자 정보 블록(상호·대표·사업자등록번호·상담 사무실·업종 문구) · styles.css ?v= 갱신
-ASSET_VERSION = "2026123104"  # 2026-12-31 푸터 사업자 정보(상호 에이피파트너·대표 김현율·사업자등록번호 857-19-02240·상담 사무실·프랜차이즈 창업·양도양수 컨설팅) — styles.css ?v= 갱신
+# 2026123105 — 2026-12-31 홈 HTML 다이어트: index.html 정적 점포 목록 1,321→대표 24곳 · ItemList 1,321→24건 · 전체 매물 보기·지역+브랜드·가이드 링크 줄 · styles.css ?v= 갱신
+ASSET_VERSION = "2026123105"  # 2026-12-31 홈 HTML 다이어트(대표 24곳 + ItemList 24건 + 전체 매물 보기·지역+브랜드·가이드 링크) — styles.css ?v= 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -12545,35 +12546,148 @@ def update_index_footer(brand_links: list) -> bool:
 
 
 # ---------------------------------------------------------------- index store links
+# 2026-12-31 — 홈 index.html HTML 다이어트(488KB → ~120KB).
+#   홈 정적 목록(전체 1,321곳 <li> 링크 124KB)과 ItemList 구조화 데이터(1,321건 249KB)가
+#   페이지의 76%를 차지해 네이버 예티 크롤·모바일 첫 화면 비용이 컸습니다.
+#   → 홈에는 대표 24곳만 정적 링크·ItemList(24건)로 싣고, 전체 1,321곳은 지금처럼
+#     data/listings.json(app.js 검색·필터·더보기) · /stores/index.html(전체 점포 색인) ·
+#     사이트맵에 그대로 남깁니다. 홈 브랜드 146개 링크와 지역·브랜드·가이드 링크도 유지.
 STORE_START = "<!-- SEO:STORE-LINKS:START -->"
 STORE_END = "<!-- SEO:STORE-LINKS:END -->"
+HOME_ITEMLIST_LIMIT = 24
+# 홈 대표 24곳에 우선 싣는 핵심 브랜드(수요·문의가 많은 순 — 2026-12-31 공개 매물 수 기준).
+HOME_ITEMLIST_CORE_BRANDS = (
+    "메가커피", "컴포즈커피", "투썸플레이스", "파리바게뜨", "맘스터치", "빽다방",
+    "역전할머니맥주", "배스킨라빈스", "본죽", "이디야커피", "BHC치킨", "교촌치킨",
+    "서브웨이", "우지커피", "더벤티", "이삭토스트", "롯데리아", "BBQ치킨",
+    "매머드커피", "굽네치킨", "공차", "정관장", "뚜레쥬르", "한솥도시락",
+)
+# 홈 대표 24곳에 지역 대표로 우선 싣는 주요 지역(점포가 많은 순 — 나머지 지역은 매물 수 순으로 뒤에 붙습니다).
+HOME_ITEMLIST_CORE_REGIONS = (
+    "서울", "경기", "인천", "충남", "대전", "충북", "부산", "대구",
+    "광주", "강원", "경북", "전남",
+)
+# 홈 대표에서는 뺀 브랜드 — 올리브영(기존 유입 브리징 구현의 '완전 제외' 방침) · 유입용 5종(FUNNEL_BAIT_BRANDS).
+HOME_ITEMLIST_EXCLUDE_BRANDS = ("올리브영",)
+
+
+def _listing_code_number(L: dict) -> int:
+    """'AP-359' → 359. 번호가 없으면 맨 뒤로."""
+    try:
+        return int(str(L.get("code", "")).split("-")[1])
+    except (IndexError, ValueError):
+        return 10 ** 9
+
+
+def home_featured_listings(listings: list, limit: int = HOME_ITEMLIST_LIMIT) -> list:
+    """홈 index.html 정적 목록·ItemList 에 싣는 대표 점포 24곳(2026-12-31 HTML 다이어트).
+
+    · live·visible 공개 매물 중 색인 가능(예상 순수익 있음 · 중복 위험 없음)하고
+      월 매출·예상 순수익이 모두 채워진 곳만 고릅니다(거래완료·비공개 필드 없음).
+    · 주요 지역 대표(지역별 1곳 · 아직 안 실린 브랜드 우선) → 핵심 브랜드 대표(브랜드별 1곳 ·
+      덜 찬 지역 우선) 순으로 채워 브랜드 24개·주요 지역이 고루 들어가게 합니다.
+    · 같은 데이터면 언제 빌드해도 같은 24곳이 나옵니다(해시·랜덤 없음).
+    """
+    indexable = store_indexable_map(listings)
+
+    def complete(L):
+        brand = L.get("brand")
+        if brand in HOME_ITEMLIST_EXCLUDE_BRANDS or is_funnel_bait_brand(brand):
+            return False
+        ms = (L.get("monthly_sales") or {}).get("avg_manwon") or 0
+        return bool(indexable.get(L.get("id"))) and profit_of(L) > 0 and ms > 0
+
+    pool = sorted([L for L in listings if complete(L)], key=_listing_code_number)
+    picked: list = []
+    used: set = set()
+    used_brands: set = set()
+    reg_picks: dict = {}
+
+    def add(L):
+        if L and L.get("id") not in used and len(picked) < limit:
+            picked.append(L)
+            used.add(L.get("id"))
+            used_brands.add(L.get("brand"))
+            reg_picks[L.get("region")] = reg_picks.get(L.get("region"), 0) + 1
+            return True
+        return False
+
+    def region_rank(r):
+        return HOME_ITEMLIST_CORE_REGIONS.index(r) if r in HOME_ITEMLIST_CORE_REGIONS else len(HOME_ITEMLIST_CORE_REGIONS)
+
+    # 1) 지역 대표 — 점포가 많은 지역 순으로, 그 지역에서 아직 안 실린 핵심 브랜드 1곳(없으면 다른 브랜드)
+    region_counts: dict = {}
+    for L in pool:
+        region_counts[L.get("region")] = region_counts.get(L.get("region"), 0) + 1
+    region_order = list(HOME_ITEMLIST_CORE_REGIONS) + sorted(
+        [r for r in region_counts if r not in HOME_ITEMLIST_CORE_REGIONS],
+        key=lambda r: (-region_counts[r], r))
+    for r in region_order:
+        if len(picked) >= limit:
+            break
+        cands = [L for L in pool if L.get("region") == r
+                 and L["id"] not in used and L.get("brand") not in used_brands]
+        cands = [L for L in cands if L.get("brand") in HOME_ITEMLIST_CORE_BRANDS] or cands
+        if not cands:
+            continue
+        add(min(cands, key=lambda L: (-profit_of(L), _listing_code_number(L))))
+
+    # 2) 핵심 브랜드 대표 — 아직 안 실린 브랜드마다, 덜 찬 지역에서 순수익이 큰 매물 1곳
+    for brand in HOME_ITEMLIST_CORE_BRANDS:
+        if len(picked) >= limit:
+            break
+        if brand in used_brands:
+            continue
+        cands = [L for L in pool if L.get("brand") == brand and L["id"] not in used]
+        if not cands:
+            continue
+        add(min(cands, key=lambda L: (reg_picks.get(L.get("region"), 0), region_rank(L.get("region")),
+                                      -profit_of(L), _listing_code_number(L))))
+
+    # 3) 그래도 자리가 남으면 나머지 브랜드(매물 많은 브랜드 순)에서 1곳씩
+    if len(picked) < limit:
+        bcounts: dict = {}
+        for L in pool:
+            bcounts[L.get("brand")] = bcounts.get(L.get("brand"), 0) + 1
+        rest = [L for L in pool if L["id"] not in used and L.get("brand") not in used_brands]
+        rest.sort(key=lambda L: (-bcounts.get(L.get("brand"), 0), reg_picks.get(L.get("region"), 0),
+                                 -profit_of(L), _listing_code_number(L)))
+        for L in rest:
+            if len(picked) >= limit:
+                break
+            add(L)
+
+    picked.sort(key=_listing_code_number)
+    return picked[:limit]
 
 
 def update_index_store_links(listings: list) -> bool:
-    """메인 index.html 안에 점포 12곳의 정적 링크 목록과 ItemList 구조화 데이터를
-    다시 쑴니다(마커 사이 블록). 새 점포가 등록되면 자동으로 함께 갱신됩니다."""
+    """메인 index.html 안에 대표 점포 24곳의 정적 링크 목록과 ItemList 구조화 데이터를
+    다시 씁니다(마커 사이 블록). 전체 1,321곳은 app.js(data/listings.json)·
+    /stores/index.html·사이트맵이 그대로 담당합니다(2026-12-31 HTML 다이어트)."""
     if not INDEX_FILE.exists():
         return False
     source = INDEX_FILE.read_text(encoding="utf-8")
     if STORE_START not in source or STORE_END not in source:
         return False
 
+    featured = home_featured_listings(listings)
     items_html = "".join(
         f'\n        <li><a href="stores/{esc(L["id"].lower())}.html">'
         f'<b>{esc(L["code"])}</b> {esc(L["brand"])} · {esc(L["district"])}</a></li>'
-        for L in listings
+        for L in featured
     )
     ld = {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        "name": "에이피파트너 현장 실사 점포",
+        "name": f"에이피파트너 현장 실사 점포 대표 {len(featured)}곳",
         "url": BASE_URL + "/",
-        "numberOfItems": len(listings),
+        "numberOfItems": len(featured),
         "itemListElement": [
             {"@type": "ListItem", "position": i + 1,
              "name": f"No. {L['code']} {L['brand']} {L['area']}",
              "url": f"{BASE_URL}/stores/{L['id'].lower()}.html"}
-            for i, L in enumerate(listings)
+            for i, L in enumerate(featured)
         ],
     }
     counts = {}
@@ -12596,10 +12710,15 @@ def update_index_store_links(listings: list) -> bool:
         f'{STORE_START}\n'
         f'    <div class="store-index">\n'
         f'      <p class="store-index-title">점포 상세 페이지 <span class="store-index-count">{len(listings)}</span>곳 · 브랜드별 보기</p>\n'
+        f'      <p class="store-index-nav">'
+        f'<a href="stores/index.html"><b>전체 매물 보기</b> (전체 점포 색인 {len(listings)}곳)</a>'
+        f'<a href="brands/index.html">브랜드별 보기</a>'
+        f'<a href="areas/index.html">지역+브랜드별 보기</a>'
+        f'<a href="guides/index.html">양도양수 가이드</a></p>\n'
         f'      <div class="store-index-brands" id="storeIndexBrands">{brand_html}\n      </div>\n'
         + more_html + '\n'
         f'      <details class="store-index-all">\n'
-        f'        <summary>전체 점포 목록 <b>{len(listings)}</b>곳 펼쳐 보기</summary>\n'
+        f'        <summary>대표 점포 <b>{len(featured)}</b>곳 바로가기</summary>\n'
         f'        <ul class="store-index-list">{items_html}\n        </ul>\n'
         f'      </details>\n'
         f'    </div>\n'
