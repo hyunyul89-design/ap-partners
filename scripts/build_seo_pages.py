@@ -98,7 +98,8 @@ PAGE_UPDATED = "2026-12-30"
 # 2026123002 — AP-359 스시이안앤(대구 달서구)·AP-360 빽다방(대구 수성구) 신규 등록 · 스시이안앤 공식 매장 사진(간판) 추가 · 캐시 갱신
 # 2026123101 — 저해상 브랜드 사진 3장(굽네치킨·백소정·할리스커피) 1000×625 교체 · 모바일 터치 영역 44px(조건칩·비교 담기·더보기·히어로 검색) · 캐시 갱신
 # 2026123102 — /admin QA P1 수정(목록 50건+더보기·탭 바 sticky·모바일 44px·복붙함 금지어 통일) · 캐시 갱신
-ASSET_VERSION = "2026123103"  # 2026-12-31 실험 1 — 점포 상세 내역서 요청 블록(#inquiry)·모바일 하단 바 3버튼(44px)·접수 직후 회신 기준 문구에 따른 styles.css·seo.css·app.js ?v= 갱신
+# 2026123104 — 2026-12-31 푸터 사업자 정보 블록(상호·대표·사업자등록번호·상담 사무실·업종 문구) · styles.css ?v= 갱신
+ASSET_VERSION = "2026123104"  # 2026-12-31 푸터 사업자 정보(상호 에이피파트너·대표 김현율·사업자등록번호 857-19-02240·상담 사무실·프랜차이즈 창업·양도양수 컨설팅) — styles.css ?v= 갱신
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -113,6 +114,14 @@ INQUIRY_REPLY_AFTER = "21시 이후 접수는 다음 날 오전에 순서대로 
 INQUIRY_REPLY_FULL = f"{INQUIRY_REPLY_STD}. {INQUIRY_REPLY_AFTER}"
 MANAGER = "김현율 팀장"
 REGISTER_NO = "M-019448"
+# 사업자 정보 (2026-12-31 현율님 승인) — 공개 페이지 푸터 공통 1~2줄 블록.
+#   · 생년월일·옛 자택 주소·영문 오타(APatner)는 넣지 않습니다.
+#   · 사무실은 반드시 '상담 사무실'로만 표기합니다(사업장 소재지로 거짓 표기 금지).
+BIZ_NAME = "에이피파트너"
+BIZ_CEO = "김현율"
+BIZ_REG_NO = "857-19-02240"
+BIZ_OFFICE = "서울특별시 강남구 논현로 842, 압구정빌딩 3층"
+BIZ_KIND = "프랜차이즈 창업·양도양수 컨설팅"
 
 SITE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = SITE_DIR / "data" / "listings.json"
@@ -2345,6 +2354,10 @@ def page_foot(brand_links: list, code: str | None = None, base: str = "../", inl
 {channel_links()}
     <p>에이피파트너 · {MANAGER} · 평일·주말 09:00~21:00 상담 · 전화 {PHONE} · 카카오톡 {KAKAO} · 등록 {REGISTER_NO}</p>
     <p>등록된 점포 정보는 {MANAGER}이 현장 실사를 마친 뒤 점주 제시 자료를 기준으로 정리한 값이며, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다. 지점명과 상세 위치, 항목별 지출은 점주 보호를 위해 공개하지 않고 상담 시 안내합니다.</p>
+    <div class="footer-biz" aria-label="사업자 정보">
+      <p>상호 {BIZ_NAME} · 대표 {BIZ_CEO} · 사업자등록번호 {BIZ_REG_NO} · {BIZ_KIND}</p>
+      <p>상담 사무실 {BIZ_OFFICE} · 전화 {PHONE}</p>
+    </div>
     <p>© 2026 AP PARTNERS. All rights reserved.</p>
   </div>
 </footer>
@@ -13327,8 +13340,10 @@ def scan_legal_terms(outputs: dict) -> list:
             rel = path.relative_to(SITE_DIR)
         except ValueError:
             rel = path
+        # 사업자 정보의 '상담 사무실 … 압구정빌딩 3층'은 매물 층수 표기가 아니므로 검사 대상에서 뺍니다.
+        scan_body = body.replace(BIZ_OFFICE, "")
         for name, rx in LEGAL_PATTERNS:
-            hit = rx.search(body)
+            hit = rx.search(scan_body)
             if hit:
                 problems.append(f"{rel}: 금지어 '{name}' → {hit.group(0)}")
         for hit in PHONE_PATTERN.finditer(body):

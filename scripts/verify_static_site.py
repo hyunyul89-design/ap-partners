@@ -29,6 +29,8 @@ from urllib.parse import urlsplit
 PHONE = "010-2885-5553"
 # 입력 예시로 쓰는 자리표시 번호(실제 연락처가 아님).
 PHONE_PLACEHOLDERS = {PHONE, "010-0000-0000"}
+# 푸터 사업자 정보의 상담 사무실 주소 — '3층'은 매물 층수 표기가 아니므로 금지어 검사에서 뺍니다.
+BIZ_OFFICE = "서울특별시 강남구 논현로 842, 압구정빌딩 3층"
 BASE_URL = "https://apchangup.com"
 
 JSONLD_RE = re.compile(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.S)
@@ -157,9 +159,10 @@ def check_page(path: Path, site: Path) -> tuple[list[str], list[str]]:
     warnings: list[str] = []
     text = path.read_text(encoding="utf-8")
     rel = path.relative_to(site)
+    scan_text = text.replace(BIZ_OFFICE, "")
 
     for name, rx in LEGAL_PATTERNS:
-        hit = rx.search(text)
+        hit = rx.search(scan_text)
         if hit:
             errors.append(f"{rel}: 금지어 '{name}' → {hit.group(0)}")
     errors += check_jsonld(text, rel)
