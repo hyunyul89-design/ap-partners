@@ -13094,7 +13094,7 @@ def build_corridor_page(cg: dict, corridors: list, brand_links: list, as_of: str
 
       <h2>{esc(name)} 구·시별 양도양수 매장 비교</h2>
       {district_table}
-      <p class="sx-note">구·시 이름을 누르면 그 지역 점포만 모은 페이지로 이동합니다. 표는 공개 실사 매장만으로 계산했고, 금액은 권리금 기준입니다.</p>
+      <p class="sx-note">구·시 이름을 누르면 그 지역 점포만 모은 페이지로 이동합니다. 표는 공개 실사 매장만으로 계산했고, 금액은 권리금 기준입니다. 공개 매장이 1~2곳인 구·시는 중앙값이 개별 매장에 따라 크게 달라질 수 있습니다.</p>
 
       <h2>{esc(name)} 브랜드별 양도양수 요약 (공개 3곳 이상)</h2>
       {brand_table}
