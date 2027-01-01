@@ -40,7 +40,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2026-12-31"
+PAGE_UPDATED = "2027-01-01"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -100,7 +100,8 @@ PAGE_UPDATED = "2026-12-31"
 # 2026123102 — /admin QA P1 수정(목록 50건+더보기·탭 바 sticky·모바일 44px·복붙함 금지어 통일) · 캐시 갱신
 # 2026123104 — 2026-12-31 푸터 사업자 정보 블록(상호·대표·사업자등록번호·상담 사무실·업종 문구) · styles.css ?v= 갱신
 # 2026123105 — 2026-12-31 홈 HTML 다이어트: index.html 정적 점포 목록 1,321→대표 24곳 · ItemList 1,321→24건 · 전체 매물 보기·지역+브랜드·가이드 링크 줄 · styles.css ?v= 갱신
-ASSET_VERSION = "2026123105"  # 2026-12-31 홈 HTML 다이어트(대표 24곳 + ItemList 24건 + 전체 매물 보기·지역+브랜드·가이드 링크) — styles.css ?v= 갱신
+# 2027010101 — 2027-01-01 월간 양도양수 시세 리포트 guides/market-report-2027-01.html 신설 · guides 허브 카드/사이트맵/llms 등재 · seo.css 리포트 표 스타일 · 자산 버전 갱신
+ASSET_VERSION = "2027010101"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -6972,6 +6973,7 @@ def guide_related_html() -> str:
         ("verified-cases-guide.html", "익명 실거래 사례"),
         ("transfer-process-guide.html", "양도양수 절차 가이드"),
         ("payback-guide.html", "권리금 회수 기간 계산법"),
+        ("market-report-2027-01.html", "2027년 1월 월간 시세 리포트"),
         ("../market-report.html", "2026 카페 양도양수 시세 리포트"),
         ("../compare.html", "신규 창업 vs 양도양수 계산기"),
         ("../brands/index.html", "브랜드별 보기"),
@@ -7021,7 +7023,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     sst = brand_stats(seoul)
     scafe = [L for L in seoul if L.get("category") in ("카페", "디저트")]
     scst = brand_stats(scafe)
-    n_guides = len(GUIDE_ARTICLES) + 1  # 정보성 가이드 + AI 질문형 1문1답 FAQ 사전(2026-12-26)
+    n_guides = len(GUIDE_ARTICLES) + 1 + len(MONTHLY_REPORT_GUIDES)  # 정보성 가이드 + FAQ 사전(2026-12-26) + 월간 시세 리포트(2027-01-01)
     gg = [L for L in listings if L["region"] == "경기"]
     gst = hub_stats(gg)
     ic = [L for L in listings if L["region"] == "인천"]
@@ -7115,13 +7117,13 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         "category-payback-guide": "8개 업종 권리금·회수 기간 · 12개월 이하 비율",
         FAQ_SLUG: f"창업자 자주 묻는 질문 30문항 · 예산·브랜드·업종·지역·절차 5개 분류",
     }
-    for G in list(GUIDE_ARTICLES) + [FAQ_GUIDE_ENTRY]:
+    for G in list(GUIDE_ARTICLES) + [FAQ_GUIDE_ENTRY] + list(MONTHLY_REPORT_GUIDES):
         cards.append(
             f'<div class="sx-card"><div class="sx-card-body">'
             f'<p class="sx-card-eyebrow">{esc(G["tag"])}</p>'
             f'<h3 class="sx-card-title"><a href="{esc(G["slug"])}.html">{esc(G["nav"])}</a></h3>'
             f'<p class="sx-card-text">{esc(G["card"])}</p>'
-            f'<p class="sx-note">{esc(stats_line.get(G["slug"], ""))}</p>'
+            f'<p class="sx-note">{esc(stats_line.get(G["slug"], G.get("stats", "")))}</p>'
             f'<p class="sx-more"><a href="{esc(G["slug"])}.html">가이드 보기 →</a></p>'
             f"</div></div>"
         )
@@ -7130,7 +7132,7 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
     qa_html = guide_quick_answer([
         f"에이피파트너 양도양수 가이드는 공개 실사 매장 <b>{total}곳</b> 데이터({esc(as_of)} 기준)로 정리했습니다.",
         f"양도양수 절차, 권리금 회수 기간 계산법, 무권리 매장, 서울·경기·인천 시세, 브랜드별 회수 기간, 예산별 양도양수, "
-        f"카페·치킨·주점 업종 비교, 인수 전 체크리스트·교차 검증, 계약·본사승인·특약 체크포인트, 익명 실거래 사례 {n_guides}개 주제를 질문·답변으로 구성했습니다.",
+        f"카페·치킨·주점 업종 비교, 인수 전 체크리스트·교차 검증, 계약·본사승인·특약 체크포인트, 익명 실거래 사례, 월간 양도양수 시세 리포트 {n_guides}개 주제를 질문·답변으로 구성했습니다.",
         f"전체 권리금 중앙값은 <b>{esc(fmt_manwon(st['prem_med']))}</b>, 예상 월 순수익 중앙값은 "
         f"<b>{esc(profit_text(st['profit_med']))}</b>입니다.",
         "상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 투명하게 안내합니다.",
@@ -10083,6 +10085,409 @@ def build_category_payback_guide(listings: list, groups: dict, brand_links: list
     return html_out
 
 
+# ---------------------------------------------------------------- 월간 양도양수 시세 리포트 (guides/market-report-2027-01.html)
+# 2027-01-01 신설 — 2027년 1월호(시계열 1호 기준선). 수치는 data/monthly-reports/2027-01.json 의
+# 공개 집계만 읽습니다(개인정보·매물 코드·연락처·비공개 조건 0건).
+#   · 매월 새 호를 추가할 때: 같은 모양의 JSON 을 data/monthly-reports/{YYYY-MM}.json 으로 두고
+#     MONTHLY_REPORT_GUIDES 에 한 줄 추가 → 아래 builder / guides 허브 카드 / sitemap / llms 가 함께 따라갑니다.
+MONTHLY_REPORTS_DIR = SITE_DIR / "data" / "monthly-reports"
+MONTHLY_REPORT_GUIDES = [
+    {
+        "slug": "market-report-2027-01",
+        "nav": "2027년 1월 월간 시세 리포트",
+        "tag": "월간 리포트",
+        "file": "2027-01.json",
+        "card": ("공개 실사 매장 1,321곳의 권리금·회수 기간 시세와 업종 8종·예산 4구간·주요 브랜드 22종 비교, "
+                 "2026년 12월 사이트 유입·전환 성과를 정리한 2027년 1월호입니다."),
+        "stats": "시계열 1호 기준선 · 업종 8 · 예산 4구간 · 브랜드 22",
+        "image": "assets/monthly-report-2027-01-card.png",
+    },
+]
+MONTHLY_REPORT_DATA_FILE = MONTHLY_REPORT_GUIDES[0]["file"]
+
+
+def load_monthly_report(entry: dict) -> dict:
+    return json.loads((MONTHLY_REPORTS_DIR / entry["file"]).read_text(encoding="utf-8"))
+
+
+def _report_table(caption: str, head: list, rows: list) -> str:
+    """월간 리포트 표 — 넓은 화면은 표, 좁은 화면(≤760px)은 data-label 로 항목 줄 펼침(sx-hub-table)."""
+    labels = head[1:]
+    head_html = "".join(f'<th scope="col">{esc(h)}</th>' for h in head)
+    body_rows = []
+    for cells in rows:
+        tds = "".join(
+            f'<td data-label="{esc(lab)}">{val}</td>' for lab, val in zip(labels, cells[1:])
+        )
+        body_rows.append(f'<tr><th scope="row">{cells[0]}</th>{tds}</tr>')
+    return (
+        '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
+        f"<caption>{esc(caption)}</caption>"
+        f"<thead><tr>{head_html}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+
+
+def monthly_report_dataset_ld(entry: dict, R: dict, canonical: str, description: str) -> dict:
+    """월간 리포트 Dataset 구조화 데이터 — 공개 집계의 기간·주제·원천을 밝힙니다."""
+    win = R["data_as_of"]["stats_window"]
+    return {
+        "@context": "https://schema.org",
+        "@type": "Dataset",
+        "name": f"에이피파트너 월간 양도양수 시세 리포트 — {R['edition_label']}",
+        "description": description,
+        "url": canonical,
+        "datePublished": R["generated_at"],
+        "dateModified": R["data_as_of"]["listings_updated_at"],
+        "inLanguage": "ko-KR",
+        "isAccessibleForFree": True,
+        "temporalCoverage": f"{win['from']}/{win['to']}",
+        "spatialCoverage": {"@type": "Place", "name": "대한민국"},
+        "creator": organization_ld(with_context=False),
+        "publisher": organization_ld(with_context=False),
+        "variableMeasured": [
+            "공개 실사 매장 수", "권리금 중앙값", "권리금 중간 50% 구간",
+            "예상 월 순수익 중앙값", "회수 기간", "업종별 권리금·회수 기간",
+            "예산 구간별 권리금·회수 기간", "브랜드별 권리금·회수 기간",
+            "사이트 방문자·페이지뷰·유입 경로",
+        ],
+        "distribution": [{
+            "@type": "DataDownload",
+            "encodingFormat": "application/json",
+            "contentUrl": f"{BASE_URL}/data/listings.json",
+        }],
+    }
+
+
+def build_monthly_report_guide(entry: dict, brand_links: list) -> str:
+    """월간 양도양수 시세 리포트 페이지 — 공개 집계(JSON)만으로 표·요약·FAQ·구조화 데이터를 만듭니다."""
+    R = load_monthly_report(entry)
+    L = R["listings"]
+    CH = R["channels"]
+    CV = CH["conversions"]
+    ai = CH["ai"]
+    w7 = CH["win7"]
+    win = CH["window"]
+    slug = entry["slug"]
+    as_of = R["data_as_of"]["listings_updated_at"]      # 2026-12-30 (매물 데이터 기준일)
+    gen = R["generated_at"]                             # 2027-01-01 (리포트 발행일)
+    win_label = f"{win['from']} ~ {win['to']} ({win['days']}일)"
+    total = int(L["live"])
+    cats = [c for c in R["categories"] if c["name"] != "분식"]
+    extra_cats = [c for c in R["categories"] if c["name"] == "분식"]
+    budgets = R["budgets"]
+    brands = R["brands"]
+    fastest = min(cats, key=lambda c: (c["payback_months"], -c["n"]))
+    slowest = max(cats, key=lambda c: (c["payback_months"], c["n"]))
+    top_cat = max(cats, key=lambda c: c["n"])
+    top_budget = max(budgets, key=lambda b: b["n"])
+    top_brand = max(brands, key=lambda b: b["n"])
+    long_pb = sorted([b for b in brands if b["payback_months"] >= 35], key=lambda b: -b["payback_months"])
+    direct = next((s for s in CH["sources"] if s["label"] == "직접 접속"), None)
+    ai_daily = ai["count"] / win["days"] if win["days"] else 0
+    ai7_daily = ai["recent7"] / 7 if ai["recent7"] else 0
+    prem_range = f"{fmt_manwon(L['premium_q1_manwon'])} ~ {fmt_manwon(L['premium_q3_manwon'])}"
+
+    canonical = guide_canonical(slug)
+    name = f"에이피파트너 월간 양도양수 시세 리포트 — {R['edition_label']}"
+    title = (
+        f"2027년 1월 양도양수 시세 리포트 — 공개 실사 매장 {total:,}곳 권리금·회수 기간 | 에이피파트너"
+    )
+    description = (
+        f"에이피파트너 2027년 1월 월간 양도양수 시세 리포트. 공개 실사 매장 {total:,}곳의 권리금 중앙값 "
+        f"{fmt_manwon(L['premium_median_manwon'])}(중간 50% 구간 {prem_range}), 예상 월 순수익 중앙값 "
+        f"{profit_text(L['profit_median_manwon'])}, 회수 기간 중앙값 약 {L['payback_months']}개월. "
+        f"업종 8종·예산 4구간·주요 브랜드 {len(brands)}종 비교와 2026년 12월 사이트 유입·전환 성과를 정리했습니다 "
+        f"({as_of} 매물 · {win_label} 유입 기준)."
+    )
+    keywords = ", ".join([
+        "2027년 1월 양도양수 시세 리포트", "월간 양도양수 시세", "프랜차이즈 양도양수 시세",
+        "권리금 중앙값", "권리금 회수 기간", "업종별 권리금", "예산별 양도양수", "브랜드별 권리금",
+        "메가커피 양도양수", "컴포즈커피 양도양수", "카페 양도양수 시세", "치킨 양도양수 시세",
+        "ChatGPT 유입",
+    ])
+    faqs = [
+        ("2027년 1월 기준 전국 공개 실사 매장의 권리금 중앙값은 얼마인가요?",
+         f"{as_of} 기준 공개 실사 매장 {total:,}곳(전체 {L['total']:,}곳 · 거래완료 {L['closed']}곳)의 권리금 중앙값은 "
+         f"{fmt_manwon(L['premium_median_manwon'])}, 중간 50% 구간은 {prem_range}입니다(권리금이 있는 "
+         f"{L['premium_paid_n']:,}곳 기준). 예상 월 순수익 중앙값은 {profit_text(L['profit_median_manwon'])}, "
+         f"회수 기간 중앙값은 약 {L['payback_months']}개월입니다."),
+        ("업종별로 회수 기간이 가장 짧은 곳과 긴 곳은 어디인가요?",
+         f"공개 실사 매장 {total:,}곳을 8개 업종으로 나누면 회수 기간이 가장 짧은 업종은 "
+         f"{fastest['name']}(약 {fastest['payback_months']}개월, {fastest['n']}곳)이고, 가장 긴 업종은 "
+         f"{slowest['name']}(약 {slowest['payback_months']}개월, {slowest['n']}곳)입니다. "
+         f"공개 매장이 가장 많은 업종은 {top_cat['name']} {top_cat['n']:,}곳(전체의 {top_cat['share_pct']}%)입니다."),
+        ("예산(권리금) 구간별로 매장이 가장 많은 곳은 어디인가요?",
+         f"권리금 {top_budget['label']} 구간이 {top_budget['n']}곳({top_budget['share_pct']}%)으로 가장 많습니다. "
+         + " · ".join(f"{b['label']} {b['n']}곳({b['share_pct']}%)" for b in budgets) + "."),
+        ("공개 매장이 가장 많은 브랜드는 어디인가요?",
+         f"공개 실사 매장이 가장 많은 브랜드는 {top_brand['brand']} {top_brand['n']}곳이고, 뒤를 이어 "
+         + ", ".join(f"{b['brand']} {b['n']}곳" for b in brands[1:5]) + f" 순입니다({as_of} 기준)."),
+        ("이 리포트의 수치는 어떻게 계산했나요?",
+         "모든 수치는 에이피파트너가 현장 실사를 마치고 공개한 매장의 권리금과 예상 월 순수익만으로 계산했습니다. "
+         "회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값(올림)이고, 무권리(0원) 매장은 중앙값에 0원으로 포함했습니다. "
+         "직전 월 스냅샷이 없어 이번 호는 시계열의 첫 기준선이며 전월 대비 증감은 표시하지 않습니다."),
+        ("2026년 12월 사이트 유입과 문의는 어땠나요?",
+         f"2026년 12월 한 달({win['days']}일) 방문자는 {CH['visitors']:,}명(일별 순방문자 합), 페이지뷰는 "
+         f"{CH['pv']:,}, 점포 상세 열람은 {CH['listing_views']:,}회였습니다. 유입 경로가 잡힌 방문 "
+         f"{CH['sources_sum']:,}건 가운데 ChatGPT 유입이 {ai['count']}건({ai['share_pct']}%)이었고, "
+         f"같은 달 첫 온라인 문의가 {CV['leads_count']}건 접수됐습니다."),
+        ("다음 리포트는 언제 볼 수 있나요?",
+         f"월간 리포트는 매월 1일 갱신되며, 다음 호는 2027년 2월 1일 발행 예정입니다. "
+         f"다음 호부터는 이번 호를 기준으로 전월 대비(MoM) 증감도 함께 표시합니다."),
+    ]
+
+    # --- 핵심 지표 표 ---
+    core_rows = [
+        ["공개 실사 매장", f"{total:,}곳 (전체 {L['total']:,}곳 · 거래완료 {L['closed']}곳)", R["series"]["label"]],
+        ["권리금 중앙값", esc(fmt_manwon(L["premium_median_manwon"])), R["series"]["label"]],
+        ["권리금 중간 50% 구간 (Q1~Q3)",
+         f"{esc(prem_range)} <span class=\"sx-count\">(권리금 있는 {L['premium_paid_n']:,}곳 기준)</span>", "–"],
+        ["예상 월 순수익 중앙값", esc(profit_text(L["profit_median_manwon"])), "–"],
+        ["회수 기간 중앙값", f"약 {L['payback_months']}개월", "–"],
+        ["무권리 매장", f"{L['no_premium_n']}곳", "–"],
+        [f"지난 달 방문자 (12월 · {win['days']}일 합)",
+         f"{CH['visitors']:,}명 · 페이지뷰 {CH['pv']:,}", "전월 비교 데이터 없음 (집계 시작 2026-11-30)"],
+        ["ChatGPT 유입 (12월)", f"{ai['count']}건 (최근 7일 {ai['recent7']}건)", "–"],
+        ["신규 온라인 문의", f"{CV['leads_count']}건 (2026-12-30 첫 접수)", "–"],
+    ]
+    core_table = _report_table(
+        f"2027년 1월호 핵심 지표 · {as_of} 매물 기준 · {win_label} 유입 기준",
+        ["지표", "2027년 1월호", "전월 대비"], core_rows,
+    )
+
+    # --- 업종 8종 표 ---
+    cat_rows = []
+    for c in cats:
+        brands_txt = " · ".join(f"{b['brand']} {b['n']}곳" for b in c["top_brands"])
+        cat_rows.append([
+            esc(c["name"]),
+            f"{c['n']:,}곳",
+            esc(fmt_manwon(c["premium_median_manwon"])),
+            esc(f"{fmt_manwon(c['premium_q1_manwon'])} ~ {fmt_manwon(c['premium_q3_manwon'])}"),
+            esc(profit_text(c["profit_median_manwon"])),
+            f"약 {c['payback_months']}개월",
+            f"{c['payback_le12_pct']}% ({c['payback_le12_n']}곳)",
+            esc(brands_txt),
+        ])
+    cat_table = _report_table(
+        f"업종별 양도양수 권리금·회수 기간 비교 · {as_of} 기준 · 공개 실사 매장 {total:,}곳 · 금액은 권리금 기준",
+        ["업종", "공개 매장", "권리금 중앙값", "중간 50% 구간", "예상 월 순수익 중앙값", "회수 기간",
+         "회수 12개월 이하", "많은 브랜드"], cat_rows,
+    )
+    cat_notes = [
+        f"회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값(올림)이고, 무권리(0원) 매장은 중앙값에 0원으로 포함·중간 50% 구간에서는 제외했습니다.",
+        f"업종 표본이 적은 베이커리({next((c['n'] for c in cats if c['name'] == '베이커리'), 0)}곳)·주점({next((c['n'] for c in cats if c['name'] == '주점'), 0)}곳)·한식({next((c['n'] for c in cats if c['name'] == '한식'), 0)}곳)은 개별 매장에 따라 중앙값이 크게 흔들릴 수 있습니다.",
+    ]
+    for c in extra_cats:
+        cat_notes.insert(0,
+                         f"{c['name']} {c['n']}곳은 위 8개 업종 묶음 밖이라 별도 집계했습니다: 권리금 중앙값 "
+                         f"{fmt_manwon(c['premium_median_manwon'])}, 예상 월 순수익 중앙값 "
+                         f"{profit_text(c['profit_median_manwon'])}, 회수 기간 약 {c['payback_months']}개월.")
+
+    # --- 예산 4구간 표 ---
+    budget_rows = []
+    for b in budgets:
+        brands_txt = " · ".join(f"{t['brand']} {t['n']}곳" for t in b["top_brands"])
+        budget_rows.append([
+            esc(b["label"]),
+            f"{b['n']:,}곳",
+            f"{b['share_pct']}%",
+            esc(fmt_manwon(b["premium_median_manwon"])),
+            esc(profit_text(b["profit_median_manwon"])),
+            f"약 {b['payback_months']}개월",
+            f"약 {b['avg_payback_months']}개월",
+            esc(brands_txt),
+        ])
+    budget_table = _report_table(
+        f"예산 구간별 양도양수 비교 · {as_of} 기준 · 공개 실사 매장 {total:,}곳 · 무권리(0원) "
+        f"{L['no_premium_n']}곳은 '1억 미만'에 포함",
+        ["예산 구간 (권리금)", "공개 매장", "비중", "권리금 중앙값", "예상 월 순수익 중앙값",
+         "회수 기간 (중앙값 기준)", "평균 회수 기간", "대표 브랜드"], budget_rows,
+    )
+
+    # --- 주요 브랜드 22종 표 ---
+    brand_rows = []
+    for b in brands:
+        low = "없음 (무권리)" if b["no_premium_n"] else fmt_manwon(b["premium_min_manwon"])
+        brand_rows.append([
+            esc(b["brand"]),
+            esc(b["category"]),
+            f"{b['n']}곳",
+            esc(fmt_manwon(b["premium_median_manwon"])),
+            esc(f"{fmt_manwon(b['premium_q1_manwon'])} ~ {fmt_manwon(b['premium_q3_manwon'])}"),
+            esc(f"{low} ~ {fmt_manwon(b['premium_max_manwon'])}"),
+            esc(profit_text(b["profit_median_manwon"])),
+            f"약 {b['payback_months']}개월",
+        ])
+    brand_table = _report_table(
+        f"주요 브랜드 양도양수 권리금·회수 기간 · {as_of} 기준 · 공개 매장 10곳 이상 {len(brands)}개 브랜드 · "
+        f"브랜드 권리금 중앙값은 무권리(0원) 매장을 0원으로 포함",
+        ["브랜드", "업종", "공개 매장", "권리금 중앙값", "중간 50% 구간", "권리금 범위",
+         "예상 월 순수익 중앙값", "회수 기간"], brand_rows,
+    )
+    lp_txt = ", ".join(f"{b['brand']} 약 {b['payback_months']}개월" for b in long_pb)
+
+    # --- 채널별 유입 표 ---
+    channel_rows = []
+    for s in CH["sources"]:
+        channel_rows.append([
+            esc(s["label"]), f"{s['count']:,}건", f"{s['share_pct']:.1f}%", f"{s['count_7d']:,}건",
+        ])
+    channel_rows.append([
+        "합계 (유입 경로가 잡힌 방문)", f"{CH['sources_sum']:,}건", "100.0%", f"{CH['sources_7d_sum']:,}건",
+    ])
+    channel_table = _report_table(
+        f"채널별 유입 · {win_label} · 유입 경로가 잡힌 방문 {CH['sources_sum']:,}건",
+        ["유입 경로", "12월 방문 건수", "비중", "최근 7일"], channel_rows,
+    )
+
+    # --- 이달에 눈에 띄는 점 ---
+    highlights = [
+        f"<b>업종</b> — 공개 매장의 {top_cat['share_pct']}%가 {esc(top_cat['name'])}({top_cat['n']:,}곳)입니다. 회수 기간이 가장 짧은 업종은 {esc(fastest['name'])}(약 {fastest['payback_months']}개월)이고, 가장 긴 업종은 {esc(slowest['name'])}(약 {slowest['payback_months']}개월)입니다.",
+        f"<b>예산</b> — {esc(top_budget['label'])} 구간이 {top_budget['n']}곳({top_budget['share_pct']}%)으로 가장 많습니다. "
+        + " · ".join(f"{esc(b['label'])} {b['n']}곳({b['share_pct']}%)" for b in budgets) + ".",
+        f"<b>브랜드</b> — {esc(top_brand['brand'])}가 {top_brand['n']}곳으로 가장 많고, 뒤를 이어 "
+        + ", ".join(f"{esc(b['brand'])} {b['n']}곳" for b in brands[1:5]) + " 순입니다.",
+        f"<b>유입</b> — 2026년 12월 방문자 {CH['visitors']:,}명·페이지뷰 {CH['pv']:,}, 유입 경로가 잡힌 방문 {CH['sources_sum']:,}건 가운데 ChatGPT가 {ai['count']}건({ai['share_pct']}%)이고 최근 7일에 {ai['recent7']}건이 몰렸습니다.",
+        f"<b>전환</b> — 2026년 12월 첫 온라인 문의가 {CV['leads_count']}건 접수됐습니다(내역서 요청 {CV['leads_detail']}건 · 맞춤 알림 신청 {CV['leads_alert']}건). 개인 식별 정보는 리포트에 싣지 않습니다.",
+    ]
+    highlights_html = "".join(f"<li>{h}</li>" for h in highlights)
+
+    note_lines = [
+        f"회수 기간은 <b>권리금 중앙값 ÷ 예상 월 순수익 중앙값</b>(올림) 기준입니다. 개별 매장 회수 기간의 중앙값은 "
+        f"{L['payback_individual_median_months']}개월(권리금·예상 순수익이 모두 확인된 {L['payback_individual_n']}곳 기준)입니다.",
+        f"예상 월 순수익 중앙값은 예상 순수익이 확인된 {L['profit_known_n']}곳 기준이며, 미입력(유선 상담 안내) 매장은 중앙값 계산에서 제외했습니다.",
+        "직전 월(2026-12) 스냅샷이 없어 전월 대비(MoM) 증감은 계산하지 않습니다. 이 리포트가 시계열 1호 기준선이며 2027년 2월호부터 전월 대비를 표시합니다.",
+    ]
+    notes_html = "".join(f'<p class="sx-note">{n}</p>' for n in note_lines)
+
+    # --- 유입 KPI 카드 ---
+    kpi_cards = [
+        (f"방문자 (12월 · {win['days']}일 합)", f"{CH['visitors']:,}명", f"최근 7일 {w7['visitors']:,}명"),
+        ("페이지뷰", f"{CH['pv']:,}", f"점포 상세 열람 {CH['listing_views']:,}회"),
+        ("ChatGPT 유입", f"{ai['count']}건", f"유입 경로의 {ai['share_pct']}% · 최근 7일 {ai['recent7']}건"),
+        ("신규 온라인 문의", f"{CV['leads_count']}건", "2026-12-30 첫 접수"),
+    ]
+    kpi_html = '<div class="sx-report-kpis">' + "".join(
+        f'<div class="sx-report-kpi"><span>{esc(k)}</span><b>{esc(v)}</b><em>{esc(sub)}</em></div>'
+        for k, v, sub in kpi_cards
+    ) + "</div>"
+
+    # --- 구조화 데이터 ---
+    ld = guide_ld_base(slug, name, description, gen, faqs)
+    ld[0]["datePublished"] = gen
+    ld.append(monthly_report_dataset_ld(entry, R, canonical, description))
+    head = page_head(title, description, keywords, canonical, ld, rss_link=False)
+    # og:image 를 리포트 요약 카드로 (공통 og-cover 대신) — 머리말에 한 줄만 교체
+    head = head.replace(
+        f'<meta property="og:image" content="{BASE_URL}/assets/og-cover.png?v={ASSET_VERSION}" />',
+        f'<meta property="og:image" content="{BASE_URL}/{entry["image"]}?v={ASSET_VERSION}" />', 1)
+
+    qa_html = guide_quick_answer([
+        f"2027년 1월호 기준 공개 실사 매장은 <b>{total:,}곳</b>(전체 {L['total']:,}곳 · 거래완료 {L['closed']}곳)이며, "
+        f"권리금 중앙값은 <b>{esc(fmt_manwon(L['premium_median_manwon']))}</b>, 중간 50% 구간은 <b>{esc(prem_range)}</b>입니다.",
+        f"예상 월 순수익 중앙값은 <b>{esc(profit_text(L['profit_median_manwon']))}</b>, 회수 기간 중앙값은 "
+        f"<b>약 {L['payback_months']}개월</b>입니다. 회수 기간이 가장 짧은 업종은 <b>{esc(fastest['name'])} 약 {fastest['payback_months']}개월</b>, "
+        f"가장 긴 업종은 <b>{esc(slowest['name'])} 약 {slowest['payback_months']}개월</b>입니다.",
+        f"2026년 12월 사이트 방문자는 <b>{CH['visitors']:,}명</b> · 페이지뷰 <b>{CH['pv']:,}</b> · ChatGPT 유입 "
+        f"<b>{ai['count']}건({ai['share_pct']}%)</b>이었고, 같은 달 첫 온라인 문의가 <b>{CV['leads_count']}건</b> 접수됐습니다.",
+    ])
+    faq_html = hub_faq_html(faqs)
+
+    html_out = head
+    html_out += crumbs([("홈", "../index.html"), ("양도양수 가이드", "index.html"), (entry["nav"], None)])
+    html_out += f"""
+<main id="main">
+  <section class="sx-hero">
+    <div class="wrap">
+      <p class="eyebrow light"><span class="eyebrow-line"></span>MONTHLY MARKET REPORT · 2027-01</p>
+      <h1>2027년 1월 양도양수 시세 리포트<br /><em>공개 실사 매장 {total:,}곳 · {esc(as_of)} 기준 · {esc(R['series']['label'])}</em></h1>
+      <p class="sx-lead">에이피파트너가 현장 실사를 마치고 공개한 실사 매장 {total:,}곳의 권리금·회수 기간 시세와
+        2026년 12월 한 달 동안 사이트에 들어온 유입·전환 성과를 매월 1일 정리하는 월간 리포트입니다.
+        모든 수치는 공개 실사 매장 데이터와 사이트 자체 방문 통계에서만 계산했습니다.</p>
+      {qa_html}
+      {trust_strip_html(total, as_of, count_text=f"전체 공개 점포 {total:,}곳")}
+      <div class="sx-tags">
+        <span>{esc(R['series']['label'])}</span>
+        <span>업종 {len(cats)}종 · 예산 {len(budgets)}구간 · 브랜드 {len(brands)}종</span>
+        <span>2026년 12월 유입·전환 반영</span>
+        <span>확인 기준일 {esc(as_of)}</span>
+      </div>
+      <div class="sx-facts sx-facts-four">
+        <div class="sx-fact"><span>공개 실사 매장</span><b class="gold">{total:,}곳</b></div>
+        <div class="sx-fact"><span>권리금 중앙값</span><b>{esc(fmt_manwon(L['premium_median_manwon']))}</b></div>
+        <div class="sx-fact"><span>예상 월 순수익 중앙값</span><b>{esc(profit_text(L['profit_median_manwon']))}</b></div>
+        <div class="sx-fact"><span>회수 기간 중앙값</span><b>약 {L['payback_months']}개월</b></div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap sx-body">
+    <div class="sx-main">
+      <figure class="sx-report-card">
+        <img src="../{esc(entry['image'])}?v={ASSET_VERSION}" alt="2027년 1월 양도양수 시세 리포트 요약 카드 — 공개 실사 매장 {total:,}곳, 권리금 중앙값 {esc(fmt_manwon(L['premium_median_manwon']))}, 회수 기간 중앙값 약 {L['payback_months']}개월, 업종별 회수 기간, 12월 방문자 {CH['visitors']}명·페이지뷰 {CH['pv']}·ChatGPT {ai['count']}건·신규 문의 {CV['leads_count']}건" width="1080" height="1350" />
+        <figcaption>2027년 1월 양도양수 시세 리포트 요약 카드 · {esc(as_of)} 매물 · {esc(win_label)} 유입 기준</figcaption>
+      </figure>
+
+      <h2>한눈에 보는 이달 핵심 지표</h2>
+      {core_table}
+      {notes_html}
+
+      <h2>이달에 눈에 띄는 점</h2>
+      <ul class="sx-list">{highlights_html}</ul>
+
+      <h2>업종별 비교 (공개 매장 10곳 이상 {len(cats)}개 업종)</h2>
+      {cat_table}
+      {''.join(f'<p class="sx-note">{esc(n)}</p>' for n in cat_notes)}
+
+      <h2>예산별 비교 (권리금 기준)</h2>
+      {budget_table}
+      <p class="sx-note">예산 구간은 공개 권리금 기준(1억~2억 = 1억 원 이상 2억 원 미만)입니다. 회수 기간은 권리금 중앙값 ÷ 예상 월 순수익 중앙값(올림), 평균 회수 기간은 권리금 합 ÷ 예상 월 순수익 합(올림)입니다. 예산이 커질수록 권리금·예상 순수익과 함께 회수 기간도 길어지는 경향이 있어, 같은 예산 안에서 회수 기간이 짧은 매장을 함께 비교하는 것이 좋습니다.</p>
+
+      <h2>주요 브랜드 비교 (공개 매장 10곳 이상 {len(brands)}개 브랜드)</h2>
+      {brand_table}
+      <p class="sx-note">브랜드별 예상 월 순수익 중앙값은 예상 순수익이 확인된 매장만으로 계산했습니다. 표본이 10곳 안팎인 브랜드는 한두 매장의 값에 크게 흔들릴 수 있습니다.</p>
+      <p class="sx-note">회수 기간이 특히 긴 브랜드({esc(lp_txt)})는 예상 수익이 낮거나 권리금이 큰 매장이 섞여 있어, 매장별 매출·비용 자료를 직접 대조해야 합니다.</p>
+
+      <h2>2026년 12월 유입·전환 성과</h2>
+      <p class="sx-para">{esc(win_label)} 사이트 자체 방문 통계 기준입니다. 방문자 {CH['visitors']:,}명(일별 순방문자 합) · 페이지뷰 {CH['pv']:,} · 점포 상세 열람 {CH['listing_views']:,}회이며, 유입 경로가 잡힌 방문은 {CH['sources_sum']:,}건입니다.</p>
+      {kpi_html}
+      <h3 class="sx-report-sub">채널별 유입</h3>
+      {channel_table}
+      <p class="sx-note">유입 경로가 잡힌 방문은 {CH['sources_sum']:,}건이며, 페이지뷰 {CH['pv']:,}와는 집계 단위가 달라 차이가 있습니다(유입 경로가 없는 방문 제외). 직접 접속 비중이 {direct['share_pct'] if direct else 0}%로 가장 높습니다.</p>
+      <p class="sx-note">ChatGPT 유입 {ai['count']}건 — 유입 경로가 잡힌 방문의 {ai['share_pct']}%, 일평균 {ai_daily:.1f}건({win['days']}일) 대비 최근 7일 일평균 {ai7_daily:.1f}건으로 늘었습니다. 리퍼러 도메인 chatgpt.com으로 잡힌 방문은 {ai['chatgptcom_ref_host_count']}건입니다.</p>
+      <p class="sx-note">최근 7일({esc(w7['from'])} ~ {esc(w7['to'])}): 방문자 {w7['visitors']:,}명 · 페이지뷰 {w7['pv']:,} · ChatGPT 유입 {ai['recent7']}건. 참고로 누적(2026-11-30 집계 시작 ~ 2026-12-31)은 방문자 {CH['total_visitors_since_2026_11_30']:,}명(중복 제거) · 페이지뷰 {CH['total_pv_since_2026_11_30']:,}입니다.</p>
+      <p class="sx-note">전환 — 2026년 12월 첫 온라인 문의 {CV['leads_count']}건(내역서 요청 {CV['leads_detail']}건 · 맞춤 알림 신청 {CV['leads_alert']}건)이 접수됐습니다. 개인 식별 정보는 리포트에 싣지 않습니다. 위 수치는 사이트 자체 카운터에 기록된 것만 집계하며, 카카오톡·전화 상담처럼 사이트 밖에서 이뤄진 문의는 잡히지 않습니다.</p>
+
+      <h2>자주 묻는 질문</h2>
+      <div class="sx-faq">{faq_html}</div>
+
+      <section class="sx-lock sx-inquiry" id="inquiry">
+        <p class="sx-lock-badge">상담 안내</p>
+        <h3>내 조건에 맞는 매장이 궁금하신가요?</h3>
+        <p>희망 지역·예산·업종을 알려 주시면 공개 실사 매장 {total:,}곳에서 조건에 맞는 매장부터 추려 드립니다. 항목별 지출과 정확한 위치는 상담에서 안내합니다.</p>
+        <div class="sx-lock-actions">
+          <a class="btn btn-gold btn-lg" href="{PHONE_TEL}">📞 전화 상담 {PHONE}</a>
+          <a class="btn btn-outline-navy btn-lg" href="../index.html#concierge">조건 상담 신청하기</a>
+          {kakao_btn_html("btn btn-outline-navy btn-lg")}
+        </div>
+        {response_guide_html("sx-iq-note")}
+        <p class="sx-note">상담만으로 비용이 발생하지 않으며, 계약 진행 전 전체 비용 항목을 사전에 안내합니다.</p>
+      </section>
+
+      <h2>양도양수 가이드</h2>
+      <div class="sx-kw">{guide_nav_chips(slug)}</div>
+      {guide_related_html()}
+      <p class="sx-more"><a href="../market-report.html">2026 카페 양도양수 시세 리포트 →</a> · <a href="../compare.html">신규 창업 vs 양도양수 계산기 →</a> · <a href="index.html">가이드 전체 →</a></p>
+    </div>
+    {guide_side_card('월간 시세 리포트 상담')}
+  </div>
+</main>
+"""
+    html_out += page_foot(brand_links)
+    return html_out
+
+
 # ---------------------------------------------------------------- AI 질문형 1문1답 FAQ 사전 (2026-12-26)
 # 창업자가 AI·검색에 실제로 묻는 질문 30개에 공개 실사 매장(listings.json 공개값) 실측 숫자로
 # 1문 1답으로 답하는 페이지입니다. 모든 숫자는 listings에서 매번 계산하며, 금액은 권리금 기준입니다.
@@ -11973,6 +12378,8 @@ def sitemap_url_sets(groups: dict, rgs: list, areas: list | None = None) -> dict
     for G in GUIDE_ARTICLES:
         hubs.append(f"{BASE_URL}/guides/{G['slug']}.html")
     hubs.append(f"{BASE_URL}/guides/{FAQ_SLUG}.html")
+    for MR in MONTHLY_REPORT_GUIDES:
+        hubs.append(f"{BASE_URL}/guides/{MR['slug']}.html")
     for rg in rgs:
         if has_indexable(rg["items"]):
             hubs.append(f"{BASE_URL}/regions/{rg['slug']}.html")
@@ -13204,6 +13611,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html) — 권리금 중앙값·중간 50% 구간, 회수 기간 구간별 시세, 브랜드별 범위, 협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html) — 카페·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종 권리금·회수 기간·12개월 이하 비율",
         f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html) — 창업자 자주 묻는 질문 30문항(예산 5·브랜드 11·업종 3·지역 4·절차 7), 첫 줄 정답 + 실측 수치 + FAQPage 구조화 데이터",
+        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html) — 공개 실사 매장 1,321곳 권리금 중앙값 1억 8,000만 원·회수 기간 약 18개월, 업종 8·예산 4구간·주요 브랜드 22 비교, 2026년 12월 유입·전환 성과",
         "",
     ]
 
@@ -13416,6 +13824,7 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율",
         f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마",
+        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 22)와 2026년 12월 유입·전환 성과",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -13602,6 +14011,9 @@ def main() -> int:
     # AI 질문형 1문1답 FAQ 사전 — 창업자 질문 30문항 + FAQPage 구조화 데이터 (2026-12-26 신설).
     outputs[GUIDES_DIR / f"{FAQ_SLUG}.html"] = build_franchise_faq_guide(
         listings, groups, brand_links, page_as_of, len(listings))
+    # 월간 양도양수 시세 리포트 — 2027년 1월호(시계열 1호 기준선, 2027-01-01 신설).
+    for MR in MONTHLY_REPORT_GUIDES:
+        outputs[GUIDES_DIR / f"{MR['slug']}.html"] = build_monthly_report_guide(MR, brand_links)
 
     # 지역 허브 — 시·도 페이지와 구·시 페이지, 그리고 지역 색인.
     outputs[REGIONS_DIR / "index.html"] = build_region_index(

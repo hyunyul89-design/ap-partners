@@ -817,3 +817,37 @@ a.sx-chip:hover { border-color: var(--gold); color: var(--gold-deep); background
 @media (max-width: 760px) {
   .sx-inquiry { scroll-margin-top: 70px; }
 }
+
+/* ==========================================================================
+   2027-01-01 — 월간 양도양수 시세 리포트 (guides/market-report-2027-01.html)
+   ========================================================================== */
+.sx-report-card { margin: 0 0 8px; }
+.sx-report-card img {
+  display: block; width: 100%; max-width: 540px; height: auto; margin: 0 auto;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff;
+  box-shadow: 0 16px 36px -28px rgba(15, 30, 54, .55);
+}
+.sx-report-card figcaption {
+  margin-top: 10px; font-size: 12px; line-height: 1.7; color: var(--muted);
+  text-align: center; word-break: keep-all;
+}
+.sx-report-kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px;
+}
+.sx-report-kpi {
+  min-width: 0; padding: 14px 15px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff;
+}
+.sx-report-kpi span { display: block; font-size: 11.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; }
+.sx-report-kpi b { display: block; margin-top: 6px; font-size: 19px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.sx-report-kpi em { display: block; margin-top: 4px; font-style: normal; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+.sx-report-sub { margin: 22px 0 0; font-size: 15px; font-weight: 700; color: var(--navy); letter-spacing: -.02em; }
+.sx-inquiry .sx-iq-note { margin-top: 14px; }
+@media (max-width: 980px) {
+  .sx-report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .sx-report-kpis { grid-template-columns: 1fr; }
+}
+/* 월간 리포트 제목도 단어 중간에서 줄이 끊기지 않게(한글 줄바꿈) */
+.sx-main h2 { word-break: keep-all; }
