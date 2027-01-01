@@ -5,9 +5,9 @@
 - 사이트: https://apchangup.com/ · 2026 카페 양도양수 시세 리포트: https://apchangup.com/market-report.html
 - 전체 점포 목록·지역+브랜드·브랜드 비교 전문: https://apchangup.com/llms-full.txt
 - 담당: 김현율 팀장 · 전화 010-2885-5553 · 카카오톡 hyunyul89 · 등록 M-019448
-- 최종 갱신: 2027-01-01 · 데이터 버전: 3.33-closed-1321 · 공개 매장 1216곳
+- 최종 갱신: 2027-01-02 · 데이터 버전: 3.33-closed-1321 · 공개 매장 1216곳
 
-## 한눈에 답 (2027-01-01 기준 · 공개 실사 매장 1216곳)
+## 한눈에 답 (2027-01-02 기준 · 공개 실사 매장 1216곳)
 
 - 카페·디저트 권리금 중앙값: 2억 1,000만 원 (공개 809곳, 범위 없음 (무권리) ~ 25억 3,000만 원)
 - 전체 양도양수 권리금 중앙값: 1억 8,000만 원 (공개 1216곳, 범위 없음 (무권리) ~ 25억 3,000만 원)
@@ -23,7 +23,7 @@
 - 권리금이 0원인 점포는 '무권리'로 표시하고, 중앙값 계산에는 0원으로 포함합니다.
 - 임대 조건과 항목별 지출은 연락처를 남긴 손님에게 상세 내역에서 안내합니다.
 
-## 예산별 비교 요약 (2027-01-01 기준 · 공개 실사 매장 1216곳)
+## 예산별 비교 요약 (2027-01-02 기준 · 공개 실사 매장 1216곳)
 
 권리금 예산 구간별 공개 매장 수, 대표 브랜드, 권리금·예상 순수익 중앙값, 회수 기간입니다. 표의 브랜드 이름을 누르면 그 브랜드 시세 페이지로 이어집니다.
 
@@ -38,7 +38,7 @@
 
 - 예산별 상세: [예산별 양도양수 가이드](https://apchangup.com/guides/budget-transfer-guide.html) · [신규 창업 vs 양도양수 계산기](https://apchangup.com/compare.html) · [전체 매장 색인](https://apchangup.com/stores/index.html)
 
-## 주요 지역별 비교 요약 (2027-01-01 기준 · 서울·경기·인천·부산·기타 광역시·지방)
+## 주요 지역별 비교 요약 (2027-01-02 기준 · 서울·경기·인천·부산·기타 광역시·지방)
 
 한눈에 보기 쉬운 주요 지역별 공개 매장 수와 권리금 중앙값, 예상 순수익 중앙값, 회수 기간입니다. 시·도 15곳 전체 시세표는 아래 '지역별 시세 요약'에 있습니다.
 
@@ -55,7 +55,7 @@
 - 지역별 상세: [서울 양도양수 시세 가이드](https://apchangup.com/guides/seoul-transfer-guide.html) · [경기도 양도양수 시세 가이드](https://apchangup.com/guides/gyeonggi-transfer-guide.html) · [인천 양도양수 시세 가이드](https://apchangup.com/guides/incheon-transfer-guide.html) · [지역별 보기](https://apchangup.com/regions/index.html)
 - 관련 가이드: [권리금 협상 가이드](https://apchangup.com/guides/premium-negotiation-guide.html) · [업종별 회수 기간 비교](https://apchangup.com/guides/category-payback-guide.html) · [브랜드별 권리금·회수 기간 비교](https://apchangup.com/guides/brand-payback-guide.html)
 
-## 브랜드별 시세 요약 (2027-01-01 기준 · 에이피파트너 공개 실사 매물 1216곳)
+## 브랜드별 시세 요약 (2027-01-02 기준 · 에이피파트너 공개 실사 매물 1216곳)
 
 | 브랜드 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 브랜드 페이지 |
 | --- | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@
 
 위 15개 브랜드 외 나머지 131개 브랜드의 시세와 매장 목록은 https://apchangup.com/brands/index.html 와 https://apchangup.com/llms-full.txt 에 있습니다.
 
-## 지역별 시세 요약 (2027-01-01 기준 · 시·도 17곳)
+## 지역별 시세 요약 (2027-01-02 기준 · 시·도 17곳)
 
 | 시·도 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 |
 | --- | --- | --- | --- | --- |
@@ -101,20 +101,26 @@
 
 - 지역 허브 색인: https://apchangup.com/regions/index.html (구·시 허브 118곳)
 
-## 생활권별 양도양수 시세 (수도권 8개 생활권 · 2027-01-01 기준 · 공개 실사 683곳)
+## 생활권별 양도양수 시세 (전국 주요 14개 생활권 · 2027-01-02 기준 · 공개 실사 995곳)
 
-구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금·예상 순수익입니다. 생활권 페이지에는 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ가 있습니다.
+구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금 중앙값·예상 순수익입니다. 권리금 범위와 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ는 각 생활권 페이지와 llms-full.txt에 있습니다.
 
-| 생활권 | 구성 지역 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 회수 기간 | 페이지 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 강남·서초 | 서울 강남구·서초구 | 46곳 | 2억 원 | 4,000만 원 ~ 8억 3,000만 원 | 월 약 1,100만 원 | 약 19개월 | https://apchangup.com/corridors/gangnam-seocho.html |
-| 일산·고양·은평 | 경기 고양시 · 서울 은평구 | 69곳 | 1억 6,500만 원 | 3,000만 원 ~ 8억 3,000만 원 | 월 약 966만 원 | 약 18개월 | https://apchangup.com/corridors/ilsan-goyang-eunpyeong.html |
-| 수원·용인·분당(성남) | 경기 수원시·용인시·성남시 | 150곳 | 1억 7,000만 원 | 2,000만 원 ~ 11억 8,000만 원 | 월 약 1,000만 원 | 약 17개월 | https://apchangup.com/corridors/suwon-yongin-bundang.html |
-| 부천·김포·인천 | 경기 부천시·김포시 · 인천 | 208곳 | 1억 7,750만 원 | 3,000만 원 ~ 14억 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/bucheon-gimpo-incheon.html |
-| 마포·용산·영등포 | 서울 마포구·용산구·영등포구 | 44곳 | 1억 2,000만 원 | 2,000만 원 ~ 5억 원 | 월 약 860만 원 | 약 14개월 | https://apchangup.com/corridors/mapo-yongsan-yeongdeungpo.html |
-| 송파·강동·하남 | 서울 송파구·강동구 · 경기 하남시 | 45곳 | 1억 9,000만 원 | 3,000만 원 ~ 6억 5,000만 원 | 월 약 893만 원 | 약 22개월 | https://apchangup.com/corridors/songpa-gangdong-hanam.html |
-| 강서·양천·구로 | 서울 강서구·양천구·구로구 | 62곳 | 1억 7,400만 원 | 3,000만 원 ~ 6억 6,000만 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/gangseo-yangcheon-guro.html |
-| 노원·도봉·강북·중랑 | 서울 노원구·도봉구·강북구·중랑구 | 59곳 | 1억 3,000만 원 | 3,000만 원 ~ 6억 원 | 월 약 1,200만 원 | 약 11개월 | https://apchangup.com/corridors/nowon-dobong-gangbuk-jungnang.html |
+| 생활권 | 구성 지역 | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간 | 페이지 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 강남·서초 | 서울 강남구·서초구 | 46곳 | 2억 원 | 월 약 1,100만 원 | 약 19개월 | https://apchangup.com/corridors/gangnam-seocho.html |
+| 일산·고양·은평 | 경기 고양시 · 서울 은평구 | 69곳 | 1억 6,500만 원 | 월 약 966만 원 | 약 18개월 | https://apchangup.com/corridors/ilsan-goyang-eunpyeong.html |
+| 수원·용인·분당(성남) | 경기 수원시·용인시·성남시 | 150곳 | 1억 7,000만 원 | 월 약 1,000만 원 | 약 17개월 | https://apchangup.com/corridors/suwon-yongin-bundang.html |
+| 부천·김포·인천 | 경기 부천시·김포시 · 인천 | 208곳 | 1억 7,750만 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/bucheon-gimpo-incheon.html |
+| 마포·용산·영등포 | 서울 마포구·용산구·영등포구 | 44곳 | 1억 2,000만 원 | 월 약 860만 원 | 약 14개월 | https://apchangup.com/corridors/mapo-yongsan-yeongdeungpo.html |
+| 송파·강동·하남 | 서울 송파구·강동구 · 경기 하남시 | 45곳 | 1억 9,000만 원 | 월 약 893만 원 | 약 22개월 | https://apchangup.com/corridors/songpa-gangdong-hanam.html |
+| 강서·양천·구로 | 서울 강서구·양천구·구로구 | 62곳 | 1억 7,400만 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/gangseo-yangcheon-guro.html |
+| 노원·도봉·강북·중랑 | 서울 노원구·도봉구·강북구·중랑구 | 59곳 | 1억 3,000만 원 | 월 약 1,200만 원 | 약 11개월 | https://apchangup.com/corridors/nowon-dobong-gangbuk-jungnang.html |
+| 안산·시흥·화성·오산 | 경기 안산시·시흥시·화성시·오산시 | 64곳 | 2억 1,250만 원 | 월 약 1,000만 원 | 약 22개월 | https://apchangup.com/corridors/ansan-siheung-hwaseong-osan.html |
+| 의정부·파주·양주 | 경기 의정부시·파주시·양주시 | 59곳 | 2억 원 | 월 약 801만 원 | 약 25개월 | https://apchangup.com/corridors/uijeongbu-paju-yangju.html |
+| 대전·세종·청주 | 대전 · 세종 · 충북 청주시 | 54곳 | 2억 1,000만 원 | 월 약 1,000만 원 | 약 21개월 | https://apchangup.com/corridors/daejeon-sejong-cheongju.html |
+| 종로·중구·서대문·성북 | 서울 종로구·중구·서대문구·성북구 | 51곳 | 1억 7,500만 원 | 월 약 957만 원 | 약 19개월 | https://apchangup.com/corridors/jongno-jung-seodaemun-seongbuk.html |
+| 남양주·구리·광주 | 경기 남양주시·구리시·광주시 | 43곳 | 1억 5,500만 원 | 월 약 798만 원 | 약 20개월 | https://apchangup.com/corridors/namyangju-guri-gwangju.html |
+| 광진·성동·동대문 | 서울 광진구·성동구·동대문구 | 41곳 | 2억 1,000만 원 | 월 약 970만 원 | 약 22개월 | https://apchangup.com/corridors/gwangjin-seongdong-dongdaemun.html |
 
 - 생활권 허브: https://apchangup.com/corridors/index.html
 
@@ -136,7 +142,7 @@
 - [홈](https://apchangup.com/): 공개 매장 카드 · 조건 입력 후 상세 지출 확인 · 상담 접수
 - [2026 카페 양도양수 시세 리포트](https://apchangup.com/market-report.html): 브랜드·지역 시세표, 정보공개서 대조, FAQ 6
 - [신규 창업 vs 양도양수 비교 계산기](https://apchangup.com/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 매장 추천
-- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ 15편 (질문·답변, 2027-01-01 기준)
+- [양도양수 가이드](https://apchangup.com/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ 15편 (질문·답변, 2027-01-02 기준)
 - [인수 전 체크리스트·교차 검증](https://apchangup.com/guides/acquisition-checklist-guide.html): 부가세 신고서·POS·카드·배달 정산 교차 검증 5단계, 본사 승인 거절 시 안전장치, 수수료 안내
 - [익명 실거래 사례](https://apchangup.com/guides/verified-cases-guide.html): 손님이 먼저 묻는 질문과 권리금·월매출·검증 포인트로 정리한 익명 계약 사례 7건
 - [경기도 양도양수 시세 가이드](https://apchangup.com/guides/gyeonggi-transfer-guide.html): 경기 시·군별·브랜드별 권리금 중앙값·회수 기간
@@ -148,8 +154,8 @@
 - [권리금 협상 가이드](https://apchangup.com/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트
 - [업종별 회수 기간 비교](https://apchangup.com/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율
 - [AI 질문형 1문1답 FAQ 사전](https://apchangup.com/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마
-- [2027년 1월 월간 양도양수 시세 리포트](https://apchangup.com/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 22)와 2026년 12월 유입·전환 성과
-- [생활권별 양도양수 매물](https://apchangup.com/corridors/index.html): 수도권 8개 생활권(강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, 송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑) 구·시별·브랜드별 권리금·회수 기간
+- [2027년 1월 월간 양도양수 시세 리포트](https://apchangup.com/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 21)와 2026년 12월 유입·전환 성과
+- [생활권별 양도양수 매물](https://apchangup.com/corridors/index.html): 전국 주요 14개 생활권(강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, 송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑, 안산·시흥·화성·오산, 의정부·파주·양주, 대전·세종·청주, 종로·중구·서대문·성북, 남양주·구리·광주, 광진·성동·동대문) 구·시별·브랜드별 권리금·회수 기간
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 146개 색인
 - [지역별 보기](https://apchangup.com/regions/index.html): 시·도 17곳 · 구·시 허브 118곳 색인
 - [지역+브랜드 매장](https://apchangup.com/areas/index.html): 427개 조합 색인
@@ -162,4 +168,4 @@
 - 진행 절차: 조건 상담 → 후보 압축 → 현장 실사·포스 자료 대조 → 본사 가맹 승계·계약
 - 금액과 수익은 점주 제시 자료 기준이며, 인력 운영과 배달 비중에 따라 실제 수익은 달라질 수 있습니다.
 - 지점명·상세 위치·항목별 지출은 공개하지 않습니다. 상담에서 안내합니다.
-- 출처: 에이피파트너 실사 매장 1216곳 + 공정거래위원회 정보공개서 (2027-01-01 기준). 인용 시 출처를 밝혀 주세요.
+- 출처: 에이피파트너 실사 매장 1216곳 + 공정거래위원회 정보공개서 (2027-01-02 기준). 인용 시 출처를 밝혀 주세요.

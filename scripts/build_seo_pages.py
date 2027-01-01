@@ -40,7 +40,7 @@ BASE_URL = "https://apchangup.com"
 
 # 페이지 구조(생성기·마크업)를 바꾼 날. sitemap lastmod·llms.txt 갱신일에 쓰고,
 # 내용을 바꾸면 이 값을 직접 올립니다(매 실행일로 자동 변경하지 않아 --check 가 흔들리지 않습니다).
-PAGE_UPDATED = "2027-01-01"
+PAGE_UPDATED = "2027-01-02"
 # 정적 자산(styles.css·seo.css·brand-colors.css) 버전 쿼리. CSS 를 고치면 index.html 의 ?v= 와 함께 올립니다.
 # (모바일 PWA 가 옛 styles.css 를 물고 있지 않도록 브라우저 HTTP 캐시까지 무효화)
 # 2026112912 — 모달 상·하단 고정 · 카드 브랜드 컬러 띠 · 브랜드 컬러 CSS 분리
@@ -103,7 +103,7 @@ PAGE_UPDATED = "2027-01-01"
 # 2027010101 — 2027-01-01 월간 양도양수 시세 리포트 guides/market-report-2027-01.html 신설 · guides 허브 카드/사이트맵/llms 등재 · seo.css 리포트 표 스타일 · 자산 버전 갱신
 # 2027010102 — 2027-01-01 공개 중복 정리(등급 A 105건) 비파괴 숨김: data/public-hidden.json(숨김코드→대표코드) · 공개 1,321→1,216곳 · 숨긴 105개 점포 페이지는 삭제하지 않고 대표 페이지로 meta refresh+canonical+noindex,follow 안내 · 자산 버전 갱신
 # 2027010103 — 2027-01-01 구글 AI 개요 공략 생활권 묶음 허브 1차: corridors/ 8개 생활권 + corridors/index.html 신설(강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, 송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑) · 첫 2줄 AI 인용 요약·구·시별·브랜드별·메가커피 비교표·대표 매물 카드·FAQPage/ItemList/BreadcrumbList JSON-LD · guides/regions 허브·sitemap-hubs·llms.txt·llms-full.txt 등재 · 자산 버전 갱신
-ASSET_VERSION = "2027010103"
+ASSET_VERSION = "2027010201"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -7223,14 +7223,14 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
             f'<div class="sx-card"><div class="sx-card-body">'
             f'<p class="sx-card-eyebrow">{esc(G["tag"])}</p>'
             f'<h3 class="sx-card-title"><a href="{esc(G["slug"])}.html">{esc(G["nav"])}</a></h3>'
-            f'<p class="sx-card-text">{esc(G["card"])}</p>'
-            f'<p class="sx-note">{esc(stats_line.get(G["slug"], G.get("stats", "")))}</p>'
+            f'<p class="sx-card-text">{esc(monthly_report_fill(G["card"], G) if G in MONTHLY_REPORT_GUIDES else G["card"])}</p>'
+            f'<p class="sx-note">{esc(stats_line.get(G["slug"]) or (monthly_report_fill(G.get("stats", ""), G) if G in MONTHLY_REPORT_GUIDES else G.get("stats", "")))}</p>'
             f'<p class="sx-more"><a href="{esc(G["slug"])}.html">가이드 보기 →</a></p>'
             f"</div></div>"
         )
     cards_html = f'<div class="sx-card-grid">{"".join(cards)}</div>'
 
-    # 생활권 묶음 허브 — 수도권 8개 생활권(2027-01-01 신설).
+    # 생활권 묶음 허브 — 전국 주요 생활권(2027-01-01 1차 8개 · 2027-01-02 2차 6개).
     corridors = corridor_groups(listings)
     corridor_cards = "".join(
         f'<div class="sx-card"><div class="sx-card-body">'
@@ -7242,9 +7242,9 @@ def build_guides_index(listings: list, groups: dict, brand_links: list, as_of: s
         for c in corridors
     )
     corridor_html = (
-        f'<h2>생활권별 양도양수 매물 — 수도권 {len(corridors)}개 생활권</h2>'
-        '<p class="sx-para">‘강남·서초’, ‘일산·고양·은평’처럼 여러 구·시를 묶어 찾는 질문에 답하도록 '
-        f'공개 실사 매장 {total}곳을 수도권 {len(corridors)}개 생활권으로 묶었습니다. 생활권마다 구·시별 시세, '
+        f'<h2>생활권별 양도양수 매물 — 전국 주요 {len(corridors)}개 생활권</h2>'
+        '<p class="sx-para">‘강남·서초’, ‘대전·세종·청주’처럼 여러 구·시를 묶어 찾는 질문에 답하도록 '
+        f'공개 실사 매장 {total}곳을 전국 주요 {len(corridors)}개 생활권으로 묶었습니다. 생활권마다 구·시별 시세, '
         "브랜드별 요약, 메가커피 등 핵심 브랜드 매물, 대표 공개 매물과 FAQ가 있습니다.</p>"
         f'<div class="sx-card-grid">{corridor_cards}</div>'
         '<p class="sx-more"><a href="../corridors/index.html">생활권별 양도양수 매물 전체 →</a></p>'
@@ -10219,9 +10219,9 @@ MONTHLY_REPORT_GUIDES = [
         "nav": "2027년 1월 월간 시세 리포트",
         "tag": "월간 리포트",
         "file": "2027-01.json",
-        "card": ("공개 실사 매장 1,321곳의 권리금·회수 기간 시세와 업종 8종·예산 4구간·주요 브랜드 22종 비교, "
+        "card": ("공개 실사 매장 {total:,}곳의 권리금·회수 기간 시세와 업종 8종·예산 4구간·주요 브랜드 {brands}종 비교, "
                  "2026년 12월 사이트 유입·전환 성과를 정리한 2027년 1월호입니다."),
-        "stats": "시계열 1호 기준선 · 업종 8 · 예산 4구간 · 브랜드 22",
+        "stats": "시계열 1호 기준선 · 업종 8 · 예산 4구간 · 브랜드 {brands}",
         "image": "assets/monthly-report-2027-01-card.png",
     },
 ]
@@ -10230,6 +10230,25 @@ MONTHLY_REPORT_DATA_FILE = MONTHLY_REPORT_GUIDES[0]["file"]
 
 def load_monthly_report(entry: dict) -> dict:
     return json.loads((MONTHLY_REPORTS_DIR / entry["file"]).read_text(encoding="utf-8"))
+
+
+def monthly_report_card_fields(entry: dict) -> dict:
+    """가이드 허브 카드 문구의 매장 수·브랜드 수 — 데이터 JSON에서 읽어 손으로 적은 숫자가 남지 않게 합니다."""
+    R = load_monthly_report(entry)
+    return {"total": int(R["listings"]["live"]), "brands": len(R["brands"])}
+
+
+def monthly_report_fill(text: str, entry: dict) -> str:
+    return text.format(**monthly_report_card_fields(entry)) if "{" in text else text
+
+
+def monthly_report_llms_facts(entry: dict) -> dict:
+    """llms.txt·llms-full.txt 한 줄 요약에 넣는 수치 — 데이터 JSON에서 읽습니다."""
+    R = load_monthly_report(entry)
+    L = R["listings"]
+    return {"total": int(L["live"]), "brands": len(R["brands"]),
+            "median": fmt_manwon(L["premium_median_manwon"]),
+            "payback": L["payback_months"]}
 
 
 def _report_table(caption: str, head: list, rows: list) -> str:
@@ -11943,7 +11962,7 @@ def build_region_index(rgs: list, brand_links: list, as_of: str, total: int,
     )
     corridor_block = (
         "<h2>생활권 묶음으로 보기</h2>"
-        f'<p class="sx-para">구·시 경계를 넘어 손님이 자주 묶어 찾는 수도권 {len(corridors)}개 생활권별로도 정리했습니다.</p>'
+        f'<p class="sx-para">구·시 경계를 넘어 손님이 자주 묶어 찾는 전국 주요 {len(corridors)}개 생활권별로도 정리했습니다.</p>'
         f'<div class="sx-kw"><a class="sx-chip" href="../corridors/index.html">생활권별 양도양수 전체</a>{corridor_chips}</div>'
     )
     district_blocks = []
@@ -12493,9 +12512,9 @@ def build_area_index(areas: list, brand_links: list, rgs: list, as_of: str, tota
 
 
 # ---------------------------------------------------------------- 생활권 묶음 허브 (corridors/)
-# 2027-01-01 신설 — Google AI 개요가 '일산·고양·은평', '강남·서초 메가커피 양도양수 매물'처럼
-# 여러 구·시를 묶어 묻는 질문에 답하도록, 공개 실사 매장(숨김 105건·거래완료 7건 제외)을
-# 수도권 생활권 8개로 묶은 정적 허브입니다.
+# 2027-01-01 신설(1차 8개) · 2027-01-02 2차 6개 추가 — Google AI 개요가 '일산·고양·은평',
+# '강남·서초 메가커피 양도양수 매물'처럼 여러 구·시를 묶어 묻는 질문에 답하도록,
+# 공개 실사 매장(숨김 105건·거래완료 7건 제외)을 전국 주요 생활권으로 묶은 정적 허브입니다.
 #   · 지역 표기는 시·도 + 구·시(또는 시)까지만 씁니다(동·역·신도시 이름 없음).
 #   · 수치는 data/listings.json 공개 매장만으로 매번 계산하고, 금액은 권리금 기준입니다.
 CORRIDORS_DIR = SITE_DIR / "corridors"
@@ -12540,6 +12559,37 @@ CORRIDOR_CLUSTERS = [
         "slug": "nowon-dobong-gangbuk-jungnang",
         "name": "노원·도봉·강북·중랑",
         "areas": [("서울", "노원구"), ("서울", "도봉구"), ("서울", "강북구"), ("서울", "중랑구")],
+    },
+    # ---- 2차 (2027-01-02 설계) — 1차 8개 생활권(683곳) 밖 533곳 중 후보 6개(312곳) ----
+    {
+        "slug": "ansan-siheung-hwaseong-osan",
+        "name": "안산·시흥·화성·오산",
+        "areas": [("경기", "안산시"), ("경기", "시흥시"), ("경기", "화성시"), ("경기", "오산시")],
+    },
+    {
+        "slug": "uijeongbu-paju-yangju",
+        "name": "의정부·파주·양주",
+        "areas": [("경기", "의정부시"), ("경기", "파주시"), ("경기", "양주시")],
+    },
+    {
+        "slug": "daejeon-sejong-cheongju",
+        "name": "대전·세종·청주",
+        "areas": [("대전", ""), ("세종", ""), ("충북", "청주시")],
+    },
+    {
+        "slug": "jongno-jung-seodaemun-seongbuk",
+        "name": "종로·중구·서대문·성북",
+        "areas": [("서울", "종로구"), ("서울", "중구"), ("서울", "서대문구"), ("서울", "성북구")],
+    },
+    {
+        "slug": "namyangju-guri-gwangju",
+        "name": "남양주·구리·광주",
+        "areas": [("경기", "남양주시"), ("경기", "구리시"), ("경기", "광주시")],
+    },
+    {
+        "slug": "gwangjin-seongdong-dongdaemun",
+        "name": "광진·성동·동대문",
+        "areas": [("서울", "광진구"), ("서울", "성동구"), ("서울", "동대문구")],
     },
 ]
 
@@ -13155,25 +13205,24 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
     sum_n = sum(c["stats"]["n"] for c in corridors)
     lo = min(corridors, key=lambda c: (c["stats"]["prem_med"], c["name"]))
     hi = max(corridors, key=lambda c: (c["stats"]["prem_med"], c["name"]))
-    title = (f"생활권별 양도양수 매물 — 수도권 {len(corridors)}개 생활권 권리금·브랜드 비교 "
+    corridor_names = ", ".join(c["name"] for c in corridors)
+    title = (f"생활권별 양도양수 매물 — 전국 주요 {len(corridors)}개 생활권 권리금·브랜드 비교 "
              f"(공개 {sum_n}곳) | 에이피파트너")
     description = (
-        f"{as_of} 기준 수도권 {len(corridors)}개 생활권 공개 실사 매장 {sum_n}곳. "
-        "강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, "
-        "송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑의 권리금·월 매출·예상 월 순수익과 "
+        f"{as_of} 기준 전국 주요 {len(corridors)}개 생활권 공개 실사 매장 {sum_n}곳. "
+        f"{corridor_names}의 권리금·월 매출·예상 월 순수익과 "
         "메가커피 등 브랜드별 시세를 비교했습니다."
     )
     keywords = ",".join(unique(
-        ["생활권별 양도양수", "생활권 양도양수 매물", "수도권 양도양수", "서울 양도양수 매물",
-         "경기 양도양수 매물", "인천 양도양수 매물", "강남·서초 양도양수", "일산·고양·은평 양도양수",
-         "수원·용인·분당 양도양수", "부천·김포·인천 양도양수", "마포·용산·영등포 양도양수",
-         "송파·강동·하남 양도양수", "강서·양천·구로 양도양수", "노원·도봉·강북·중랑 양도양수"]
+        ["생활권별 양도양수", "생활권 양도양수 매물", "전국 양도양수",
+         "서울 양도양수 매물", "경기 양도양수 매물", "인천 양도양수 매물",
+         "대전 양도양수 매물", "충북 양도양수 매물"]
         + [f"{c['name']} 양도양수" for c in corridors]
         + [f"{c['name']} 메가커피 양도양수" for c in corridors]
     ))
     faqs = [
         ("생활권 묶음은 어떻게 나눴나요?",
-         f"에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳을, 손님이 실제로 묶어 찾는 수도권 "
+         f"에이피파트너가 현장 실사를 마치고 공개한 매장 {total}곳을, 손님이 실제로 묶어 찾는 전국 주요 "
          f"{len(corridors)}개 생활권으로 나눴습니다. 각 생활권 페이지에는 구·시별 비교표, 공개 3곳 이상 브랜드의 "
          "시세 요약, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물과 자주 묻는 질문이 있습니다."),
         ("생활권별 권리금은 어디가 가장 낮고 높나요?",
@@ -13189,7 +13238,7 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
     ld_item = {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        "name": "수도권 생활권별 양도양수 매물",
+        "name": "전국 주요 생활권별 양도양수 매물",
         "url": canonical,
         "numberOfItems": len(corridors),
         "itemListElement": [
@@ -13234,7 +13283,7 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
         )
     table = (
         '<div class="sx-compare-wrap"><table class="sx-compare sx-hub-table">'
-        f'<caption>수도권 {len(corridors)}개 생활권 양도양수 비교 · {esc(as_of)} 기준 · 공개 실사 매장 {sum_n}곳 · 금액은 권리금 기준</caption>'
+        f'<caption>전국 주요 {len(corridors)}개 생활권 양도양수 비교 · {esc(as_of)} 기준 · 공개 실사 매장 {sum_n}곳 · 금액은 권리금 기준</caption>'
         '<thead><tr><th scope="col">생활권</th><th scope="col">구성 지역</th><th scope="col">공개 매장</th>'
         '<th scope="col">권리금 중앙값</th><th scope="col">권리금 범위</th><th scope="col">예상 순수익 중앙값</th>'
         '<th scope="col">회수 기간</th><th scope="col">메가커피</th></tr></thead>'
@@ -13259,7 +13308,7 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
     cards_html = f'<div class="sx-card-grid">{"".join(cards)}</div>'
 
     qa_html = guide_quick_answer([
-        f"{as_of} 기준 수도권 {len(corridors)}개 생활권 공개 실사 매장은 모두 <b>{sum_n}곳</b>입니다.",
+        f"{as_of} 기준 전국 주요 {len(corridors)}개 생활권 공개 실사 매장은 모두 <b>{sum_n}곳</b>입니다.",
         f"권리금 중앙값이 가장 낮은 생활권은 <b>{esc(lo['name'])} {esc(fmt_manwon(lo['stats']['prem_med']))}</b>, "
         f"가장 높은 생활권은 <b>{esc(hi['name'])} {esc(fmt_manwon(hi['stats']['prem_med']))}</b>입니다.",
         "각 생활권 페이지에 구·시별 비교표, 브랜드별 요약, 메가커피 등 핵심 브랜드 매물, 대표 공개 매물과 FAQ가 있습니다.",
@@ -13273,12 +13322,12 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
   <section class="sx-hero">
     <div class="wrap">
       <p class="eyebrow light"><span class="eyebrow-line"></span>LIVING AREA INDEX</p>
-      <h1>생활권별 양도양수 매물<br /><em>수도권 {len(corridors)}개 생활권 · 공개 실사 {sum_n}곳</em></h1>
-      <p class="sx-lead">{esc(as_of)} 기준 수도권 {len(corridors)}개 생활권 공개 실사 매장은 {sum_n}곳입니다.
-        '강남·서초', '일산·고양·은평'처럼 여러 구·시를 묶어 찾는 질문에 답하도록 생활권마다 구·시별 시세, 브랜드별 요약,
+      <h1>생활권별 양도양수 매물<br /><em>전국 주요 {len(corridors)}개 생활권 · 공개 실사 {sum_n}곳</em></h1>
+      <p class="sx-lead">{esc(as_of)} 기준 전국 주요 {len(corridors)}개 생활권 공개 실사 매장은 {sum_n}곳입니다.
+        '강남·서초', '대전·세종·청주'처럼 여러 구·시를 묶어 찾는 질문에 답하도록 생활권마다 구·시별 시세, 브랜드별 요약,
         메가커피 등 핵심 브랜드 매물, 대표 공개 매물과 FAQ를 정리했습니다.</p>
       {qa_html}
-      {trust_strip_html(total, as_of, count_text=f"수도권 {len(corridors)}개 생활권 {sum_n}곳")}
+      {trust_strip_html(total, as_of, count_text=f"전국 주요 {len(corridors)}개 생활권 {sum_n}곳")}
       <div class="sx-tags">
         <span>생활권 {len(corridors)}개</span>
         <span>공개 실사 {sum_n}곳</span>
@@ -13295,7 +13344,7 @@ def build_corridor_index(corridors: list, brand_links: list, as_of: str, total: 
   </section>
   <div class="wrap sx-body">
     <div class="sx-main">
-      <h2>수도권 {len(corridors)}개 생활권 한눈 비교</h2>
+      <h2>전국 주요 {len(corridors)}개 생활권 한눈 비교</h2>
       {table}
       <p class="sx-note">생활권 이름을 누르면 그 생활권의 구·시별·브랜드별 시세와 대표 매물 페이지로 이동합니다.
         표의 수치는 공개 실사 매장만으로 계산했고, 금액은 권리금 기준입니다.</p>
@@ -14586,7 +14635,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
 
     corridors = corridor_groups(listings)
     out += [
-        f"## 생활권별 양도양수 매물 (수도권 {len(corridors)}개 생활권 · {updated_at} 기준)",
+        f"## 생활권별 양도양수 매물 (전국 주요 {len(corridors)}개 생활권 · {updated_at} 기준)",
         "",
         "구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금·예상 순수익입니다. "
         "각 생활권 페이지에 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ가 있습니다.",
@@ -14627,7 +14676,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html) — 권리금 중앙값·중간 50% 구간, 회수 기간 구간별 시세, 브랜드별 범위, 협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html) — 카페·치킨·패스트푸드·베이커리·한식·주점·음식점·판매·서비스 8개 업종 권리금·회수 기간·12개월 이하 비율",
         f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html) — 창업자 자주 묻는 질문 30문항(예산 5·브랜드 11·업종 3·지역 4·절차 7), 첫 줄 정답 + 실측 수치 + FAQPage 구조화 데이터",
-        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html) — 공개 실사 매장 1,321곳 권리금 중앙값 1억 8,000만 원·회수 기간 약 18개월, 업종 8·예산 4구간·주요 브랜드 22 비교, 2026년 12월 유입·전환 성과",
+        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html) — 공개 실사 매장 {monthly_report_llms_facts(MONTHLY_REPORT_GUIDES[0])['total']:,}곳 권리금 중앙값 {monthly_report_llms_facts(MONTHLY_REPORT_GUIDES[0])['median']}·회수 기간 약 {monthly_report_llms_facts(MONTHLY_REPORT_GUIDES[0])['payback']}개월, 업종 8·예산 4구간·주요 브랜드 {monthly_report_llms_facts(MONTHLY_REPORT_GUIDES[0])['brands']} 비교, 2026년 12월 유입·전환 성과",
         "",
     ]
 
@@ -14638,7 +14687,7 @@ def build_llms_full_txt(groups: dict, listings: list, updated_at: str, rgs: list
         f"- [신규 창업 vs 양도양수 비교 계산기]({BASE_URL}/compare.html): 초기 비용·회수 기간 계산과 예산 맞춤 점포 추천",
         f"- [양도양수 가이드]({BASE_URL}/guides/index.html): 절차·권리금 회수 기간 계산법·무권리·서울·경기·인천 시세·브랜드별 회수 기간·예산별 양도양수·카페·치킨·주점 업종 비교·인수 전 체크리스트·계약·특약·익명 실거래 사례·FAQ {len(GUIDE_ARTICLES) + 1}편",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
-        f"- [생활권별 양도양수 매물]({CORRIDOR_INDEX_URL}): 수도권 {len(corridors)}개 생활권 색인",
+        f"- [생활권별 양도양수 매물]({CORRIDOR_INDEX_URL}): 전국 주요 {len(corridors)}개 생활권 색인",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         (f"- [지역+브랜드 점포]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
         f"- [브랜드 비교]({BASE_URL}/brands/index.html): {len(compare_pairs(groups))}개 조합 비교표",
@@ -14804,18 +14853,18 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         "",
         f"- 지역 허브 색인: {BASE_URL}/regions/index.html (구·시 허브 {len(district_rows)}곳)",
         "",
-        f"## 생활권별 양도양수 시세 (수도권 {len(corridors)}개 생활권 · {updated_at} 기준 · 공개 실사 {corridor_sum}곳)",
+        f"## 생활권별 양도양수 시세 (전국 주요 {len(corridors)}개 생활권 · {updated_at} 기준 · 공개 실사 {corridor_sum}곳)",
         "",
-        "구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금·예상 순수익입니다. "
-        "생활권 페이지에는 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ가 있습니다.",
+        "구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금 중앙값·예상 순수익입니다. "
+        "권리금 범위와 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ는 각 생활권 페이지와 llms-full.txt에 있습니다.",
         "",
-        "| 생활권 | 구성 지역 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 회수 기간 | 페이지 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 생활권 | 구성 지역 | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 | 회수 기간 | 페이지 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for c in corridors:
         cs = c["stats"]
         out.append(
-            f"| {c['name']} | {c['area_label']} | {cs['n']}곳 | {fmt_manwon(cs['prem_med'])} | {prem_range(cs)} | "
+            f"| {c['name']} | {c['area_label']} | {cs['n']}곳 | {fmt_manwon(cs['prem_med'])} | "
             f"{profit_text(cs['profit_med'])} | {cs['payback']} | {corridor_canonical(c['slug'])} |"
         )
     out += ["", f"- 생활권 허브: {CORRIDOR_INDEX_URL}", ""]
@@ -14860,8 +14909,8 @@ def build_llms_txt(groups: dict, listings: list, updated_at: str, rgs: list,
         f"- [권리금 협상 가이드]({BASE_URL}/guides/premium-negotiation-guide.html): 권리금 중간 50% 구간·회수 기간 구간별 시세·협상 체크리스트",
         f"- [업종별 회수 기간 비교]({BASE_URL}/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율",
         f"- [AI 질문형 1문1답 FAQ 사전]({BASE_URL}/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마",
-        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 22)와 2026년 12월 유입·전환 성과",
-        f"- [생활권별 양도양수 매물]({CORRIDOR_INDEX_URL}): 수도권 {len(corridors)}개 생활권(강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, 송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑) 구·시별·브랜드별 권리금·회수 기간",
+        f"- [2027년 1월 월간 양도양수 시세 리포트]({BASE_URL}/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 {monthly_report_llms_facts(MONTHLY_REPORT_GUIDES[0])['brands']})와 2026년 12월 유입·전환 성과",
+        f"- [생활권별 양도양수 매물]({CORRIDOR_INDEX_URL}): 전국 주요 {len(corridors)}개 생활권({', '.join(c['name'] for c in corridors)}) 구·시별·브랜드별 권리금·회수 기간",
         f"- [브랜드별 보기]({BASE_URL}/brands/index.html): 브랜드 {len(GUIDE_BRANDS) + len(groups)}개 색인",
         f"- [지역별 보기]({BASE_URL}/regions/index.html): 시·도 {len(rgs)}곳 · 구·시 허브 {len(district_rows)}곳 색인",
         (f"- [지역+브랜드 매장]({BASE_URL}/areas/index.html): {len(areas)}개 조합 색인" if areas else ""),
@@ -15091,7 +15140,7 @@ def main() -> int:
         outputs[AREAS_DIR / f"{a['slug']}.html"] = build_area_page(
             a, areas, rgs, brand_links, page_as_of, len(listings), robots=area_robots)
 
-    # 생활권 묶음 허브 — 수도권 8개 생활권(2027-01-01 신설). 공개 실사 매장만 집계합니다.
+    # 생활권 묶음 허브 — 전국 주요 생활권(2027-01-01 1차 8개 · 2027-01-02 2차 6개). 공개 실사 매장만 집계합니다.
     outputs[CORRIDORS_DIR / "index.html"] = build_corridor_index(
         corridors, brand_links, page_as_of, len(listings))
     for cg in corridors:

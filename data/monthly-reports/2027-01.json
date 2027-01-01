@@ -2,14 +2,14 @@
   "report_id": "2027-01",
   "edition_label": "2027년 1월호",
   "title": "에이피파트너 월간 프랜차이즈 양도양수 시세 리포트 — 2027년 1월",
-  "generated_at": "2027-01-01",
+  "generated_at": "2027-01-02",
   "series": {
     "label": "시계열 1호 기준선",
     "is_baseline": true
   },
   "data_as_of": {
-    "listings_updated_at": "2026-12-30",
-    "listings_version": "3.33-closed-1321",
+    "listings_updated_at": "2027-01-01",
+    "listings_version": "3.33-closed-1321 + public-hidden 105 (2027-01-01)",
     "stats_window": {
       "from": "2026-12-01",
       "to": "2026-12-31",
@@ -18,109 +18,109 @@
   },
   "listings": {
     "total": 1328,
-    "live": 1321,
+    "live": 1216,
     "closed": 7,
     "premium_median_manwon": 18000,
     "premium_q1_manwon": 10000,
-    "premium_q3_manwon": 27000,
-    "premium_paid_n": 1320,
+    "premium_q3_manwon": 27250,
+    "premium_paid_n": 1215,
     "no_premium_n": 1,
     "profit_median_manwon": 1000,
-    "profit_known_n": 789,
+    "profit_known_n": 719,
     "payback_months": 18,
-    "payback_individual_n": 788,
+    "payback_individual_n": 718,
     "payback_individual_median_months": 19
   },
   "categories": [
     {
       "name": "카페·디저트",
-      "n": 885,
-      "share_pct": 67.0,
-      "premium_median_manwon": 20000,
+      "n": 809,
+      "share_pct": 66.5,
+      "premium_median_manwon": 21000,
       "premium_q1_manwon": 12000,
       "premium_q3_manwon": 28000,
       "profit_median_manwon": 1000,
-      "payback_months": 20,
-      "payback_le12_n": 70,
-      "payback_le12_pct": 8,
+      "payback_months": 21,
+      "payback_le12_n": 59,
+      "payback_le12_pct": 7,
       "top_brands": [
         {
           "brand": "메가커피",
-          "n": 329
+          "n": 293
         },
         {
           "brand": "컴포즈커피",
-          "n": 159
+          "n": 146
         },
         {
           "brand": "투썸플레이스",
-          "n": 92
+          "n": 91
         }
       ]
     },
     {
       "name": "치킨",
-      "n": 74,
-      "share_pct": 5.6,
+      "n": 69,
+      "share_pct": 5.7,
       "premium_median_manwon": 9000,
       "premium_q1_manwon": 6500,
       "premium_q3_manwon": 14000,
-      "profit_median_manwon": 1150,
-      "payback_months": 8,
-      "payback_le12_n": 35,
-      "payback_le12_pct": 47,
+      "profit_median_manwon": 1100,
+      "payback_months": 9,
+      "payback_le12_n": 34,
+      "payback_le12_pct": 49,
       "top_brands": [
         {
           "brand": "BHC치킨",
-          "n": 28
+          "n": 27
         },
         {
           "brand": "교촌치킨",
-          "n": 17
+          "n": 15
         },
         {
           "brand": "BBQ치킨",
-          "n": 11
+          "n": 9
         }
       ]
     },
     {
       "name": "주점",
-      "n": 39,
+      "n": 37,
       "share_pct": 3.0,
       "premium_median_manwon": 15000,
-      "premium_q1_manwon": 9250,
-      "premium_q3_manwon": 22500,
-      "profit_median_manwon": 929,
-      "payback_months": 17,
+      "premium_q1_manwon": 9000,
+      "premium_q3_manwon": 23000,
+      "profit_median_manwon": 941,
+      "payback_months": 16,
       "payback_le12_n": 8,
-      "payback_le12_pct": 21,
+      "payback_le12_pct": 22,
       "top_brands": [
         {
           "brand": "역전할머니맥주",
-          "n": 39
+          "n": 37
         }
       ]
     },
     {
       "name": "패스트푸드",
-      "n": 91,
+      "n": 84,
       "share_pct": 6.9,
       "premium_median_manwon": 17000,
       "premium_q1_manwon": 11000,
-      "premium_q3_manwon": 32500,
-      "profit_median_manwon": 1078,
-      "payback_months": 16,
-      "payback_le12_n": 17,
+      "premium_q3_manwon": 33000,
+      "profit_median_manwon": 1006,
+      "payback_months": 17,
+      "payback_le12_n": 16,
       "payback_le12_pct": 19,
       "top_brands": [
         {
           "brand": "맘스터치",
-          "n": 49
+          "n": 44
         },
         {
           "brand": "서브웨이",
-          "n": 16
+          "n": 14
         },
         {
           "brand": "이삭토스트",
@@ -130,15 +130,15 @@
     },
     {
       "name": "베이커리",
-      "n": 14,
+      "n": 13,
       "share_pct": 1.1,
-      "premium_median_manwon": 17000,
-      "premium_q1_manwon": 8250,
-      "premium_q3_manwon": 25500,
-      "profit_median_manwon": 803,
-      "payback_months": 22,
-      "payback_le12_n": 3,
-      "payback_le12_pct": 21,
+      "premium_median_manwon": 18000,
+      "premium_q1_manwon": 12000,
+      "premium_q3_manwon": 26000,
+      "profit_median_manwon": 800,
+      "payback_months": 23,
+      "payback_le12_n": 2,
+      "payback_le12_pct": 15,
       "top_brands": [
         {
           "brand": "파리바게뜨",
@@ -146,25 +146,25 @@
         },
         {
           "brand": "곤트란쉐리에",
-          "n": 2
+          "n": 1
         }
       ]
     },
     {
       "name": "한식",
-      "n": 42,
-      "share_pct": 3.2,
+      "n": 41,
+      "share_pct": 3.4,
       "premium_median_manwon": 21000,
       "premium_q1_manwon": 11000,
-      "premium_q3_manwon": 23875,
-      "profit_median_manwon": 1208,
-      "payback_months": 18,
+      "premium_q3_manwon": 24000,
+      "profit_median_manwon": 1110,
+      "payback_months": 19,
       "payback_le12_n": 7,
       "payback_le12_pct": 17,
       "top_brands": [
         {
           "brand": "본죽",
-          "n": 41
+          "n": 40
         },
         {
           "brand": "한솥도시락",
@@ -174,19 +174,19 @@
     },
     {
       "name": "음식점",
-      "n": 85,
-      "share_pct": 6.4,
-      "premium_median_manwon": 13000,
-      "premium_q1_manwon": 7500,
-      "premium_q3_manwon": 21000,
-      "profit_median_manwon": 1500,
-      "payback_months": 9,
-      "payback_le12_n": 29,
-      "payback_le12_pct": 34,
+      "n": 80,
+      "share_pct": 6.6,
+      "premium_median_manwon": 11000,
+      "premium_q1_manwon": 7000,
+      "premium_q3_manwon": 21250,
+      "profit_median_manwon": 1400,
+      "payback_months": 8,
+      "payback_le12_n": 26,
+      "payback_le12_pct": 32,
       "top_brands": [
         {
           "brand": "백소정",
-          "n": 7
+          "n": 6
         },
         {
           "brand": "역전할머니맥주",
@@ -194,19 +194,19 @@
         },
         {
           "brand": "동대문엽기떡볶이",
-          "n": 5
+          "n": 4
         }
       ]
     },
     {
       "name": "판매·서비스",
-      "n": 86,
+      "n": 79,
       "share_pct": 6.5,
       "premium_median_manwon": 13000,
-      "premium_q1_manwon": 7625,
-      "premium_q3_manwon": 20750,
-      "profit_median_manwon": 445,
-      "payback_months": 30,
+      "premium_q1_manwon": 7750,
+      "premium_q3_manwon": 23250,
+      "profit_median_manwon": 475,
+      "payback_months": 28,
       "payback_le12_n": 5,
       "payback_le12_pct": 6,
       "top_brands": [
@@ -226,22 +226,22 @@
     },
     {
       "name": "분식",
-      "n": 5,
-      "share_pct": 0.4,
-      "premium_median_manwon": 7000,
-      "premium_q1_manwon": 7000,
-      "premium_q3_manwon": 8500,
+      "n": 4,
+      "share_pct": 0.3,
+      "premium_median_manwon": 7750,
+      "premium_q1_manwon": 6750,
+      "premium_q3_manwon": 14250,
       "profit_median_manwon": 957,
-      "payback_months": 8,
-      "payback_le12_n": 4,
-      "payback_le12_pct": 80,
+      "payback_months": 9,
+      "payback_le12_n": 3,
+      "payback_le12_pct": 75,
       "top_brands": [
         {
-          "brand": "신전떡볶이",
-          "n": 2
+          "brand": "동대문엽기떡볶이",
+          "n": 1
         },
         {
-          "brand": "동대문엽기떡볶이",
+          "brand": "신전떡볶이",
           "n": 1
         },
         {
@@ -254,66 +254,66 @@
   "budgets": [
     {
       "label": "1억 미만",
-      "n": 306,
-      "share_pct": 23.2,
-      "premium_median_manwon": 7000,
-      "profit_median_manwon": 530,
+      "n": 280,
+      "share_pct": 23.0,
+      "premium_median_manwon": 6800,
+      "profit_median_manwon": 517,
       "payback_months": 14,
       "avg_payback_months": 16,
       "top_brands": [
         {
           "brand": "컴포즈커피",
-          "n": 26
+          "n": 22
         },
         {
           "brand": "이디야커피",
-          "n": 23
+          "n": 19
         },
         {
           "brand": "파리바게뜨",
-          "n": 20
+          "n": 19
         }
       ]
     },
     {
       "label": "1억~2억",
-      "n": 409,
-      "share_pct": 31.0,
+      "n": 372,
+      "share_pct": 30.6,
       "premium_median_manwon": 14000,
       "profit_median_manwon": 850,
       "payback_months": 17,
-      "avg_payback_months": 26,
+      "avg_payback_months": 27,
       "top_brands": [
         {
           "brand": "컴포즈커피",
-          "n": 88
+          "n": 80
         },
         {
           "brand": "메가커피",
-          "n": 68
+          "n": 60
         },
         {
-          "brand": "맘스터치",
-          "n": 24
+          "brand": "투썸플레이스",
+          "n": 22
         }
       ]
     },
     {
       "label": "2억~3억",
-      "n": 342,
-      "share_pct": 25.9,
-      "premium_median_manwon": 25000,
-      "profit_median_manwon": 1142,
+      "n": 321,
+      "share_pct": 26.4,
+      "premium_median_manwon": 24500,
+      "profit_median_manwon": 1144,
       "payback_months": 22,
       "avg_payback_months": 34,
       "top_brands": [
         {
           "brand": "메가커피",
-          "n": 145
+          "n": 132
         },
         {
           "brand": "컴포즈커피",
-          "n": 37
+          "n": 36
         },
         {
           "brand": "투썸플레이스",
@@ -323,16 +323,16 @@
     },
     {
       "label": "3억 이상",
-      "n": 264,
+      "n": 243,
       "share_pct": 20.0,
       "premium_median_manwon": 35000,
       "profit_median_manwon": 1500,
       "payback_months": 24,
-      "avg_payback_months": 39,
+      "avg_payback_months": 40,
       "top_brands": [
         {
           "brand": "메가커피",
-          "n": 113
+          "n": 99
         },
         {
           "brand": "투썸플레이스",
@@ -340,7 +340,7 @@
         },
         {
           "brand": "배스킨라빈스",
-          "n": 22
+          "n": 20
         }
       ]
     }
@@ -349,9 +349,9 @@
     {
       "brand": "메가커피",
       "category": "카페",
-      "n": 329,
+      "n": 293,
       "premium_median_manwon": 26000,
-      "premium_q1_manwon": 20000,
+      "premium_q1_manwon": 20500,
       "premium_q3_manwon": 32000,
       "premium_min_manwon": 7000,
       "premium_max_manwon": 66000,
@@ -362,21 +362,21 @@
     {
       "brand": "컴포즈커피",
       "category": "카페",
-      "n": 159,
-      "premium_median_manwon": 14000,
-      "premium_q1_manwon": 10750,
-      "premium_q3_manwon": 20500,
+      "n": 146,
+      "premium_median_manwon": 15000,
+      "premium_q1_manwon": 11000,
+      "premium_q3_manwon": 20875,
       "premium_min_manwon": 3000,
       "premium_max_manwon": 51000,
       "no_premium_n": 0,
       "profit_median_manwon": 800,
-      "payback_months": 18
+      "payback_months": 19
     },
     {
       "brand": "투썸플레이스",
       "category": "카페",
-      "n": 92,
-      "premium_median_manwon": 26250,
+      "n": 91,
+      "premium_median_manwon": 26500,
       "premium_q1_manwon": 17000,
       "premium_q3_manwon": 33000,
       "premium_min_manwon": 3000,
@@ -388,35 +388,22 @@
     {
       "brand": "파리바게뜨",
       "category": "디저트",
-      "n": 75,
-      "premium_median_manwon": 17000,
+      "n": 70,
+      "premium_median_manwon": 18000,
       "premium_q1_manwon": 9000,
       "premium_q3_manwon": 28000,
       "premium_min_manwon": 3000,
       "premium_max_manwon": 53000,
       "no_premium_n": 0,
       "profit_median_manwon": 831,
-      "payback_months": 21
-    },
-    {
-      "brand": "맘스터치",
-      "category": "패스트푸드",
-      "n": 49,
-      "premium_median_manwon": 16000,
-      "premium_q1_manwon": 10000,
-      "premium_q3_manwon": 25000,
-      "premium_min_manwon": 5000,
-      "premium_max_manwon": 38000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 1000,
-      "payback_months": 16
+      "payback_months": 22
     },
     {
       "brand": "빽다방",
       "category": "카페",
-      "n": 47,
+      "n": 45,
       "premium_median_manwon": 13500,
-      "premium_q1_manwon": 8750,
+      "premium_q1_manwon": 9000,
       "premium_q3_manwon": 18000,
       "premium_min_manwon": 4000,
       "premium_max_manwon": 27000,
@@ -425,51 +412,64 @@
       "payback_months": 20
     },
     {
+      "brand": "맘스터치",
+      "category": "패스트푸드",
+      "n": 44,
+      "premium_median_manwon": 15500,
+      "premium_q1_manwon": 10750,
+      "premium_q3_manwon": 25250,
+      "premium_min_manwon": 5000,
+      "premium_max_manwon": 38000,
+      "no_premium_n": 0,
+      "profit_median_manwon": 1000,
+      "payback_months": 16
+    },
+    {
       "brand": "역전할머니맥주",
       "category": "주점",
-      "n": 45,
+      "n": 43,
       "premium_median_manwon": 15000,
-      "premium_q1_manwon": 9000,
-      "premium_q3_manwon": 23000,
+      "premium_q1_manwon": 8750,
+      "premium_q3_manwon": 24000,
       "premium_min_manwon": 2500,
       "premium_max_manwon": 33000,
       "no_premium_n": 0,
-      "profit_median_manwon": 998,
-      "payback_months": 16
+      "profit_median_manwon": 1054,
+      "payback_months": 15
     },
     {
       "brand": "배스킨라빈스",
       "category": "디저트",
-      "n": 44,
-      "premium_median_manwon": 29500,
-      "premium_q1_manwon": 19500,
+      "n": 41,
+      "premium_median_manwon": 28000,
+      "premium_q1_manwon": 18000,
       "premium_q3_manwon": 33000,
       "premium_min_manwon": 5500,
       "premium_max_manwon": 49000,
       "no_premium_n": 0,
-      "profit_median_manwon": 1024,
-      "payback_months": 29
+      "profit_median_manwon": 1047,
+      "payback_months": 27
     },
     {
       "brand": "본죽",
       "category": "한식",
-      "n": 41,
+      "n": 40,
       "premium_median_manwon": 21000,
       "premium_q1_manwon": 11000,
-      "premium_q3_manwon": 24000,
+      "premium_q3_manwon": 24125,
       "premium_min_manwon": 4000,
       "premium_max_manwon": 39000,
       "no_premium_n": 0,
-      "profit_median_manwon": 1254,
-      "payback_months": 17
+      "profit_median_manwon": 1208,
+      "payback_months": 18
     },
     {
       "brand": "이디야커피",
       "category": "카페",
-      "n": 36,
+      "n": 29,
       "premium_median_manwon": 7000,
-      "premium_q1_manwon": 6000,
-      "premium_q3_manwon": 12500,
+      "premium_q1_manwon": 5500,
+      "premium_q3_manwon": 11000,
       "premium_min_manwon": 3000,
       "premium_max_manwon": 28000,
       "no_premium_n": 0,
@@ -479,67 +479,15 @@
     {
       "brand": "BHC치킨",
       "category": "치킨",
-      "n": 28,
-      "premium_median_manwon": 10350,
-      "premium_q1_manwon": 7750,
-      "premium_q3_manwon": 12875,
+      "n": 27,
+      "premium_median_manwon": 10700,
+      "premium_q1_manwon": 8000,
+      "premium_q3_manwon": 13250,
       "premium_min_manwon": 4000,
       "premium_max_manwon": 31000,
       "no_premium_n": 0,
-      "profit_median_manwon": 1760,
-      "payback_months": 6
-    },
-    {
-      "brand": "교촌치킨",
-      "category": "치킨",
-      "n": 17,
-      "premium_median_manwon": 17000,
-      "premium_q1_manwon": 11000,
-      "premium_q3_manwon": 22000,
-      "premium_min_manwon": 7000,
-      "premium_max_manwon": 50000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 1368,
-      "payback_months": 13
-    },
-    {
-      "brand": "더벤티",
-      "category": "카페",
-      "n": 16,
-      "premium_median_manwon": 6000,
-      "premium_q1_manwon": 4375,
-      "premium_q3_manwon": 7000,
-      "premium_min_manwon": 2000,
-      "premium_max_manwon": 18000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 447,
-      "payback_months": 14
-    },
-    {
-      "brand": "서브웨이",
-      "category": "패스트푸드",
-      "n": 16,
-      "premium_median_manwon": 32000,
-      "premium_q1_manwon": 17250,
-      "premium_q3_manwon": 40250,
-      "premium_min_manwon": 8000,
-      "premium_max_manwon": 43000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 1486,
-      "payback_months": 22
-    },
-    {
-      "brand": "우지커피",
-      "category": "카페",
-      "n": 16,
-      "premium_median_manwon": 24000,
-      "premium_q1_manwon": 13750,
-      "premium_q3_manwon": 30000,
-      "premium_min_manwon": 7500,
-      "premium_max_manwon": 38000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 1182,
-      "payback_months": 21
+      "profit_median_manwon": 1500,
+      "payback_months": 8
     },
     {
       "brand": "골프존파크",
@@ -555,6 +503,32 @@
       "payback_months": 82
     },
     {
+      "brand": "교촌치킨",
+      "category": "치킨",
+      "n": 15,
+      "premium_median_manwon": 17000,
+      "premium_q1_manwon": 9500,
+      "premium_q3_manwon": 21500,
+      "premium_min_manwon": 7000,
+      "premium_max_manwon": 50000,
+      "no_premium_n": 0,
+      "profit_median_manwon": 1368,
+      "payback_months": 13
+    },
+    {
+      "brand": "더벤티",
+      "category": "카페",
+      "n": 14,
+      "premium_median_manwon": 5500,
+      "premium_q1_manwon": 4125,
+      "premium_q3_manwon": 7000,
+      "premium_min_manwon": 2000,
+      "premium_max_manwon": 18000,
+      "no_premium_n": 0,
+      "profit_median_manwon": 447,
+      "payback_months": 13
+    },
+    {
       "brand": "뚜레쥬르",
       "category": "디저트",
       "n": 14,
@@ -566,6 +540,32 @@
       "no_premium_n": 0,
       "profit_median_manwon": 500,
       "payback_months": 23
+    },
+    {
+      "brand": "서브웨이",
+      "category": "패스트푸드",
+      "n": 14,
+      "premium_median_manwon": 32000,
+      "premium_q1_manwon": 15750,
+      "premium_q3_manwon": 39500,
+      "premium_min_manwon": 8000,
+      "premium_max_manwon": 43000,
+      "no_premium_n": 0,
+      "profit_median_manwon": 1486,
+      "payback_months": 22
+    },
+    {
+      "brand": "우지커피",
+      "category": "카페",
+      "n": 14,
+      "premium_median_manwon": 24000,
+      "premium_q1_manwon": 14875,
+      "premium_q3_manwon": 29500,
+      "premium_min_manwon": 7500,
+      "premium_max_manwon": 38000,
+      "no_premium_n": 0,
+      "profit_median_manwon": 1365,
+      "payback_months": 18
     },
     {
       "brand": "이삭토스트",
@@ -592,19 +592,6 @@
       "no_premium_n": 0,
       "profit_median_manwon": 775,
       "payback_months": 24
-    },
-    {
-      "brand": "BBQ치킨",
-      "category": "치킨",
-      "n": 11,
-      "premium_median_manwon": 6000,
-      "premium_q1_manwon": 5000,
-      "premium_q3_manwon": 6750,
-      "premium_min_manwon": 5000,
-      "premium_max_manwon": 13000,
-      "no_premium_n": 0,
-      "profit_median_manwon": 1200,
-      "payback_months": 5
     },
     {
       "brand": "디저트39",
