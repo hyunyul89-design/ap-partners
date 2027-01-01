@@ -267,7 +267,7 @@ def main() -> int:
         pages.append(site / "compare.html")
     if (site / "market-report.html").exists():
         pages.append(site / "market-report.html")
-    for folder in ("brands", "stores", "regions", "areas", "guides"):
+    for folder in ("brands", "stores", "regions", "areas", "guides", "corridors"):
         pages += sorted((site / folder).glob("*.html"))
 
     errors: list[str] = []

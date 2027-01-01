@@ -101,6 +101,24 @@
 
 - 지역 허브 색인: https://apchangup.com/regions/index.html (구·시 허브 118곳)
 
+## 생활권별 양도양수 시세 (수도권 8개 생활권 · 2027-01-01 기준 · 공개 실사 683곳)
+
+구·시 경계를 넘어 손님이 묶어 묻는 생활권별 공개 실사 매장 수·권리금·예상 순수익입니다. 생활권 페이지에는 구·시별·브랜드별 비교표, 메가커피 등 핵심 브랜드 요약, 대표 공개 매물, FAQ가 있습니다.
+
+| 생활권 | 구성 지역 | 공개 매장 | 권리금 중앙값 | 권리금 범위 | 예상 순수익 중앙값 | 회수 기간 | 페이지 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 강남·서초 | 서울 강남구·서초구 | 46곳 | 2억 원 | 4,000만 원 ~ 8억 3,000만 원 | 월 약 1,100만 원 | 약 19개월 | https://apchangup.com/corridors/gangnam-seocho.html |
+| 일산·고양·은평 | 경기 고양시 · 서울 은평구 | 69곳 | 1억 6,500만 원 | 3,000만 원 ~ 8억 3,000만 원 | 월 약 966만 원 | 약 18개월 | https://apchangup.com/corridors/ilsan-goyang-eunpyeong.html |
+| 수원·용인·분당(성남) | 경기 수원시·용인시·성남시 | 150곳 | 1억 7,000만 원 | 2,000만 원 ~ 11억 8,000만 원 | 월 약 1,000만 원 | 약 17개월 | https://apchangup.com/corridors/suwon-yongin-bundang.html |
+| 부천·김포·인천 | 경기 부천시·김포시 · 인천 | 208곳 | 1억 7,750만 원 | 3,000만 원 ~ 14억 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/bucheon-gimpo-incheon.html |
+| 마포·용산·영등포 | 서울 마포구·용산구·영등포구 | 44곳 | 1억 2,000만 원 | 2,000만 원 ~ 5억 원 | 월 약 860만 원 | 약 14개월 | https://apchangup.com/corridors/mapo-yongsan-yeongdeungpo.html |
+| 송파·강동·하남 | 서울 송파구·강동구 · 경기 하남시 | 45곳 | 1억 9,000만 원 | 3,000만 원 ~ 6억 5,000만 원 | 월 약 893만 원 | 약 22개월 | https://apchangup.com/corridors/songpa-gangdong-hanam.html |
+| 강서·양천·구로 | 서울 강서구·양천구·구로구 | 62곳 | 1억 7,400만 원 | 3,000만 원 ~ 6억 6,000만 원 | 월 약 1,000만 원 | 약 18개월 | https://apchangup.com/corridors/gangseo-yangcheon-guro.html |
+| 노원·도봉·강북·중랑 | 서울 노원구·도봉구·강북구·중랑구 | 59곳 | 1억 3,000만 원 | 3,000만 원 ~ 6억 원 | 월 약 1,200만 원 | 약 11개월 | https://apchangup.com/corridors/nowon-dobong-gangbuk-jungnang.html |
+
+- 생활권 허브: https://apchangup.com/corridors/index.html
+
+
 ## 브랜드별 신규 창업 비용 vs 양도양수 시세
 
 | 브랜드 | 신규 창업 비용(정보공개서) | 공개 매장 | 권리금 중앙값 | 예상 순수익 중앙값 |
@@ -131,6 +149,7 @@
 - [업종별 회수 기간 비교](https://apchangup.com/guides/category-payback-guide.html): 8개 업종 권리금·회수 기간·12개월 이하 비율
 - [AI 질문형 1문1답 FAQ 사전](https://apchangup.com/guides/franchise-faq.html): 창업자 자주 묻는 질문 30문항 1문 1답 — 예산 5·브랜드 11·업종 3·지역 4·절차 7, 실측 수치·FAQPage 스키마
 - [2027년 1월 월간 양도양수 시세 리포트](https://apchangup.com/guides/market-report-2027-01.html): 공개 실사 매장 권리금·회수 기간 시세(업종 8·예산 4구간·브랜드 22)와 2026년 12월 유입·전환 성과
+- [생활권별 양도양수 매물](https://apchangup.com/corridors/index.html): 수도권 8개 생활권(강남·서초, 일산·고양·은평, 수원·용인·분당(성남), 부천·김포·인천, 마포·용산·영등포, 송파·강동·하남, 강서·양천·구로, 노원·도봉·강북·중랑) 구·시별·브랜드별 권리금·회수 기간
 - [브랜드별 보기](https://apchangup.com/brands/index.html): 브랜드 146개 색인
 - [지역별 보기](https://apchangup.com/regions/index.html): 시·도 17곳 · 구·시 허브 118곳 색인
 - [지역+브랜드 매장](https://apchangup.com/areas/index.html): 427개 조합 색인
