@@ -2519,8 +2519,36 @@
   var SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycby46wERwxPPkkGeOXVO0zyerX4DWgua0tqBRbtgN3eh-aDJGLJ7ggNewUUY8sTl7EGHUA/exec';
   var SYNC_TIMEOUT_MS = 5000;
 
+  /* 2027-01-01 — 공개 중복 정리(등급 A 105건): {숨김코드: 대표코드}.
+     data/public-hidden.json 에서 읽어 손님 목록·서버 동기화·딥링크에서 뺍니다.
+     원본 data/listings.json 레코드는 그대로 둡니다(비파괴). */
+  var PUBLIC_HIDDEN = {};
+
+  function toPublicHiddenMap(raw) {
+    var map = {};
+    if (raw && typeof raw === 'object') {
+      Object.keys(raw).forEach(function (k) {
+        var from = normalizeCode(k);
+        var to = normalizeCode(raw[k]);
+        if (from && to && from !== to) map[from] = to;
+      });
+    }
+    return map;
+  }
+
+  /* 공개 목록에서 뺄 매물이면 public_hidden·duplicate_of 를 찍고 false — 아니면 true. */
+  function isPublicListing(L) {
+    var code = codeOf(L);
+    var rep = PUBLIC_HIDDEN[code];
+    if (rep) { L.public_hidden = true; L.duplicate_of = L.duplicate_of || rep; }
+    return !L.public_hidden;
+  }
+
   function loadListings() {
-    return fetch('data/listings.json', { cache: 'no-store' })
+    var hiddenReq = fetch('data/public-hidden.json', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .catch(function () { return {}; });
+    var listingsReq = fetch('data/listings.json', { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -2531,6 +2559,13 @@
       .catch(function () {
         return { listings: normalize(FALLBACK || []), local: true, managed: false };
       });
+    return Promise.all([listingsReq, hiddenReq]).then(function (both) {
+      var result = both[0];
+      PUBLIC_HIDDEN = toPublicHiddenMap(both[1]);
+      /* normalize 직후 공개 중복 정리(public_hidden) 필터 한 줄. */
+      result.listings = result.listings.filter(isPublicListing);
+      return result;
+    });
   }
 
   /* 서버(비공개 Drive) 동기화 — 관리자가 등록·수정·거래완료·삭제한 변경분.
@@ -2580,7 +2615,8 @@
     });
     var added = [];
     Object.keys(server).forEach(function (c) {
-      if (have[c] || deleted[c]) return;
+      /* 2027-01-01 — 공개 중복으로 숨긴 매물은 서버 동기화로 다시 등장하지 않게 합니다. */
+      if (have[c] || deleted[c] || PUBLIC_HIDDEN[normalizeCode(c)]) return;
       added.push(normalize([server[c]])[0]);
       changed += 1;
     });
@@ -5616,6 +5652,9 @@
     if (!raw) return null;
     var want = normalizeCode(raw);
     if (MERGED_LISTING_CODES[want]) want = MERGED_LISTING_CODES[want];
+    /* 2027-01-01 — 공개 중복으로 숨긴 번호의 옛 링크(?id=AP-3018 · #id=AP-3018)는
+       같은 매장 대표 번호(duplicate_of, 예: AP-151)로 자동 이동합니다. */
+    if (PUBLIC_HIDDEN[want]) want = PUBLIC_HIDDEN[want];
     var wantLower = raw.toLowerCase();
     return state.listings.filter(function (L) {
       if (want && codeOf(L) === want) return true;

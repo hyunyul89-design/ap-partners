@@ -61,12 +61,30 @@ def premium_of(L: dict) -> int:
     return 0
 
 
+def public_hidden_map() -> dict:
+    """2027-01-01 공개 중복 정리 — {숨김코드: 대표코드}(data/public-hidden.json)."""
+    path = ROOT / "data" / "public-hidden.json"
+    if not path.exists():
+        return {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k).strip().upper(): str(v).strip().upper() for k, v in raw.items()
+            if str(k).strip() and str(v).strip()}
+
+
 def public_listings() -> list:
-    """생성기와 같은 공개 범위 — visible 이고 status 가 live·sample·real(또는 없음)인 매물만."""
+    """생성기와 같은 공개 범위 — visible 이고 status 가 live·sample·real(또는 없음)이며
+    공개 중복 정리(public-hidden.json)로 숨기지 않은 매물만."""
     data = json.loads(DATA.read_text(encoding="utf-8"))
+    hidden = public_hidden_map()
     return [
         L for L in data.get("listings", [])
         if L.get("visible", True) and L.get("status") in (None, "live", "sample", "real")
+        and str(L.get("code", "")).strip().upper() not in hidden
     ]
 
 

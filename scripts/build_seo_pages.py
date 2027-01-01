@@ -101,7 +101,8 @@ PAGE_UPDATED = "2027-01-01"
 # 2026123104 — 2026-12-31 푸터 사업자 정보 블록(상호·대표·사업자등록번호·상담 사무실·업종 문구) · styles.css ?v= 갱신
 # 2026123105 — 2026-12-31 홈 HTML 다이어트: index.html 정적 점포 목록 1,321→대표 24곳 · ItemList 1,321→24건 · 전체 매물 보기·지역+브랜드·가이드 링크 줄 · styles.css ?v= 갱신
 # 2027010101 — 2027-01-01 월간 양도양수 시세 리포트 guides/market-report-2027-01.html 신설 · guides 허브 카드/사이트맵/llms 등재 · seo.css 리포트 표 스타일 · 자산 버전 갱신
-ASSET_VERSION = "2027010101"
+# 2027010102 — 2027-01-01 공개 중복 정리(등급 A 105건) 비파괴 숨김: data/public-hidden.json(숨김코드→대표코드) · 공개 1,321→1,216곳 · 숨긴 105개 점포 페이지는 삭제하지 않고 대표 페이지로 meta refresh+canonical+noindex,follow 안내 · 자산 버전 갱신
+ASSET_VERSION = "2027010102"
 PHONE = "010-2885-5553"
 PHONE_TEL = "tel:010-2885-5553"
 KAKAO = "hyunyul89"
@@ -128,6 +129,9 @@ BIZ_KIND = "프랜차이즈 창업·양도양수 컨설팅"
 SITE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = SITE_DIR / "data" / "listings.json"
 BRAND_COLOR_FILE = SITE_DIR / "data" / "brand-colors.json"
+# 2027-01-01 공개 중복 정리 — {숨김코드: 대표코드}. 원본 listings.json 은 그대로 두고
+# 공개 화면(정적 페이지·집계·사이트맵)에서만 뺍니다.
+PUBLIC_HIDDEN_FILE = SITE_DIR / "data" / "public-hidden.json"
 BRAND_COLOR_CSS = SITE_DIR / "assets" / "brand-colors.css"
 BRAND_PHOTO_DIR = SITE_DIR / "assets" / "brands"
 BRANDS_DIR = SITE_DIR / "brands"
@@ -2072,12 +2076,60 @@ def josa(word: str, with_batchim: str, without: str) -> str:
     return with_batchim if code % 28 else without
 
 
+def load_public_hidden() -> dict:
+    """공개 중복 정리 맵(2027-01-01 등급 A) — {숨김코드: 대표코드}."""
+    if not PUBLIC_HIDDEN_FILE.exists():
+        return {}
+    try:
+        raw = json.loads(PUBLIC_HIDDEN_FILE.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for k, v in raw.items():
+        a, b = str(k).strip().upper(), str(v).strip().upper()
+        if a and b and a != b:
+            out[a] = b
+    return out
+
+
+def _public_live(L: dict) -> bool:
+    return bool(L.get("visible", True) and (L.get("status") in (None, "live", "sample", "real")))
+
+
 def load_listings() -> list:
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    items = [
-        L for L in data.get("listings", [])
-        if L.get("visible", True) and (L.get("status") in (None, "live", "sample", "real"))
-    ]
+    hidden = load_public_hidden()
+    items = []
+    for L in data.get("listings", []):
+        if not _public_live(L):
+            continue
+        rep = hidden.get(str(L.get("code", "")).strip().upper())
+        if rep:
+            # 원본 레코드는 지우지 않고 공개 화면에서만 뺍니다(비파괴).
+            L["public_hidden"] = True
+            L["duplicate_of"] = rep
+            continue
+        items.append(L)
+    items.sort(key=lambda L: L.get("code", ""))
+    return items
+
+
+def load_hidden_listings() -> list:
+    """공개에서 숨긴 중복 매물(2027-01-01 등급 A) — 대표 페이지로 안내할 리다이렉트 페이지용."""
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    hidden = load_public_hidden()
+    items = []
+    for L in data.get("listings", []):
+        if not _public_live(L):
+            continue
+        rep = hidden.get(str(L.get("code", "")).strip().upper())
+        if not rep:
+            continue
+        L["public_hidden"] = True
+        L["duplicate_of"] = rep
+        items.append(L)
     items.sort(key=lambda L: L.get("code", ""))
     return items
 
@@ -3430,6 +3482,53 @@ def closed_reco(live: list, L: dict | None, limit: int = 4) -> list:
         take([S for S in live if S.get("region") == L.get("region")], "같은 지역")
     take(live, "비슷한 조건")
     return out[:limit]
+
+
+def build_hidden_store_page(L: dict, rep: dict | None, brand_links: list, as_of: str, total: int) -> str:
+    """공개 중복으로 숨긴 점포(2027-01-01 등급 A) — 옛 주소 페이지는 지우지 않고
+    같은 매장 대표 페이지로 안내합니다(meta refresh + canonical + noindex,follow).
+    블로그·SNS·검색에 이미 나간 링크로 들어온 손님이 404를 보지 않게 합니다."""
+    code = L["code"]
+    brand = L["brand"]
+    area = L.get("area") or ""
+    rep_code = (rep or {}).get("code") or L.get("duplicate_of") or ""
+    rep_id = (rep or {}).get("id") or (rep_code.lower() if rep_code else "")
+    target = f"{rep_id}.html" if rep_id else "index.html"
+    canonical = f"{BASE_URL}/stores/{rep_id}.html" if rep_id else f"{BASE_URL}/stores/index.html"
+
+    title = f"{brand} {area_short(area)} 매장 안내 | 에이피파트너"
+    description = (
+        f"{area} {brand} 매장 안내는 같은 매장의 대표 페이지에서 확인하실 수 있습니다. "
+        f"{MANAGER} {PHONE}."
+    )
+    link_text = (f"No. {rep_code} {brand} {area_short(area)} 매장 안내"
+                 if rep_code else "전체 점포 색인")
+    target_js = json.dumps(target)
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light only" />
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}" />
+<meta name="robots" content="noindex,follow" />
+<link rel="canonical" href="{esc(canonical)}" />
+<meta http-equiv="refresh" content="0; url={esc(target)}" />
+<meta name="theme-color" content="#0F1F38" />
+<link rel="icon" href="../favicon.ico" sizes="any" />
+<link rel="stylesheet" href="../styles.css?v={ASSET_VERSION}" />
+<script>location.replace({target_js} + (location.hash || ''));</script>
+</head>
+<body class="sx-page">
+<main id="main" class="wrap" style="padding:48px 20px;">
+  <h1>{esc(brand)} {esc(area_short(area))} 매장 안내</h1>
+  <p>이 매장의 안내 페이지가 같은 매장의 대표 페이지로 통합되었습니다. 잠시 후 자동으로 이동합니다.</p>
+  <p><a href="{esc(target)}">{esc(link_text)} 바로 보기 →</a></p>
+</main>
+</body>
+</html>
+"""
 
 
 def build_closed_store_page(L: dict, recs: list, brand_links: list, as_of: str, total: int) -> str:
@@ -13967,6 +14066,19 @@ def main() -> int:
     for L in closed_listings:
         outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_closed_store_page(
             L, closed_reco(listings, L), brand_links, page_as_of, len(listings))
+    # 공개 중복 정리(2027-01-01 등급 A) — 숨긴 점포의 옛 페이지는 삭제하지 않고
+    # 같은 매장 대표 페이지로 meta refresh + canonical + noindex,follow 안내로 바꿉니다.
+    hidden_listings = load_hidden_listings()
+    public_by_code = {str(L.get("code", "")).upper(): L for L in listings}
+    missing_reps = []
+    for L in hidden_listings:
+        rep = public_by_code.get(str(L.get("duplicate_of", "")).upper())
+        if rep is None:
+            missing_reps.append(f"{L.get('code')}→{L.get('duplicate_of')}")
+        outputs[STORES_DIR / f"{L['id'].lower()}.html"] = build_hidden_store_page(
+            L, rep, brand_links, page_as_of, len(listings))
+    if missing_reps:
+        print("⚠ 숨김 매물의 대표 페이지를 찾지 못했습니다: " + ", ".join(missing_reps))
     # 진행 중인 매장이 0곳이 된 브랜드 — 옛 매물이 남은 빈 페이지 대신 안내 페이지로 다시 쑤니다.
     for B in SOLD_OUT_BRANDS:
         outputs[BRANDS_DIR / f"{B['slug']}.html"] = build_sold_out_brand_page(
@@ -14205,6 +14317,8 @@ def main() -> int:
     region_pages = sum(1 for path in outputs if path.parent == REGIONS_DIR and path.name != "index.html")
     print(f"생성 완료 — 점포 {len(listings)}곳 · 브랜드 {len(groups)}개 · "
           f"지역 허브 {region_pages}개 · 지역+브랜드 {len(areas)}개 · 파일 {len(outputs) + 1}개")
+    if hidden_listings:
+        print(f"공개 중복 숨김 {len(hidden_listings)}곳 — 옛 점포 페이지는 대표 페이지로 리다이렉트(noindex,follow)")
     date_rows: dict[str, int] = {}
     for value in lastmod_by_url.values():
         date_rows[value] = date_rows.get(value, 0) + 1

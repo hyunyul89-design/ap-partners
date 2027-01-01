@@ -3,6 +3,7 @@
    배포 위치: https://apchangup.com/sw.js
    스코프    : /  (이 파일이 있는 폴더가 그대로 스코프가 됩니다)
 
+   캐시 정책 (v1.1.254 — 2027-01-01 공개 중복 정리(등급 A 105건) 비파괴 숨김: data/public-hidden.json(숨김코드→대표코드) · 공개 1,321→1,216곳(현율님 우선순위 유지: 현율님 AP-001~ > 박상현 AP-3001~ > 조민수 AP-6001~) · 숨긴 105개 점포 페이지는 삭제하지 않고 대표 페이지로 meta refresh+canonical+noindex,follow 안내 · 홈·브랜드·지역·가이드·sitemap·rss·llms 재생성 · app.js 공개 숨김 필터·서버 동기화 재등장 방지·?id=AP-3018 딥링크 대표(AP-151) 이동 · 자산 버전 2027010102, 2027-01-01)
    캐시 정책 (v1.1.253 — 2027-01-01 월간 양도양수 시세 리포트 신설: guides/market-report-2027-01.html(2027년 1월호·시계열 1호 기준선 · 공개 실사 매장 1,321곳 권리금 중앙값 1억 8,000만 원·회수 기간 약 18개월 · 업종 8·예산 4구간·브랜드 22 비교 · 2026년 12월 유입·전환 · 요약 카드 이미지 assets/monthly-report-2027-01-card.png) · guides 허브 카드·guide 관련 링크·sitemap-hubs·llms.txt 등재 · seo.css 리포트 표/지표 스타일 · 자산 버전 2027010101, 2027-01-01)
    캐시 정책 (v1.1.252 — 2026-12-31 홈 HTML 다이어트: index.html 488KB→~120KB · 정적 점포 목록 1,321→대표 24곳(핵심 브랜드 24개·주요 지역 12곳 · 거래완료·올리브영·유입 5종 제외) · ItemList JSON-LD 1,321→24건(numberOfItems 24) · 홈에 '전체 매물 보기'(/stores/index.html)·브랜드별 보기·지역+브랜드별 보기(/areas/index.html)·양도양수 가이드(/guides/index.html) 링크 줄 · 전체 1,321곳 검색·필터·더보기는 data/listings.json 그대로 · sitemap URL 1,361개 유지 · 자산 버전 2026123105, 2026-12-31)
    캐시 정책 (v1.1.251 — 2026-12-31 푸터 사업자 정보 블록: 상호 에이피파트너 · 대표 김현율 · 사업자등록번호 857-19-02240 · 상담 사무실 서울특별시 강남구 논현로 842, 압구정빌딩 3층 · 전화 010-2885-5553 · 프랜차이즈 창업·양도양수 컨설팅 — 전 공개 페이지 공통 푸터(index·compare·market-report·brands·stores·regions·areas·guides) · 자산 버전 2026123104, 2026-12-31)
@@ -148,7 +149,7 @@
      열려 있는 화면까지 즉시 넘겨받습니다.
    ========================================================================== */
 
-var SW_VERSION = 'v1.1.253';
+var SW_VERSION = 'v1.1.254';
 var CACHE_PREFIX = 'ap-';
 var STATIC_CACHE = 'ap-static-' + SW_VERSION;
 var DATA_CACHE = 'ap-data-' + SW_VERSION;
@@ -177,6 +178,7 @@ var PRECACHE_URLS = [
 ];
 
 var DATA_URL = './data/listings.json';
+var HIDDEN_URL = './data/public-hidden.json';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -189,7 +191,9 @@ self.addEventListener('install', function (event) {
         }));
       }),
       caches.open(DATA_CACHE).then(function (cache) {
-        return cache.add(new Request(DATA_URL, { cache: 'reload' })).catch(function () { /* 무시 */ });
+        return Promise.all([DATA_URL, HIDDEN_URL].map(function (url) {
+          return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* 무시 */ });
+        }));
       })
     ]).then(function () {
       /* 새 버전은 대기하지 않고 바로 활성화합니다. */
@@ -227,7 +231,7 @@ function inScope(url) {
 }
 
 function isDataRequest(url) {
-  return /\/data\/listings\.json$/.test(url.pathname);
+  return /\/data\/(?:listings|public-hidden)\.json$/.test(url.pathname);
 }
 
 function isHtmlRequest(request, url) {
